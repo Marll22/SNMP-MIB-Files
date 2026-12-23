@@ -1,0 +1,1111 @@
+LUM-ACF-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+    MODULE-IDENTITY, OBJECT-TYPE, Unsigned32, Integer32, IpAddress
+        FROM SNMPv2-SMI
+    OBJECT-GROUP, MODULE-COMPLIANCE
+        FROM SNMPv2-CONF
+    TEXTUAL-CONVENTION, RowStatus, DisplayString, DateAndTime
+        FROM SNMPv2-TC
+    lumModules, lumAcfMIB
+        FROM LUM-REG
+    CommandString, FaultStatus, AdminStatus
+        FROM LUM-TC;
+
+lumAcfMIBModule MODULE-IDENTITY
+    LAST-UPDATED
+        "201906040000Z" -- June 4th 2019
+    ORGANIZATION
+        "Infinera Corporation"
+    CONTACT-INFO
+        "techsupport@infinera.com"
+    DESCRIPTION
+        "The ACF MIB.
+
+        - General
+        - Control
+        - Candidate
+        - Active
+
+"
+    REVISION
+        "201906040000Z" -- June 4th 2019
+    DESCRIPTION
+        "The initial revision of this module."
+    ::= { lumModules 75 }
+
+-- ----------------------------------------------------
+-- Conformance area, containing groups and complicance
+-- specifications.
+-- ----------------------------------------------------
+
+lumAcfConfs OBJECT IDENTIFIER ::= { lumAcfMIB 1 }
+lumAcfGroups OBJECT IDENTIFIER ::= { lumAcfConfs 1 }
+lumAcfCompl OBJECT IDENTIFIER ::= { lumAcfConfs 2 }
+
+-- ----------------------------------------------------
+-- Root for objects in the ACF MIB
+-- ----------------------------------------------------
+
+lumAcfMIBObjects OBJECT IDENTIFIER ::= { lumAcfMIB 2 }
+
+-- ----------------------------------------------------
+-- This MIB contains the following groups:
+-- ----------------------------------------------------
+
+acfGeneral OBJECT IDENTIFIER ::= { lumAcfMIBObjects 1 }
+acfControl OBJECT IDENTIFIER ::= { lumAcfMIBObjects 2 }
+acfCandidate OBJECT IDENTIFIER ::= { lumAcfMIBObjects 3 }
+acfActive OBJECT IDENTIFIER ::= { lumAcfMIBObjects 4 }
+
+-- ----------------------------------------------------
+-- Textual Conventions
+-- ----------------------------------------------------
+
+AcfDirection ::= TEXTUAL-CONVENTION
+    STATUS current
+    DESCRIPTION
+        "The direction for the rule.
+
+        input - terminated and incoming in the node.
+        output - originating and outgoing from the node.
+        forward - forwarding between interfaces (passing through the node)"
+    SYNTAX INTEGER {
+               input (1)
+    }
+
+AcfRuleType ::= TEXTUAL-CONVENTION
+    STATUS current
+    DESCRIPTION
+        "The type of the rule.
+
+        action - 'normal' rule applied according to the sequence number
+
+        policy - the default rule of a given direction (input). It will be applied if
+                 no action rule matches the packet. There can be maximum one policy per
+                 direction. The default policy is 'accept'"
+
+    SYNTAX INTEGER {
+               action (1),
+               policy (2)
+    }
+
+AcfInterface ::= TEXTUAL-CONVENTION
+    STATUS current
+    DESCRIPTION
+        "The type of interface to apply ACF Rule set to.
+
+        dcnMgmtVlan - Physical DCN ports, MGTM-VLAN and OSC ports in LAN mode
+        ppp - In-band management channels like iWDM, GCC and OSC
+        all - All of the above"
+    SYNTAX INTEGER {
+               dcnMgmtVlan (1),
+               ppp (2),
+               all (3)
+    }
+
+AcfProtocol ::= TEXTUAL-CONVENTION
+    STATUS current
+    DESCRIPTION
+        "The type of protocol to apply access control filters (ACF) to
+        tcp - IP protocol number 6
+        udp - IP protocol number 17
+        icmp - IP protocol number 1
+        ospf - IP protocol number 89
+        all - All IP protocols"
+    SYNTAX INTEGER {
+               tcp (1),
+               udp (2),
+               icmp (3),
+               ospf (4),
+               all (5)
+    }
+
+AcfAction ::= TEXTUAL-CONVENTION
+    STATUS current
+    DESCRIPTION
+        "The action taken by access control filters
+        accept - Packet is allowed
+        drop - Packet is dropped
+        reject - Packet is dropped and an ICMP message is sent back"
+    SYNTAX INTEGER {
+               accept (1),
+               drop (2),
+               reject (3)
+     }
+
+AcfSequence ::= TEXTUAL-CONVENTION
+    STATUS current
+    DESCRIPTION
+        "Defines the order rules are applied. The lowest sequence number is applied first.
+         Each action rule must have a unique sequence number. The sequence
+         number has no effect on policy rules."
+    SYNTAX Unsigned32 (1..10000)
+
+AcfPrefixLength ::= TEXTUAL-CONVENTION
+    STATUS current
+    DESCRIPTION
+        "The prefix length combined with an IP address determines a network address space. Default is 32."
+    SYNTAX Integer32 (8..32)
+
+AcfPort ::= TEXTUAL-CONVENTION
+    STATUS current
+    DESCRIPTION
+        "The port number is applicable for UDP and TCP protocols. Each port number defines a network service.
+        -1 means not used."
+    SYNTAX Integer32 (-1|0..65535)
+
+AcfPortRange ::= TEXTUAL-CONVENTION
+    STATUS current
+    DESCRIPTION
+        "The number of ports that the rule port number should be extended with. For example if port is set to
+        22 and the range is set to 2, port number 22-24 is applicable for the rule."
+    SYNTAX Integer32 (0..65534)
+
+-- ----------------------------------------------------
+-- acfGeneral group
+-- ----------------------------------------------------
+
+acfGeneralConfigLastChangeTime OBJECT-TYPE
+    SYNTAX      DateAndTime
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The time when the configuration of the MIB was
+        last changed.
+
+"
+    ::= { acfGeneral 1 }
+
+acfGeneralStateLastChangeTime OBJECT-TYPE
+    SYNTAX      DateAndTime
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The time when the state and/or configuration of the
+        MIB was last changed.
+
+"
+    ::= { acfGeneral 2 }
+
+acfGeneralControlConfigLastChangeTime OBJECT-TYPE
+    SYNTAX      DateAndTime
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The time when the configuration of the table was
+        last changed.
+
+"
+    ::= { acfGeneral 3 }
+
+acfGeneralControlStateLastChangeTime OBJECT-TYPE
+   SYNTAX      DateAndTime
+   MAX-ACCESS  read-only
+   STATUS      current
+   DESCRIPTION
+       "The time when the state and/or configuration of the
+       table was last changed.
+
+"
+   ::= { acfGeneral 4 }
+
+acfGeneralCandidateTableSize OBJECT-TYPE
+    SYNTAX      Unsigned32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Size of candidate table.
+
+"
+    ::= { acfGeneral 5 }
+
+acfGeneralCandidateConfigLastChangeTime OBJECT-TYPE
+    SYNTAX      DateAndTime
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The time when the configuration of the table was
+        last changed.
+
+"
+    ::= { acfGeneral 6 }
+
+acfGeneralCandidateStateLastChangeTime OBJECT-TYPE
+   SYNTAX      DateAndTime
+   MAX-ACCESS  read-only
+   STATUS      current
+   DESCRIPTION
+       "The time when the state and/or configuration of the
+       table was last changed.
+
+"
+   ::= { acfGeneral 7 }
+
+acfGeneralActiveTableSize OBJECT-TYPE
+    SYNTAX      Unsigned32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Size of activeTable.
+
+"
+    ::= { acfGeneral 8 }
+
+acfGeneralActiveConfigLastChangeTime OBJECT-TYPE
+    SYNTAX      DateAndTime
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The time when the configuration of the table was
+        last changed.
+
+"
+    ::= { acfGeneral 9 }
+
+acfGeneralActiveStateLastChangeTime OBJECT-TYPE
+   SYNTAX      DateAndTime
+   MAX-ACCESS  read-only
+   STATUS      current
+   DESCRIPTION
+       "The time when the state and/or configuration of the
+       table was last changed.
+
+"
+   ::= { acfGeneral 10 }
+
+-- ----------------------------------------------------
+-- AcfControl group
+-- ----------------------------------------------------
+
+acfControlAcfMode OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    enabled (1),
+                    disabled (2) }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+        "Enables or disables access control filter (ACF) function.
+
+        enabled - Activate the latest confirmed rule set. Enabling the ACF
+        function must be confirmed within 15 seconds. If the confirmation is
+        not done the rule set will be reverted back to the ones that were active
+        before and the value of the mode will be reverted to disabled.
+
+        disabled - Disable ACF
+"
+    ::= { acfControl 1 }
+
+acfControlClearAcf OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    noAction (1),
+                    clearCandidate (2),
+                    clearActive (3)
+                     }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+        "Clear the list of rules in ACF, either the active or the candidate.
+
+        After a clear the default value
+        (noAction) is restored in this action attribute.
+
+        The active table can only be cleared when ACF is disabled
+
+        Usage: set clearAcf clearCandidate
+
+"
+        DEFVAL { noAction }
+    ::= { acfControl 2 }
+
+acfControlApplyAcf OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    noAction (1),
+                    apply (2) }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+        "Command to apply the list of candidate ACF to the running system.
+        The running list will be replaced by the candidate.
+
+        After an apply the default value
+        (noAction) is restored in this action attribute.
+
+        Usage: set applyAcf apply
+
+"
+        DEFVAL { noAction }
+    ::= { acfControl 3 }
+
+acfControlConfirmApplyAcf OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    noAction (1),
+                    confirm (2) }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+        "Command to confirm that we still has management access to the node after a applyAcf.
+
+        After an apply the default value
+        (noAction) is restored in this action attribute.
+
+        Usage: set confirmApplyAcf confirm
+
+"
+        DEFVAL { noAction }
+    ::= { acfControl 4 }
+
+acfControlActivationFailure OBJECT-TYPE
+    SYNTAX      FaultStatus
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Indicates that applying of candidate ACF list has failed.
+
+"
+    ::= { acfControl 5 }
+
+
+acfControlCopyRulesToCandidate OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    noAction (1),
+                    copy (2) }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+        "Copy the rules from the active ruleset to the candidate.
+
+"
+        DEFVAL { noAction }
+    ::= { acfControl 6 }
+
+
+
+acfControlAcfState OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    permanentlyDisabled (1),
+                    confirmed (2),
+                    waitingOnConfirm (3) }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The state of the ACF.
+        Even if the ruleset is permanently activated in the kernel
+        the rules are lost if the configuration is not saved to the backup.
+
+        permanentlyDisabled - firewall is disabled due to no config or explicit config.
+
+        confirmed - the active ruleset are active in the kernel, if config is not saved ruleset is lost in kernel at reboot.
+
+        waitingOnConfirm - new ruleset activated, waiting on confirm to make them permanent.
+
+
+"
+        DEFVAL { permanentlyDisabled }
+    ::= { acfControl 7 }
+
+acfControlAcfLastCommandResult OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    none (1),
+                    pending (2),
+                    success (3),
+                    timeout (4),
+                    failure (5)
+                     }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The result of the last applyAcf and acfMode.
+
+
+"
+        DEFVAL { none }
+    ::= { acfControl 8 }
+
+acfControlAcfLastStateTransitionTime OBJECT-TYPE
+    SYNTAX      DateAndTime
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The time of last state transition.
+
+
+"
+    ::= { acfControl 9 }
+
+-- ----------------------------------------------------
+-- acfCandidate group
+-- ----------------------------------------------------
+acfCandidateTable  OBJECT-TYPE
+    SYNTAX      SEQUENCE OF AcfCandidateEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        "The candidate ACF list."
+    ::= { acfCandidate 1 }
+
+acfCandidateEntry OBJECT-TYPE
+    SYNTAX      AcfCandidateEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        "An entry in access control filter (ACF) candidate list.
+
+"
+    INDEX { acfCandidateIndex }
+    ::= { acfCandidateTable 1 }
+
+AcfCandidateEntry ::=
+    SEQUENCE {
+        acfCandidateIndex                     Unsigned32,
+        acfCandidateName                      DisplayString,
+        acfCandidateDescr                     DisplayString,
+        acfCandidateSequence                  AcfSequence,
+        acfCandidateDirection                 INTEGER,
+        acfCandidateRuleType                  INTEGER,
+        acfCandidateInterface                 INTEGER,
+        acfCandidateProtocol                  INTEGER,
+        acfCandidateSourceIP                  IpAddress,
+        acfCandidateSourceIPPrefixLength      AcfPrefixLength,
+        acfCandidateDestinationIP             IpAddress,
+        acfCandidateDestinationIPPrefixLength AcfPrefixLength,
+        acfCandidateSourcePort                AcfPort,
+        acfCandidateSourcePortRange           AcfPortRange,
+        acfCandidateDestinationPort           AcfPort,
+        acfCandidateDestinationPortRange      AcfPortRange,
+        acfCandidateAction                    INTEGER,
+        acfCandidateAdminStatus               AdminStatus
+         }
+
+acfCandidateIndex OBJECT-TYPE
+    SYNTAX      Unsigned32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "An index assigned to each entry.
+
+"
+    ::= { acfCandidateEntry 1 }
+
+acfCandidateName OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (1..30))
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        "The name of the ACF rule.
+
+"
+    ::= { acfCandidateEntry 2 }
+
+acfCandidateDescr OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+        "User configurable label.
+
+"
+    DEFVAL { "" }
+    ::= { acfCandidateEntry 3 }
+
+acfCandidateSequence OBJECT-TYPE
+    SYNTAX      AcfSequence
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        "Defines the sorting order of the rules, where 1 is the highest priority (i.e
+         the rule that will be applied first).
+         Each rule of type 'action'  must have a unique sequence number. The sequence
+         number has no effect on policy rules.
+
+"
+    ::= { acfCandidateEntry 4 }
+
+acfCandidateDirection OBJECT-TYPE
+    SYNTAX      AcfDirection
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        "The direction for the rule.
+
+         input - terminated and incoming in the node.
+         output - originating and outgoing from the node.
+         forward - forwarding between interfaces (passing through the node)
+
+"
+    DEFVAL { input }
+    ::= { acfCandidateEntry 5 }
+
+acfCandidateRuleType OBJECT-TYPE
+    SYNTAX      AcfRuleType
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+
+        "The type of the rule.
+
+        action - 'normal' rule applied according to the sequence number
+
+        policy - the default rule of a given direction (input, output, forward). It will be applied if
+                 no action rule matches the packet. There can be maximum one policy rule per
+                 direction. The default policy rule is 'accept'
+
+"
+    DEFVAL { action }
+    ::= { acfCandidateEntry 6 }
+
+acfCandidateAction OBJECT-TYPE
+    SYNTAX      AcfAction
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        "The action taken by access control filters
+         accept - Packet is allowed
+         drop - Packet is dropped
+         reject - Packet is dropped and an ICMP message is sent back
+
+"
+    DEFVAL { drop }
+    ::= { acfCandidateEntry 7 }
+
+acfCandidateInterface OBJECT-TYPE
+    SYNTAX      AcfInterface
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        "The type of interface to apply this rule to. The interface will be applied to
+         both input and output rules. Interface is ignored if direction is forward.
+
+"
+    DEFVAL { all }
+    ::= { acfCandidateEntry 8 }
+
+acfCandidateSourceIP OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        "Specifies which source IP that will be filtered
+
+        Set to the 0.0.0.0 if not used.
+
+"
+    DEFVAL { '00000000'H }
+    ::= { acfCandidateEntry 9 }
+
+acfCandidateSourceIPPrefixLength OBJECT-TYPE
+    SYNTAX      AcfPrefixLength
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        "The prefix length combined with an IP address determines a network address space. Default is 32.
+
+"
+    DEFVAL { 32 }
+    ::= { acfCandidateEntry 10 }
+
+acfCandidateDestinationIP OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        "Specifies which destination IP that will be filtered
+
+        Set to the 0.0.0.0 if not used.
+
+"
+    DEFVAL { '00000000'H }
+    ::= { acfCandidateEntry 11 }
+
+acfCandidateDestinationIPPrefixLength OBJECT-TYPE
+    SYNTAX      AcfPrefixLength
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        "The prefix length combined with an IP address determines a network address space. Default is 32.
+
+"
+    DEFVAL { 32 }
+    ::= { acfCandidateEntry 12 }
+
+acfCandidateProtocol OBJECT-TYPE
+    SYNTAX      AcfProtocol
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        "The type of protocol to apply access control filters (ACF) to
+
+        tcp - IP protocol number 6
+        udp - IP protocol number 17
+        icmp - IP protocol number 1
+        ospf - IP protocol number 89
+        all - All IP protocols
+
+"
+    DEFVAL { all }
+    ::= { acfCandidateEntry 13 }
+
+acfCandidateSourcePort OBJECT-TYPE
+    SYNTAX      AcfPort
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        "The port number is applicable for UDP and TCP protocols. Each port number defines a network service.
+         -1 means not used. Note! Also port 0 is a valid port number.
+
+"
+    DEFVAL { -1 }
+    ::= { acfCandidateEntry 14 }
+
+acfCandidateSourcePortRange OBJECT-TYPE
+    SYNTAX      AcfPortRange
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        "The number of ports that the rule port number should be extended with. For example if port is set to
+         22 and the range is set to 2, port number 22-24 is applicable for the rule.
+
+"
+    DEFVAL { 0 }
+    ::= { acfCandidateEntry 15 }
+
+acfCandidateDestinationPort OBJECT-TYPE
+    SYNTAX      AcfPort
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        "The port number is applicable for UDP and TCP protocols. Each port number defines a network service.
+         -1 means not used.
+
+"
+    DEFVAL { -1 }
+    ::= { acfCandidateEntry 16 }
+
+acfCandidateDestinationPortRange OBJECT-TYPE
+    SYNTAX      AcfPortRange
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        "The number of ports that the rule port number should be extended with. For example if port is set to
+         22 and the range is set to 2, port number 22-24 is applicable for the rule.
+
+"
+    DEFVAL { 0 }
+    ::= { acfCandidateEntry 17 }
+
+
+
+acfCandidateAdminStatus OBJECT-TYPE
+    SYNTAX      AdminStatus
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        "The adminStatus of the rule when applied.
+        up - the rule will be active
+        down - the rule will be inactive
+
+"
+    DEFVAL { up }
+    ::= { acfCandidateEntry 18 }
+
+
+
+-- ----------------------------------------------------
+-- acfActive group
+-- ----------------------------------------------------
+acfActiveTable  OBJECT-TYPE
+    SYNTAX      SEQUENCE OF AcfActiveEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        "The active ACF list."
+    ::= { acfActive 1 }
+
+acfActiveEntry OBJECT-TYPE
+    SYNTAX      AcfActiveEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        "An entry in access control filter (ACF) for active list.
+
+"
+    INDEX { acfActiveIndex }
+    ::= { acfActiveTable 1 }
+
+AcfActiveEntry ::=
+    SEQUENCE {
+        acfActiveIndex                     Unsigned32,
+        acfActiveName                      DisplayString,
+        acfActiveDescr                     DisplayString,
+        acfActiveSequence                  AcfSequence,
+        acfActiveDirection                 INTEGER,
+        acfActiveRuleType                  INTEGER,
+        acfActiveInterface                 INTEGER,
+        acfActiveProtocol                  INTEGER,
+        acfActiveSourceIP                  IpAddress,
+        acfActiveSourceIPPrefixLength      AcfPrefixLength,
+        acfActiveDestinationIP             IpAddress,
+        acfActiveDestinationIPPrefixLength AcfPrefixLength,
+        acfActiveSourcePort                AcfPort,
+        acfActiveSourcePortRange           AcfPortRange,
+        acfActiveDestinationPort           AcfPort,
+        acfActiveDestinationPortRange      AcfPortRange,
+        acfActiveAction                    INTEGER,
+        acfActiveAdminStatus               AdminStatus
+         }
+
+acfActiveIndex OBJECT-TYPE
+    SYNTAX      Unsigned32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "An index assigned to each entry.
+
+"
+    ::= { acfActiveEntry 1 }
+
+acfActiveName OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (1..30))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The name of the ACF rule.
+
+"
+    ::= { acfActiveEntry 2 }
+
+acfActiveDescr OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "User configurable label.
+
+"
+    DEFVAL { "" }
+    ::= { acfActiveEntry 3 }
+
+acfActiveSequence OBJECT-TYPE
+    SYNTAX      AcfSequence
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+         "Defines the order rules are applied. The lowest sequence number is applied first.
+          Each action rule must have a unique sequence number. The sequence
+          number has no effect on policy rules.
+
+"
+    ::= { acfActiveEntry 4 }
+
+acfActiveDirection OBJECT-TYPE
+    SYNTAX      AcfDirection
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The direction for the rule.
+
+         input - terminated and incoming in the node.
+         output - originating and outgoing from the node.
+         forward - forwarding between interfaces (passing through the node)
+
+"
+    ::= { acfActiveEntry 5 }
+
+acfActiveRuleType OBJECT-TYPE
+    SYNTAX      AcfRuleType
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The type of the rule.
+
+         action - 'normal' rule applied according to the sequence number
+
+         policy - the default rule of a given direction (input, output, forward). It will be applied if
+                  no action rule matches the packet. There can be maximum one policy rule per
+                  direction. The default policy rule is 'accept'
+
+"
+    ::= { acfActiveEntry 6 }
+
+acfActiveAction OBJECT-TYPE
+    SYNTAX      AcfAction
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The action taken by access control filters
+
+        accept - Packet is allowed
+        drop - Packet is dropped
+        reject - Packet is dropped and an ICMP message is sent back
+
+"
+    ::= { acfActiveEntry 7 }
+
+acfActiveInterface OBJECT-TYPE
+    SYNTAX      AcfInterface
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The type of interface to apply ACF Rule set to. The interface will be applied to
+         both input and output rules. Interface is ignored if direction is forward.
+
+        dcnMgmtVlan - Physical DCN ports, MGTM-VLAN and OSC ports in LAN mode
+        ppp - In-band management channels like iWDM, GCC and OSC
+        all - All of the above
+
+        Attribute has no effect on policy rules.
+
+"
+    ::= { acfActiveEntry 8 }
+
+acfActiveSourceIP OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Specifies which source IP that will be filtered
+
+        Set to the 0.0.0.0 if not used.
+
+        Attribute has no effect on policy rules.
+
+"
+    ::= { acfActiveEntry 9 }
+
+acfActiveSourceIPPrefixLength OBJECT-TYPE
+    SYNTAX      AcfPrefixLength
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The prefix length combined with an IP address determines a network address space. Default is 32.
+
+        Attribute has no effect on policy rules.
+
+"
+    ::= { acfActiveEntry 10 }
+
+acfActiveDestinationIP OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Specifies which destination IP that will be filtered
+
+        Set to the 0.0.0.0 if not used.
+
+        Attribute has no effect on policy rules.
+"
+    ::= { acfActiveEntry 11 }
+
+acfActiveDestinationIPPrefixLength OBJECT-TYPE
+    SYNTAX      AcfPrefixLength
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The prefix length combined with an IP address determines a network address space. Default is 32.
+
+        Attribute has no effect on policy rules.
+
+"
+    ::= { acfActiveEntry 12 }
+
+acfActiveProtocol OBJECT-TYPE
+    SYNTAX      AcfProtocol
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The type of protocol to apply access control filters (ACF) to
+        tcp - IP protocol number 6
+        udp - IP protocol number 17
+        icmp - IP protocol number 1
+        ospf - IP protocol number 89
+        all - All IP protocols
+
+        Attribute has no effect on policy rules.
+
+"
+    ::= { acfActiveEntry 13 }
+
+acfActiveSourcePort OBJECT-TYPE
+    SYNTAX      AcfPort
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The port number is applicable for UDP and TCP protocols. Each port number defines a network service.
+         -1 means not used. Note! Also port 0 is a valid port number.
+
+        Attribute has no effect on policy rules.
+
+"
+    ::= { acfActiveEntry 14 }
+
+acfActiveSourcePortRange OBJECT-TYPE
+    SYNTAX      AcfPortRange
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The number of ports that the rule port number should be extended with. For example if port is set to
+        22 and the range is set to 2, port number 22-24 is applicable for the rule.
+
+        Attribute has no effect on policy rules.
+
+"
+    DEFVAL { 0 }
+    ::= { acfActiveEntry 15 }
+
+acfActiveDestinationPort OBJECT-TYPE
+    SYNTAX      AcfPort
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The port number is applicable for UDP and TCP protocols. Each port number defines a network service.
+         -1 means not used. Note! Also port 0 is a valid port number.
+
+        Attribute has no effect on policy rules.
+
+"
+    ::= { acfActiveEntry 16 }
+
+acfActiveDestinationPortRange OBJECT-TYPE
+    SYNTAX      AcfPortRange
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The number of ports that the rule port number should be extended with. For example if port is set to
+        22 and the range is set to 2, port number 22-24 is applicable for the rule.
+
+        Attribute has no effect on policy rules.
+
+"
+    DEFVAL { 0 }
+    ::= { acfActiveEntry 17 }
+
+acfActiveAdminStatus OBJECT-TYPE
+    SYNTAX      AdminStatus
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The adminStatus of the rule.
+        up - the rule is active
+        down - the rule is inactive
+
+"
+    DEFVAL { up }
+    ::= { acfActiveEntry 18 }
+
+-- ----------------------------------------------------
+-- Notifications
+-- ----------------------------------------------------
+
+-- n/a
+
+-- ----------------------------------------------------
+-- Object and event groups
+-- ----------------------------------------------------
+
+acfGeneralGroupV1 OBJECT-GROUP
+    OBJECTS {
+        acfGeneralConfigLastChangeTime,
+        acfGeneralStateLastChangeTime,
+        acfGeneralControlConfigLastChangeTime,
+        acfGeneralControlStateLastChangeTime,
+        acfGeneralCandidateTableSize,
+        acfGeneralCandidateConfigLastChangeTime,
+        acfGeneralCandidateStateLastChangeTime,
+        acfGeneralActiveTableSize,
+        acfGeneralActiveConfigLastChangeTime,
+        acfGeneralActiveStateLastChangeTime }
+    STATUS      current
+    DESCRIPTION
+        "The general ACF MIB objects v1 (R33.0).
+
+        "
+    ::= { lumAcfGroups 1 }
+
+acfControlGroupV1 OBJECT-GROUP
+    OBJECTS {
+        acfControlAcfMode,
+        acfControlClearAcf,
+        acfControlApplyAcf,
+        acfControlConfirmApplyAcf,
+        acfControlActivationFailure,
+        acfControlCopyRulesToCandidate,
+        acfControlAcfState,
+        acfControlAcfLastCommandResult,
+        acfControlAcfLastStateTransitionTime
+         }
+    STATUS      current
+    DESCRIPTION
+        "The acfControl group objects v1 (33.0).
+
+        "
+    ::= { lumAcfGroups 2 }
+
+acfCandidateGroupV1 OBJECT-GROUP
+    OBJECTS {
+        acfCandidateIndex,
+        acfCandidateName,
+        acfCandidateDescr,
+        acfCandidateSequence,
+        acfCandidateRuleType,
+        acfCandidateInterface,
+        acfCandidateProtocol,
+        acfCandidateSourceIP,
+        acfCandidateSourceIPPrefixLength,
+        acfCandidateDestinationIP,
+        acfCandidateDestinationIPPrefixLength,
+        acfCandidateSourcePort,
+        acfCandidateSourcePortRange,
+        acfCandidateDestinationPort,
+        acfCandidateDestinationPortRange,
+        acfCandidateDirection,
+        acfCandidateAction,
+        acfCandidateAdminStatus }
+    STATUS      current
+    DESCRIPTION
+        "The acfCandidate group objects v1 (33.0)."
+    ::= { lumAcfGroups 3 }
+
+acfActiveGroupV1 OBJECT-GROUP
+    OBJECTS {
+        acfActiveIndex,
+        acfActiveName,
+        acfActiveDescr,
+        acfActiveSequence,
+        acfActiveRuleType,
+        acfActiveInterface,
+        acfActiveProtocol,
+        acfActiveSourceIP,
+        acfActiveSourceIPPrefixLength,
+        acfActiveDestinationIP,
+        acfActiveDestinationIPPrefixLength,
+        acfActiveSourcePort,
+        acfActiveSourcePortRange,
+        acfActiveDestinationPort,
+        acfActiveDestinationPortRange,
+        acfActiveDirection,
+        acfActiveAction,
+        acfActiveAdminStatus }
+    STATUS      current
+    DESCRIPTION
+        "The acfActive group objects v1 (33.0)."
+    ::= { lumAcfGroups 4 }
+
+-- ----------------------------------------------------
+-- Compliance
+-- ----------------------------------------------------
+
+lumAcfComplV1 MODULE-COMPLIANCE
+    STATUS      current
+    DESCRIPTION
+        "Basic implementation requirements for the ACF MIB V1 (33.0)."
+    MODULE
+        MANDATORY-GROUPS {
+            acfGeneralGroupV1,
+            acfControlGroupV1,
+            acfCandidateGroupV1,
+            acfActiveGroupV1 }
+    ::= { lumAcfCompl 1 }
+
+END
+

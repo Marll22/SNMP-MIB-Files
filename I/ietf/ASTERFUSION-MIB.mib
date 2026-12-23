@@ -1,0 +1,4241 @@
+ASTERFUSION-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+        mgmt, NetworkAddress, IpAddress, Counter, Gauge,
+                TimeTicks
+            FROM RFC1155-SMI
+        OBJECT-TYPE
+                FROM RFC-1212
+        MODULE-IDENTITY, OBJECT-TYPE, Counter32, Gauge32, Counter64,
+        Integer32, TimeTicks, mib-2, Opaque, enterprises, Unsigned32,
+        NOTIFICATION-TYPE                        FROM SNMPv2-SMI
+        TDomain, TAddress, TEXTUAL-CONVENTION, DisplayString,
+        PhysAddress, TruthValue, RowStatus, RowPointer,
+        TimeStamp, AutonomousType, TestAndIncr   FROM SNMPv2-TC
+        MODULE-COMPLIANCE, OBJECT-GROUP,
+        NOTIFICATION-GROUP                       FROM SNMPv2-CONF
+        snmpTraps                                FROM SNMPv2-MIB
+        IANAifType                               FROM IANAifType-MIB
+        SnmpAdminString                          FROM SNMP-FRAMEWORK-MIB;
+
+
+--  This MIB module uses the extended OBJECT-TYPE macro as
+--  defined in [14];
+
+
+--  MIB-II (same prefix as MIB-I)
+
+mib-2      OBJECT IDENTIFIER ::= { mgmt 1 }
+
+-- textual conventions
+
+DisplayString ::=
+    OCTET STRING
+-- This data type is used to model textual information taken
+-- from the NVT ASCII character set.  By convention, objects
+-- with this syntax are declared as having
+
+
+--
+--      SIZE (0..255)
+
+PhysAddress ::=
+    OCTET STRING
+-- This data type is used to model media addresses.  For many
+-- types of media, this will be in a binary representation.
+-- For example, an ethernet address would be represented as
+-- a string of 6 octets.
+
+
+----------------------------------------------------------------
+--
+--             system-MIB      Interface-MIB
+--
+----------------------------------------------------------------
+
+
+-- groups in MIB-II
+
+system       OBJECT IDENTIFIER ::= { mib-2 1 }
+
+-- interfaces   OBJECT IDENTIFIER ::= { mib-2 2 }
+
+
+-- the System group
+
+-- Implementation of the System group is mandatory for all
+-- systems.  If an agent is not configured to have a value
+-- for any of these variables, a string of length 0 is
+-- returned.
+
+sysDescr OBJECT-TYPE
+    SYNTAX  DisplayString (SIZE (0..255))
+    ACCESS  read-only
+    STATUS  mandatory
+
+
+
+
+
+    DESCRIPTION
+            "A textual description of the entity.  This value
+            should include the full name and version
+            identification of the system's hardware type,
+            software operating-system, and networking
+            software.  It is mandatory that this only contain
+            printable ASCII characters."
+    ::= { system 1 }
+
+sysObjectID OBJECT-TYPE
+    SYNTAX  OBJECT IDENTIFIER
+    ACCESS  read-only
+    STATUS  mandatory
+    DESCRIPTION
+            "The vendor's authoritative identification of the
+            network management subsystem contained in the
+            entity.  This value is allocated within the SMI
+            enterprises subtree (1.3.6.1.4.1) and provides an
+            easy and unambiguous means for determining `what
+            kind of box' is being managed.  For example, if
+            vendor `Flintstones, Inc.' was assigned the
+            subtree 1.3.6.1.4.1.4242, it could assign the
+            identifier 1.3.6.1.4.1.4242.1.1 to its `Fred
+            Router'."
+    ::= { system 2 }
+
+sysUpTime OBJECT-TYPE
+    SYNTAX  TimeTicks
+    ACCESS  read-only
+    STATUS  mandatory
+    DESCRIPTION
+            "The time (in hundredths of a second) since the
+            network management portion of the system was last
+            re-initialized."
+    ::= { system 3 }
+
+sysContact OBJECT-TYPE
+    SYNTAX  DisplayString (SIZE (0..255))
+    ACCESS  read-write
+    STATUS  mandatory
+    DESCRIPTION
+            "The textual identification of the contact person
+            for this managed node, together with information
+            on how to contact this person."
+    ::= { system 4 }
+
+sysName OBJECT-TYPE
+    SYNTAX  DisplayString (SIZE (0..255))
+
+
+
+
+
+    ACCESS  read-write
+    STATUS  mandatory
+    DESCRIPTION
+            "An administratively-assigned name for this
+            managed node.  By convention, this is the node's
+            fully-qualified domain name."
+    ::= { system 5 }
+
+sysLocation OBJECT-TYPE
+    SYNTAX  DisplayString (SIZE (0..255))
+    ACCESS  read-write
+    STATUS  mandatory
+    DESCRIPTION
+            "The physical location of this node (e.g.,
+            `telephone closet, 3rd floor')."
+    ::= { system 6 }
+
+sysServices OBJECT-TYPE
+    SYNTAX  INTEGER (0..127)
+    ACCESS  read-only
+    STATUS  mandatory
+    DESCRIPTION
+            "A value which indicates the set of services that
+            this entity primarily offers.
+
+            The value is a sum.  This sum initially takes the
+            value zero, Then, for each layer, L, in the range
+            1 through 7, that this node performs transactions
+            for, 2 raised to (L - 1) is added to the sum.  For
+            example, a node which performs primarily routing
+            functions would have a value of 4 (2^(3-1)).  In
+            contrast, a node which is a host offering
+            application services would have a value of 72
+            (2^(4-1) + 2^(7-1)).  Note that in the context of
+            the Internet suite of protocols, values should be
+            calculated accordingly:
+
+                layer  functionality
+                    1  physical (e.g., repeaters)
+                    2  datalink/subnetwork (e.g., bridges)
+                    3  internet (e.g., IP gateways)
+                    4  end-to-end  (e.g., IP hosts)
+                    7  applications (e.g., mail relays)
+
+            For systems including OSI protocols, layers 5 and
+            6 may also be counted."
+    ::= { system 7 }
+
+
+--------------------------------------------------------------------
+
+
+ifMIB MODULE-IDENTITY
+    LAST-UPDATED "200006140000Z"
+    ORGANIZATION "IETF Interfaces MIB Working Group"
+    CONTACT-INFO "www.asterfusion.com"
+    DESCRIPTION
+            "The MIB module to describe generic objects for network
+            interface sub-layers.  This MIB is an updated version of
+            MIB-II's ifTable, and incorporates the extensions defined in
+            RFC 1229."
+    REVISION      "200006140000Z"
+    DESCRIPTION
+            "Clarifications agreed upon by the Interfaces MIB WG, and
+            published as RFC 2863."
+    REVISION      "199602282155Z"
+    DESCRIPTION
+            "Revisions made by the Interfaces MIB WG, and published in
+            RFC 2233."
+    REVISION      "199311082155Z"
+    DESCRIPTION
+            "Initial revision, published as part of RFC 1573."
+    ::= { mib-2 31 }
+
+
+ifMIBObjects OBJECT IDENTIFIER ::= { ifMIB 1 }
+
+interfaces   OBJECT IDENTIFIER ::= { mib-2 2 }
+
+--
+-- Textual Conventions
+--
+
+
+-- OwnerString has the same semantics as used in RFC 1271
+
+OwnerString ::= TEXTUAL-CONVENTION
+    DISPLAY-HINT "255a"
+    STATUS       deprecated
+    DESCRIPTION
+            "This data type is used to model an administratively
+            assigned name of the owner of a resource.  This information
+            is taken from the NVT ASCII character set.  It is suggested
+            that this name contain one or more of the following: ASCII
+            form of the manager station's transport address, management
+            station name (e.g., domain name), network management
+            personnel's name, location, or phone number.  In some cases
+            the agent itself will be the owner of an entry.  In these
+            cases, this string shall be set to a string starting with
+            'agent'."
+    SYNTAX       OCTET STRING (SIZE(0..255))
+
+-- InterfaceIndex contains the semantics of ifIndex and should be used
+-- for any objects defined in other MIB modules that need these semantics.
+
+InterfaceIndex ::= TEXTUAL-CONVENTION
+    DISPLAY-HINT "d"
+    STATUS       current
+    DESCRIPTION
+            "A unique value, greater than zero, for each interface or
+            interface sub-layer in the managed system.  It is
+            recommended that values are assigned contiguously starting
+            from 1.  The value for each interface sub-layer must remain
+            constant at least from one re-initialization of the entity's
+            network management system to the next re-initialization."
+    SYNTAX       Integer32 (1..2147483647)
+
+InterfaceIndexOrZero ::= TEXTUAL-CONVENTION
+    DISPLAY-HINT "d"
+    STATUS       current
+    DESCRIPTION
+            "This textual convention is an extension of the
+            InterfaceIndex convention.  The latter defines a greater
+            than zero value used to identify an interface or interface
+            sub-layer in the managed system.  This extension permits the
+            additional value of zero.  the value zero is object-specific
+            and must therefore be defined as part of the description of
+            any object which uses this syntax.  Examples of the usage of
+            zero might include situations where interface was unknown,
+            or when none or all interfaces need to be referenced."
+    SYNTAX       Integer32 (0..2147483647)
+
+ifNumber  OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "The number of network interfaces (regardless of their
+            current state) present on this system."
+    ::= { interfaces 1 }
+
+
+-- the Interfaces table
+
+-- The Interfaces table contains information on the entity's
+
+
+
+
+
+-- interfaces.  Each sub-layer below the internetwork-layer
+-- of a network interface is considered to be an interface.
+
+ifTable OBJECT-TYPE
+    SYNTAX      SEQUENCE OF IfEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            "A list of interface entries.  The number of entries is
+            given by the value of ifNumber."
+    ::= { interfaces 2 }
+
+ifEntry OBJECT-TYPE
+    SYNTAX      IfEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            "An entry containing management information applicable to a
+            particular interface."
+    INDEX   { ifIndex }
+    ::= { ifTable 1 }
+
+IfEntry ::=
+    SEQUENCE {
+        ifIndex                 InterfaceIndex,
+        ifDescr                 DisplayString,
+        ifType                  IANAifType,
+        ifMtu                   Integer32,
+        ifSpeed                 Gauge32,
+        ifPhysAddress           PhysAddress,
+        ifAdminStatus           INTEGER,
+        ifOperStatus            INTEGER,
+        ifLastChange            TimeTicks,
+        ifInOctets              Counter32,
+        ifInUcastPkts           Counter32,
+        ifInNUcastPkts          Counter32,  -- deprecated
+        ifInDiscards            Counter32,
+        ifInErrors              Counter32,
+        ifInUnknownProtos       Counter32,
+        ifOutOctets             Counter32,
+        ifOutUcastPkts          Counter32,
+        ifOutNUcastPkts         Counter32,  -- deprecated
+        ifOutDiscards           Counter32,
+        ifOutErrors             Counter32,
+        ifOutQLen               Gauge32,    -- deprecated
+        ifSpecific              OBJECT IDENTIFIER -- deprecated
+    }
+
+ifIndex OBJECT-TYPE
+    SYNTAX      InterfaceIndex
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "A unique value, greater than zero, for each interface.  It
+            is recommended that values are assigned contiguously
+            starting from 1.  The value for each interface sub-layer
+            must remain constant at least from one re-initialization of
+            the entity's network management system to the next re-
+            initialization."
+    ::= { ifEntry 1 }
+
+ifDescr OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..255))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "A textual string containing information about the
+            interface.  This string should include the name of the
+            manufacturer, the product name and the version of the
+            interface hardware/software."
+    ::= { ifEntry 2 }
+
+ifType OBJECT-TYPE
+    SYNTAX      IANAifType
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "The type of interface.  Additional values for ifType are
+            assigned by the Internet Assigned Numbers Authority (IANA),
+            through updating the syntax of the IANAifType textual
+            convention."
+    ::= { ifEntry 3 }
+
+ifMtu OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "The size of the largest packet which can be sent/received
+            on the interface, specified in octets.  For interfaces that
+            are used for transmitting network datagrams, this is the
+            size of the largest network datagram that can be sent on the
+            interface."
+    ::= { ifEntry 4 }
+
+ifSpeed OBJECT-TYPE
+    SYNTAX      Gauge32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "An estimate of the interface's current bandwidth in bits
+            per second.  For interfaces which do not vary in bandwidth
+            or for those where no accurate estimation can be made, this
+            object should contain the nominal bandwidth.  If the
+            bandwidth of the interface is greater than the maximum value
+            reportable by this object then this object should report its
+            maximum value (4,294,967,295) and ifHighSpeed must be used
+            to report the interace's speed.  For a sub-layer which has
+            no concept of bandwidth, this object should be zero."
+    ::= { ifEntry 5 }
+
+ifPhysAddress OBJECT-TYPE
+    SYNTAX      PhysAddress
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "The interface's address at its protocol sub-layer.  For
+            example, for an 802.x interface, this object normally
+            contains a MAC address.  The interface's media-specific MIB
+            must define the bit and byte ordering and the format of the
+            value of this object.  For interfaces which do not have such
+            an address (e.g., a serial line), this object should contain
+            an octet string of zero length."
+    ::= { ifEntry 6 }
+
+ifAdminStatus OBJECT-TYPE
+    SYNTAX  INTEGER {
+                up(1),       -- ready to pass packets
+                down(2),
+                testing(3)   -- in some test mode
+            }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            "The desired state of the interface.  The testing(3) state
+            indicates that no operational packets can be passed.  When a
+            managed system initializes, all interfaces start with
+            ifAdminStatus in the down(2) state.  As a result of either
+            explicit management action or per configuration information
+            retained by the managed system, ifAdminStatus is then
+            changed to either the up(1) or testing(3) states (or remains
+            in the down(2) state)."
+    ::= { ifEntry 7 }
+
+ifOperStatus OBJECT-TYPE
+    SYNTAX  INTEGER {
+                up(1),        -- ready to pass packets
+                down(2),
+                testing(3),   -- in some test mode
+                unknown(4),   -- status can not be determined
+                              -- for some reason.
+                dormant(5),
+                notPresent(6),    -- some component is missing
+                lowerLayerDown(7) -- down due to state of
+                                  -- lower-layer interface(s)
+            }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "The current operational state of the interface.  The
+            testing(3) state indicates that no operational packets can
+            be passed.  If ifAdminStatus is down(2) then ifOperStatus
+            should be down(2).  If ifAdminStatus is changed to up(1)
+            then ifOperStatus should change to up(1) if the interface is
+            ready to transmit and receive network traffic; it should
+            change to dormant(5) if the interface is waiting for
+            external actions (such as a serial line waiting for an
+            incoming connection); it should remain in the down(2) state
+            if and only if there is a fault that prevents it from going
+            to the up(1) state; it should remain in the notPresent(6)
+            state if the interface has missing (typically, hardware)
+            components."
+    ::= { ifEntry 8 }
+
+ifLastChange OBJECT-TYPE
+    SYNTAX      TimeTicks
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "The value of sysUpTime at the time the interface entered
+            its current operational state.  If the current state was
+            entered prior to the last re-initialization of the local
+            network management subsystem, then this object contains a
+            zero value."
+    ::= { ifEntry 9 }
+
+ifInOctets OBJECT-TYPE
+    SYNTAX      Counter32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "The total number of octets received on the interface,
+            including framing characters.
+
+            Discontinuities in the value of this counter can occur at
+            re-initialization of the management system, and at other
+            times as indicated by the value of
+            ifCounterDiscontinuityTime."
+    ::= { ifEntry 10 }
+
+ifInUcastPkts OBJECT-TYPE
+    SYNTAX      Counter32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "The number of packets, delivered by this sub-layer to a
+            higher (sub-)layer, which were not addressed to a multicast
+            or broadcast address at this sub-layer.
+
+            Discontinuities in the value of this counter can occur at
+            re-initialization of the management system, and at other
+            times as indicated by the value of
+            ifCounterDiscontinuityTime."
+    ::= { ifEntry 11 }
+
+ifInNUcastPkts OBJECT-TYPE
+    SYNTAX  Counter32
+    MAX-ACCESS  read-only
+    STATUS      deprecated
+    DESCRIPTION
+            "The number of packets, delivered by this sub-layer to a
+            higher (sub-)layer, which were addressed to a multicast or
+            broadcast address at this sub-layer.
+
+            Discontinuities in the value of this counter can occur at
+            re-initialization of the management system, and at other
+            times as indicated by the value of
+            ifCounterDiscontinuityTime.
+
+            This object is deprecated in favour of ifInMulticastPkts and
+            ifInBroadcastPkts."
+    ::= { ifEntry 12 }
+
+ifInDiscards OBJECT-TYPE
+    SYNTAX      Counter32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "The number of inbound packets which were chosen to be
+            discarded even though no errors had been detected to prevent
+            their being deliverable to a higher-layer protocol.  One
+            possible reason for discarding such a packet could be to
+            free up buffer space.
+
+            Discontinuities in the value of this counter can occur at
+            re-initialization of the management system, and at other
+            times as indicated by the value of
+            ifCounterDiscontinuityTime."
+    ::= { ifEntry 13 }
+
+ifInErrors OBJECT-TYPE
+    SYNTAX      Counter32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "For packet-oriented interfaces, the number of inbound
+            packets that contained errors preventing them from being
+            deliverable to a higher-layer protocol.  For character-
+            oriented or fixed-length interfaces, the number of inbound
+            transmission units that contained errors preventing them
+            from being deliverable to a higher-layer protocol.
+
+            Discontinuities in the value of this counter can occur at
+            re-initialization of the management system, and at other
+            times as indicated by the value of
+            ifCounterDiscontinuityTime."
+    ::= { ifEntry 14 }
+
+ifInUnknownProtos OBJECT-TYPE
+    SYNTAX      Counter32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "For packet-oriented interfaces, the number of packets
+            received via the interface which were discarded because of
+            an unknown or unsupported protocol.  For character-oriented
+            or fixed-length interfaces that support protocol
+            multiplexing the number of transmission units received via
+            the interface which were discarded because of an unknown or
+            unsupported protocol.  For any interface that does not
+            support protocol multiplexing, this counter will always be
+            0.
+
+            Discontinuities in the value of this counter can occur at
+            re-initialization of the management system, and at other
+            times as indicated by the value of
+            ifCounterDiscontinuityTime."
+    ::= { ifEntry 15 }
+
+
+
+
+
+ifOutOctets OBJECT-TYPE
+    SYNTAX      Counter32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "The total number of octets transmitted out of the
+            interface, including framing characters.
+
+            Discontinuities in the value of this counter can occur at
+            re-initialization of the management system, and at other
+            times as indicated by the value of
+            ifCounterDiscontinuityTime."
+    ::= { ifEntry 16 }
+
+ifOutUcastPkts OBJECT-TYPE
+    SYNTAX      Counter32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "The total number of packets that higher-level protocols
+            requested be transmitted, and which were not addressed to a
+            multicast or broadcast address at this sub-layer, including
+            those that were discarded or not sent.
+
+            Discontinuities in the value of this counter can occur at
+            re-initialization of the management system, and at other
+            times as indicated by the value of
+            ifCounterDiscontinuityTime."
+    ::= { ifEntry 17 }
+
+ifOutNUcastPkts OBJECT-TYPE
+    SYNTAX      Counter32
+    MAX-ACCESS  read-only
+    STATUS      deprecated
+    DESCRIPTION
+            "The total number of packets that higher-level protocols
+            requested be transmitted, and which were addressed to a
+            multicast or broadcast address at this sub-layer, including
+            those that were discarded or not sent.
+
+            Discontinuities in the value of this counter can occur at
+            re-initialization of the management system, and at other
+            times as indicated by the value of
+            ifCounterDiscontinuityTime.
+
+            This object is deprecated in favour of ifOutMulticastPkts
+            and ifOutBroadcastPkts."
+    ::= { ifEntry 18 }
+
+
+
+
+
+ifOutDiscards OBJECT-TYPE
+    SYNTAX      Counter32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "The number of outbound packets which were chosen to be
+            discarded even though no errors had been detected to prevent
+            their being transmitted.  One possible reason for discarding
+            such a packet could be to free up buffer space.
+
+            Discontinuities in the value of this counter can occur at
+            re-initialization of the management system, and at other
+            times as indicated by the value of
+            ifCounterDiscontinuityTime."
+    ::= { ifEntry 19 }
+
+ifOutErrors OBJECT-TYPE
+    SYNTAX      Counter32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "For packet-oriented interfaces, the number of outbound
+            packets that could not be transmitted because of errors.
+            For character-oriented or fixed-length interfaces, the
+            number of outbound transmission units that could not be
+            transmitted because of errors.
+
+            Discontinuities in the value of this counter can occur at
+            re-initialization of the management system, and at other
+            times as indicated by the value of
+            ifCounterDiscontinuityTime."
+    ::= { ifEntry 20 }
+
+ifOutQLen OBJECT-TYPE
+    SYNTAX      Gauge32
+    MAX-ACCESS  read-only
+    STATUS      deprecated
+    DESCRIPTION
+            "The length of the output packet queue (in packets)."
+    ::= { ifEntry 21 }
+
+ifSpecific OBJECT-TYPE
+    SYNTAX      OBJECT IDENTIFIER
+    MAX-ACCESS  read-only
+    STATUS      deprecated
+    DESCRIPTION
+            "A reference to MIB definitions specific to the particular
+            media being used to realize the interface.  It is
+            recommended that this value point to an instance of a MIB
+            object in the media-specific MIB, i.e., that this object
+            have the semantics associated with the InstancePointer
+            textual convention defined in RFC 2579.  In fact, it is
+            recommended that the media-specific MIB specify what value
+            ifSpecific should/can take for values of ifType.  If no MIB
+            definitions specific to the particular media are available,
+            the value should be set to the OBJECT IDENTIFIER { 0 0 }."
+    ::= { ifEntry 22 }
+
+
+------------------------------------------------------------------------------
+--
+--   Extension to the interface table
+--
+-- This table replaces the ifExtnsTable table.
+--
+------------------------------------------------------------------------------
+
+
+ifXTable        OBJECT-TYPE
+    SYNTAX      SEQUENCE OF IfXEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            "A list of interface entries.  The number of entries is
+            given by the value of ifNumber.  This table contains
+            additional objects for the interface table."
+    ::= { ifMIBObjects 1 }
+
+ifXEntry        OBJECT-TYPE
+    SYNTAX      IfXEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            "An entry containing additional management information
+            applicable to a particular interface."
+    AUGMENTS    { ifEntry }
+    ::= { ifXTable 1 }
+
+IfXEntry ::=
+    SEQUENCE {
+        ifName                  DisplayString,
+        ifInMulticastPkts       Counter32,
+        ifInBroadcastPkts       Counter32,
+        ifOutMulticastPkts      Counter32,
+        ifOutBroadcastPkts      Counter32,
+        ifHCInOctets            Counter64,
+        ifHCInUcastPkts         Counter64,
+        ifHCInMulticastPkts     Counter64,
+        ifHCInBroadcastPkts     Counter64,
+        ifHCOutOctets           Counter64,
+        ifHCOutUcastPkts        Counter64,
+        ifHCOutMulticastPkts    Counter64,
+        ifHCOutBroadcastPkts    Counter64,
+        ifLinkUpDownTrapEnable  INTEGER,
+        ifHighSpeed             Gauge32,
+        ifPromiscuousMode       TruthValue,
+        ifConnectorPresent      TruthValue,
+        ifAlias                 DisplayString,
+        ifCounterDiscontinuityTime TimeStamp
+    }
+
+
+ifName OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "The textual name of the interface.  The value of this
+            object should be the name of the interface as assigned by
+            the local device and should be suitable for use in commands
+            entered at the device's `console'.  This might be a text
+            name, such as `le0' or a simple port number, such as `1',
+            depending on the interface naming syntax of the device.  If
+            several entries in the ifTable together represent a single
+            interface as named by the device, then each will have the
+            same value of ifName.  Note that for an agent which responds
+            to SNMP queries concerning an interface on some other
+            (proxied) device, then the value of ifName for such an
+            interface is the proxied device's local name for it.
+
+            If there is no local name, or this object is otherwise not
+            applicable, then this object contains a zero-length string."
+    ::= { ifXEntry 1 }
+
+ifInMulticastPkts OBJECT-TYPE
+    SYNTAX      Counter32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "The number of packets, delivered by this sub-layer to a
+            higher (sub-)layer, which were addressed to a multicast
+            address at this sub-layer.  For a MAC layer protocol, this
+            includes both Group and Functional addresses.
+
+            Discontinuities in the value of this counter can occur at
+            re-initialization of the management system, and at other
+            times as indicated by the value of
+            ifCounterDiscontinuityTime."
+    ::= { ifXEntry 2 }
+
+ifInBroadcastPkts OBJECT-TYPE
+    SYNTAX      Counter32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "The number of packets, delivered by this sub-layer to a
+            higher (sub-)layer, which were addressed to a broadcast
+            address at this sub-layer.
+
+            Discontinuities in the value of this counter can occur at
+            re-initialization of the management system, and at other
+            times as indicated by the value of
+            ifCounterDiscontinuityTime."
+    ::= { ifXEntry 3 }
+
+ifOutMulticastPkts OBJECT-TYPE
+    SYNTAX      Counter32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "The total number of packets that higher-level protocols
+            requested be transmitted, and which were addressed to a
+            multicast address at this sub-layer, including those that
+            were discarded or not sent.  For a MAC layer protocol, this
+            includes both Group and Functional addresses.
+
+            Discontinuities in the value of this counter can occur at
+            re-initialization of the management system, and at other
+            times as indicated by the value of
+            ifCounterDiscontinuityTime."
+    ::= { ifXEntry 4 }
+
+ifOutBroadcastPkts OBJECT-TYPE
+    SYNTAX      Counter32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "The total number of packets that higher-level protocols
+            requested be transmitted, and which were addressed to a
+            broadcast address at this sub-layer, including those that
+            were discarded or not sent.
+
+            Discontinuities in the value of this counter can occur at
+            re-initialization of the management system, and at other
+            times as indicated by the value of
+            ifCounterDiscontinuityTime."
+    ::= { ifXEntry 5 }
+
+--
+-- High Capacity Counter objects. These objects are all
+-- 64 bit versions of the "basic" ifTable counters. These
+-- objects all have the same basic semantics as their 32-bit
+-- counterparts, however, their syntax has been extended
+-- to 64 bits.
+--
+
+ifHCInOctets OBJECT-TYPE
+    SYNTAX Counter64
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+            "The total number of octets received on the interface,
+            including framing characters. This object is a 64-bit
+            version of ifInOctets.
+
+            Discontinuities in the value of this counter can occur at
+            re-initialization of the management system, and at other
+            times as indicated by the value of
+            ifCounterDiscontinuityTime."
+    ::= { ifXEntry 6 }
+
+ifHCInUcastPkts OBJECT-TYPE
+    SYNTAX Counter64
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+            "The number of packets, delivered by this sub-layer to a
+            higher (sub-)layer, which were not addressed to a multicast
+            or broadcast address at this sub-layer. This object is a
+            64-bit version of ifInUcastPkts.
+
+            Discontinuities in the value of this counter can occur at
+            re-initialization of the management system, and at other
+            times as indicated by the value of
+            ifCounterDiscontinuityTime."
+    ::= { ifXEntry 7 }
+
+ifHCInMulticastPkts OBJECT-TYPE
+    SYNTAX Counter64
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+
+            "The number of packets, delivered by this sub-layer to a
+            higher (sub-)layer, which were addressed to a multicast
+            address at this sub-layer. For a MAC layer protocol, this
+            includes both Group and Functional addresses. This object
+            is a 64-bit version of ifInMulticastPkts.
+
+            Discontinuities in the value of this counter can occur at
+            re-initialization of the management system, and at other
+            times as indicated by the value of
+            ifCounterDiscontinuityTime."
+    ::= { ifXEntry 8 }
+
+ifHCInBroadcastPkts OBJECT-TYPE
+    SYNTAX Counter64
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+            "The number of packets, delivered by this sub-layer to a
+            higher (sub-)layer, which were addressed to a broadcast
+            address at this sub-layer. This object is a 64-bit version
+            of ifInBroadcastPkts.
+
+            Discontinuities in the value of this counter can occur at
+            re-initialization of the management system, and at other
+            times as indicated by the value of
+            ifCounterDiscontinuityTime."
+    ::= { ifXEntry 9 }
+
+ifHCOutOctets OBJECT-TYPE
+    SYNTAX Counter64
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+            "The total number of octets transmitted out of the
+            interface, including framing characters. This object is a
+            64-bit version of ifOutOctets.
+
+            Discontinuities in the value of this counter can occur at
+            re-initialization of the management system, and at other
+            times as indicated by the value of
+            ifCounterDiscontinuityTime."
+    ::= { ifXEntry 10 }
+
+ifHCOutUcastPkts OBJECT-TYPE
+    SYNTAX Counter64
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+
+            "The total number of packets that higher-level protocols
+            requested be transmitted, and which were not addressed to a
+            multicast or broadcast address at this sub-layer, including
+            those that were discarded or not sent. This object is a
+            64-bit version of ifOutUcastPkts.
+
+            Discontinuities in the value of this counter can occur at
+            re-initialization of the management system, and at other
+            times as indicated by the value of
+            ifCounterDiscontinuityTime."
+    ::= { ifXEntry 11 }
+
+ifHCOutMulticastPkts OBJECT-TYPE
+    SYNTAX Counter64
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+            "The total number of packets that higher-level protocols
+            requested be transmitted, and which were addressed to a
+            multicast address at this sub-layer, including those that
+            were discarded or not sent. For a MAC layer protocol, this
+            includes both Group and Functional addresses. This object
+            is a 64-bit version of ifOutMulticastPkts.
+
+            Discontinuities in the value of this counter can occur at
+            re-initialization of the management system, and at other
+            times as indicated by the value of
+            ifCounterDiscontinuityTime."
+    ::= { ifXEntry 12 }
+
+ifHCOutBroadcastPkts OBJECT-TYPE
+    SYNTAX Counter64
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+            "The total number of packets that higher-level protocols
+            requested be transmitted, and which were addressed to a
+            broadcast address at this sub-layer, including those that
+            were discarded or not sent. This object is a 64-bit version
+            of ifOutBroadcastPkts.
+
+            Discontinuities in the value of this counter can occur at
+            re-initialization of the management system, and at other
+            times as indicated by the value of
+            ifCounterDiscontinuityTime."
+    ::= { ifXEntry 13 }
+
+
+ifLinkUpDownTrapEnable  OBJECT-TYPE
+    SYNTAX      INTEGER { enabled(1), disabled(2) }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            "Indicates whether linkUp/linkDown traps should be generated
+            for this interface.
+
+            By default, this object should have the value enabled(1) for
+            interfaces which do not operate on 'top' of any other
+            interface (as defined in the ifStackTable), and disabled(2)
+            otherwise."
+    ::= { ifXEntry 14 }
+
+ifHighSpeed OBJECT-TYPE
+    SYNTAX      Gauge32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "An estimate of the interface's current bandwidth in units
+            of 1,000,000 bits per second.  If this object reports a
+            value of `n' then the speed of the interface is somewhere in
+            the range of `n-500,000' to `n+499,999'.  For interfaces
+            which do not vary in bandwidth or for those where no
+            accurate estimation can be made, this object should contain
+            the nominal bandwidth.  For a sub-layer which has no concept
+            of bandwidth, this object should be zero."
+    ::= { ifXEntry 15 }
+
+ifPromiscuousMode  OBJECT-TYPE
+    SYNTAX      TruthValue
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            "This object has a value of false(2) if this interface only
+            accepts packets/frames that are addressed to this station.
+            This object has a value of true(1) when the station accepts
+            all packets/frames transmitted on the media.  The value
+            true(1) is only legal on certain types of media.  If legal,
+            setting this object to a value of true(1) may require the
+            interface to be reset before becoming effective.
+
+            The value of ifPromiscuousMode does not affect the reception
+            of broadcast and multicast packets/frames by the interface."
+    ::= { ifXEntry 16 }
+
+ifConnectorPresent   OBJECT-TYPE
+    SYNTAX      TruthValue
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "This object has the value 'true(1)' if the interface
+            sublayer has a physical connector and the value 'false(2)'
+            otherwise."
+    ::= { ifXEntry 17 }
+
+ifAlias   OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE(0..64))
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            "This object is an 'alias' name for the interface as
+            specified by a network manager, and provides a non-volatile
+            'handle' for the interface.
+
+            On the first instantiation of an interface, the value of
+            ifAlias associated with that interface is the zero-length
+            string.  As and when a value is written into an instance of
+            ifAlias through a network management set operation, then the
+            agent must retain the supplied value in the ifAlias instance
+            associated with the same interface for as long as that
+            interface remains instantiated, including across all re-
+            initializations/reboots of the network management system,
+            including those which result in a change of the interface's
+            ifIndex value.
+
+            An example of the value which a network manager might store
+            in this object for a WAN interface is the (Telco's) circuit
+            number/identifier of the interface.
+
+            Some agents may support write-access only for interfaces
+            having particular values of ifType.  An agent which supports
+            write access to this object is required to keep the value in
+            non-volatile storage, but it may limit the length of new
+            values depending on how much storage is already occupied by
+            the current values for other interfaces."
+    ::= { ifXEntry 18 }
+
+ifCounterDiscontinuityTime OBJECT-TYPE
+    SYNTAX      TimeStamp
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "The value of sysUpTime on the most recent occasion at which
+            any one or more of this interface's counters suffered a
+            discontinuity.  The relevant counters are the specific
+            instances associated with this interface of any Counter32 or
+            Counter64 object contained in the ifTable or ifXTable.  If
+            no such discontinuities have occurred since the last re-
+            initialization of the local management subsystem, then this
+            object contains a zero value."
+    ::= { ifXEntry 19 }
+
+
+-- definition of interface-related traps.
+
+linkDown NOTIFICATION-TYPE
+    OBJECTS { ifIndex, ifAdminStatus, ifOperStatus }
+    STATUS  current
+    DESCRIPTION
+            "A linkDown trap signifies that the SNMP entity, acting in
+            an agent role, has detected that the ifOperStatus object for
+            one of its communication links is about to enter the down
+            state from some other state (but not from the notPresent
+            state).  This other state is indicated by the included value
+            of ifOperStatus."
+    ::= { snmpTraps 3 }
+
+linkUp NOTIFICATION-TYPE
+    OBJECTS { ifIndex, ifAdminStatus, ifOperStatus }
+    STATUS  current
+    DESCRIPTION
+            "A linkUp trap signifies that the SNMP entity, acting in an
+            agent role, has detected that the ifOperStatus object for
+            one of its communication links left the down state and
+            transitioned into some other state (but not into the
+            notPresent state).  This other state is indicated by the
+            included value of ifOperStatus."
+    ::= { snmpTraps 4 }
+
+-- conformance information
+ifConformance OBJECT IDENTIFIER ::= { ifMIB 2 }
+--
+ifGroups      OBJECT IDENTIFIER ::= { ifConformance 1 }
+ifCompliances OBJECT IDENTIFIER ::= { ifConformance 2 }
+
+
+-- compliance statements
+
+ifCompliance3 MODULE-COMPLIANCE
+    STATUS  current
+    DESCRIPTION
+            "The compliance statement for SNMP entities which have
+            network interfaces."
+
+    MODULE  -- this module
+        MANDATORY-GROUPS { ifGeneralInformationGroup,
+                           linkUpDownNotificationsGroup }
+
+-- The groups:
+--        ifFixedLengthGroup
+--        ifHCFixedLengthGroup
+--        ifPacketGroup
+--        ifHCPacketGroup
+--        ifVHCPacketGroup
+-- are mutually exclusive; at most one of these groups is implemented
+-- for a particular interface.  When any of these groups is implemented
+-- for a particular interface, then ifCounterDiscontinuityGroup must
+-- also be implemented for that interface.
+
+
+        GROUP       ifFixedLengthGroup
+        DESCRIPTION
+            "This group is mandatory for those network interfaces which
+            are character-oriented or transmit data in fixed-length
+            transmission units, and for which the value of the
+            corresponding instance of ifSpeed is less than or equal to
+            20,000,000 bits/second."
+
+        GROUP       ifHCFixedLengthGroup
+        DESCRIPTION
+            "This group is mandatory for those network interfaces which
+            are character-oriented or transmit data in fixed-length
+            transmission units, and for which the value of the
+            corresponding instance of ifSpeed is greater than 20,000,000
+            bits/second."
+
+        GROUP       ifPacketGroup
+        DESCRIPTION
+            "This group is mandatory for those network interfaces which
+            are packet-oriented, and for which the value of the
+            corresponding instance of ifSpeed is less than or equal to
+            20,000,000 bits/second."
+
+        GROUP       ifHCPacketGroup
+        DESCRIPTION
+            "This group is mandatory only for those network interfaces
+            which are packet-oriented and for which the value of the
+            corresponding instance of ifSpeed is greater than 20,000,000
+            bits/second but less than or equal to 650,000,000
+            bits/second."
+
+        GROUP       ifVHCPacketGroup
+        DESCRIPTION
+            "This group is mandatory only for those network interfaces
+            which are packet-oriented and for which the value of the
+            corresponding instance of ifSpeed is greater than
+            650,000,000 bits/second."
+
+
+        GROUP       ifCounterDiscontinuityGroup
+        DESCRIPTION
+            "This group is mandatory for those network interfaces that
+            are required to maintain counters (i.e., those for which one
+            of the ifFixedLengthGroup, ifHCFixedLengthGroup,
+            ifPacketGroup, ifHCPacketGroup, or ifVHCPacketGroup is
+            mandatory)."
+
+
+        GROUP       ifRcvAddressGroup
+        DESCRIPTION
+            "The applicability of this group MUST be defined by the
+            media-specific MIBs.  Media-specific MIBs must define the
+            exact meaning, use, and semantics of the addresses in this
+            group."
+
+        OBJECT      ifLinkUpDownTrapEnable
+        MIN-ACCESS  read-only
+        DESCRIPTION
+            "Write access is not required."
+
+        OBJECT      ifPromiscuousMode
+        MIN-ACCESS  read-only
+        DESCRIPTION
+            "Write access is not required."
+
+        OBJECT       ifAdminStatus
+        SYNTAX       INTEGER { up(1), down(2) }
+        MIN-ACCESS   read-only
+        DESCRIPTION
+            "Write access is not required, nor is support for the value
+            testing(3)."
+
+        OBJECT       ifAlias
+        MIN-ACCESS   read-only
+        DESCRIPTION
+            "Write access is not required."
+
+    ::= { ifCompliances 3 }
+
+-- units of conformance
+
+ifGeneralInformationGroup    OBJECT-GROUP
+    OBJECTS { ifIndex, ifDescr, ifType, ifSpeed, ifPhysAddress,
+              ifAdminStatus, ifOperStatus, ifLastChange,
+              ifLinkUpDownTrapEnable, ifConnectorPresent,
+              ifHighSpeed, ifName, ifNumber, ifAlias}
+    STATUS  current
+    DESCRIPTION
+            "A collection of objects providing information applicable to
+            all network interfaces."
+    ::= { ifGroups 10 }
+
+-- the following five groups are mutually exclusive; at most
+-- one of these groups is implemented for any interface
+
+ifFixedLengthGroup    OBJECT-GROUP
+    OBJECTS { ifInOctets, ifOutOctets, ifInUnknownProtos,
+              ifInErrors, ifOutErrors }
+    STATUS  current
+    DESCRIPTION
+            "A collection of objects providing information specific to
+            non-high speed (non-high speed interfaces transmit and
+            receive at speeds less than or equal to 20,000,000
+            bits/second) character-oriented or fixed-length-transmission
+            network interfaces."
+    ::= { ifGroups 2 }
+
+ifHCFixedLengthGroup    OBJECT-GROUP
+    OBJECTS { ifHCInOctets, ifHCOutOctets,
+              ifInOctets, ifOutOctets, ifInUnknownProtos,
+              ifInErrors, ifOutErrors }
+    STATUS  current
+    DESCRIPTION
+            "A collection of objects providing information specific to
+            high speed (greater than 20,000,000 bits/second) character-
+            oriented or fixed-length-transmission network interfaces."
+    ::= { ifGroups 3 }
+
+ifPacketGroup    OBJECT-GROUP
+    OBJECTS { ifInOctets, ifOutOctets, ifInUnknownProtos,
+              ifInErrors, ifOutErrors,
+              ifMtu, ifInUcastPkts, ifInMulticastPkts,
+              ifInBroadcastPkts, ifInDiscards,
+              ifOutUcastPkts, ifOutMulticastPkts,
+              ifOutBroadcastPkts, ifOutDiscards,
+              ifPromiscuousMode }
+    STATUS  current
+    DESCRIPTION
+            "A collection of objects providing information specific to
+            non-high speed (non-high speed interfaces transmit and
+            receive at speeds less than or equal to 20,000,000
+            bits/second) packet-oriented network interfaces."
+    ::= { ifGroups 4 }
+
+ifHCPacketGroup    OBJECT-GROUP
+    OBJECTS { ifHCInOctets, ifHCOutOctets,
+              ifInOctets, ifOutOctets, ifInUnknownProtos,
+              ifInErrors, ifOutErrors,
+              ifMtu, ifInUcastPkts, ifInMulticastPkts,
+              ifInBroadcastPkts, ifInDiscards,
+              ifOutUcastPkts, ifOutMulticastPkts,
+              ifOutBroadcastPkts, ifOutDiscards,
+              ifPromiscuousMode }
+    STATUS  current
+    DESCRIPTION
+            "A collection of objects providing information specific to
+            high speed (greater than 20,000,000 bits/second but less
+            than or equal to 650,000,000 bits/second) packet-oriented
+            network interfaces."
+    ::= { ifGroups 5 }
+
+ifVHCPacketGroup    OBJECT-GROUP
+    OBJECTS { ifHCInUcastPkts, ifHCInMulticastPkts,
+              ifHCInBroadcastPkts, ifHCOutUcastPkts,
+              ifHCOutMulticastPkts, ifHCOutBroadcastPkts,
+              ifHCInOctets, ifHCOutOctets,
+              ifInOctets, ifOutOctets, ifInUnknownProtos,
+              ifInErrors, ifOutErrors,
+              ifMtu, ifInUcastPkts, ifInMulticastPkts,
+              ifInBroadcastPkts, ifInDiscards,
+              ifOutUcastPkts, ifOutMulticastPkts,
+              ifOutBroadcastPkts, ifOutDiscards,
+              ifPromiscuousMode }
+    STATUS  current
+    DESCRIPTION
+            "A collection of objects providing information specific to
+            higher speed (greater than 650,000,000 bits/second) packet-
+            oriented network interfaces."
+    ::= { ifGroups 6 }
+
+ifRcvAddressGroup    OBJECT-GROUP
+    STATUS  current
+    DESCRIPTION
+            "A collection of objects providing information on the
+            multiple addresses which an interface receives."
+    ::= { ifGroups 7 }
+
+ifStackGroup2    OBJECT-GROUP
+    STATUS  current
+    DESCRIPTION
+            "A collection of objects providing information on the
+            layering of MIB-II interfaces."
+    ::= { ifGroups 11 }
+
+ifCounterDiscontinuityGroup  OBJECT-GROUP
+    OBJECTS { ifCounterDiscontinuityTime }
+    STATUS  current
+    DESCRIPTION
+            "A collection of objects providing information specific to
+            interface counter discontinuities."
+    ::= { ifGroups 13 }
+
+linkUpDownNotificationsGroup  NOTIFICATION-GROUP
+    NOTIFICATIONS { linkUp, linkDown }
+    STATUS  current
+    DESCRIPTION
+            "The notifications which indicate specific changes in the
+            value of ifOperStatus."
+    ::= { ifGroups 14 }
+
+-- Deprecated Definitions - Objects
+
+
+-- Deprecated Definitions - Groups
+
+
+ifGeneralGroup    OBJECT-GROUP
+    OBJECTS { ifDescr, ifType, ifSpeed, ifPhysAddress,
+              ifAdminStatus, ifOperStatus, ifLastChange,
+              ifLinkUpDownTrapEnable, ifConnectorPresent,
+              ifHighSpeed, ifName }
+    STATUS  deprecated
+    DESCRIPTION
+            "A collection of objects deprecated in favour of
+            ifGeneralInformationGroup."
+    ::= { ifGroups 1 }
+
+
+ifTestGroup    OBJECT-GROUP
+    STATUS  deprecated
+    DESCRIPTION
+            "A collection of objects providing the ability to invoke
+            tests on an interface."
+    ::= { ifGroups 8 }
+
+
+ifStackGroup    OBJECT-GROUP
+    STATUS  deprecated
+    DESCRIPTION
+            "The previous collection of objects providing information on
+            the layering of MIB-II interfaces."
+    ::= { ifGroups 9 }
+
+
+ifOldObjectsGroup    OBJECT-GROUP
+    OBJECTS { ifInNUcastPkts, ifOutNUcastPkts,
+              ifOutQLen, ifSpecific }
+    STATUS  deprecated
+    DESCRIPTION
+            "The collection of objects deprecated from the original MIB-
+            II interfaces group."
+    ::= { ifGroups 12 }
+
+-- Deprecated Definitions - Compliance
+
+ifCompliance MODULE-COMPLIANCE
+    STATUS  deprecated
+    DESCRIPTION
+            "A compliance statement defined in a previous version of
+            this MIB module, for SNMP entities which have network
+            interfaces."
+
+    MODULE  -- this module
+        MANDATORY-GROUPS { ifGeneralGroup, ifStackGroup }
+
+        GROUP       ifFixedLengthGroup
+        DESCRIPTION
+            "This group is mandatory for all network interfaces which
+            are character-oriented or transmit data in fixed-length
+            transmission units."
+
+        GROUP       ifHCFixedLengthGroup
+        DESCRIPTION
+            "This group is mandatory only for those network interfaces
+            which are character-oriented or transmit data in fixed-
+            length transmission units, and for which the value of the
+            corresponding instance of ifSpeed is greater than 20,000,000
+            bits/second."
+
+        GROUP       ifPacketGroup
+        DESCRIPTION
+            "This group is mandatory for all network interfaces which
+            are packet-oriented."
+
+        GROUP       ifHCPacketGroup
+        DESCRIPTION
+            "This group is mandatory only for those network interfaces
+            which are packet-oriented and for which the value of the
+            corresponding instance of ifSpeed is greater than
+            650,000,000 bits/second."
+
+        GROUP       ifTestGroup
+        DESCRIPTION
+            "This group is optional.  Media-specific MIBs which require
+            interface tests are strongly encouraged to use this group
+            for invoking tests and reporting results.  A medium specific
+            MIB which has mandatory tests may make implementation of
+            this group mandatory."
+
+        GROUP       ifRcvAddressGroup
+        DESCRIPTION
+            "The applicability of this group MUST be defined by the
+            media-specific MIBs.  Media-specific MIBs must define the
+            exact meaning, use, and semantics of the addresses in this
+            group."
+
+        OBJECT      ifLinkUpDownTrapEnable
+        MIN-ACCESS  read-only
+        DESCRIPTION
+            "Write access is not required."
+
+        OBJECT      ifPromiscuousMode
+        MIN-ACCESS  read-only
+        DESCRIPTION
+            "Write access is not required."
+
+        OBJECT       ifAdminStatus
+        SYNTAX       INTEGER { up(1), down(2) }
+        MIN-ACCESS   read-only
+        DESCRIPTION
+            "Write access is not required, nor is support for the value
+            testing(3)."
+    ::= { ifCompliances 1 }
+
+ifCompliance2 MODULE-COMPLIANCE
+    STATUS      deprecated
+    DESCRIPTION
+            "A compliance statement defined in a previous version of
+            this MIB module, for SNMP entities which have network
+            interfaces."
+
+    MODULE  -- this module
+        MANDATORY-GROUPS { ifGeneralInformationGroup, ifStackGroup2,
+                           ifCounterDiscontinuityGroup }
+
+        GROUP       ifFixedLengthGroup
+        DESCRIPTION
+            "This group is mandatory for all network interfaces which
+            are character-oriented or transmit data in fixed-length
+            transmission units."
+
+        GROUP       ifHCFixedLengthGroup
+        DESCRIPTION
+            "This group is mandatory only for those network interfaces
+            which are character-oriented or transmit data in fixed-
+            length transmission units, and for which the value of the
+            corresponding instance of ifSpeed is greater than 20,000,000
+            bits/second."
+
+        GROUP       ifPacketGroup
+        DESCRIPTION
+            "This group is mandatory for all network interfaces which
+            are packet-oriented."
+
+        GROUP       ifHCPacketGroup
+        DESCRIPTION
+            "This group is mandatory only for those network interfaces
+            which are packet-oriented and for which the value of the
+            corresponding instance of ifSpeed is greater than
+            650,000,000 bits/second."
+
+        GROUP       ifRcvAddressGroup
+        DESCRIPTION
+            "The applicability of this group MUST be defined by the
+            media-specific MIBs.  Media-specific MIBs must define the
+            exact meaning, use, and semantics of the addresses in this
+            group."
+
+        OBJECT      ifLinkUpDownTrapEnable
+        MIN-ACCESS  read-only
+        DESCRIPTION
+            "Write access is not required."
+
+        OBJECT      ifPromiscuousMode
+        MIN-ACCESS  read-only
+        DESCRIPTION
+            "Write access is not required."
+
+        OBJECT       ifAdminStatus
+        SYNTAX       INTEGER { up(1), down(2) }
+        MIN-ACCESS   read-only
+        DESCRIPTION
+            "Write access is not required, nor is support for the value
+            testing(3)."
+
+        OBJECT       ifAlias
+        MIN-ACCESS   read-only
+        DESCRIPTION
+            "Write access is not required."
+
+    ::= { ifCompliances 2 }
+
+
+------------------------------------------------------------------------------
+--
+--        entityMIB
+--
+------------------------------------------------------------------------------
+
+entityMIB MODULE-IDENTITY
+    LAST-UPDATED "9912070000Z" -- December 7, 1999
+    ORGANIZATION "IETF ENTMIB Working Group"
+    CONTACT-INFO "www.asterfusion.com"
+    DESCRIPTION
+            "The MIB module for representing multiple logical
+            entities supported by a single SNMP agent."
+    REVISION        "9912070000Z"
+    DESCRIPTION
+            "Initial Version of Entity MIB (Version 2).
+             This revision obsoletes RFC 2037.
+             This version published as RFC 2737."
+    REVISION        "9610310000Z"
+    DESCRIPTION
+            "Initial version (version 1), published as
+             RFC 2037."
+    ::= { mib-2 47 }
+
+entityMIBObjects OBJECT IDENTIFIER ::= { entityMIB 1 }
+
+-- MIB contains four groups
+entityPhysical OBJECT IDENTIFIER ::= { entityMIBObjects 1 }
+-- entityLogical  OBJECT IDENTIFIER ::= { entityMIBObjects 2 }
+-- entityMapping  OBJECT IDENTIFIER ::= { entityMIBObjects 3 }
+-- entityGeneral  OBJECT IDENTIFIER ::= { entityMIBObjects 4 }
+
+-- Textual Conventions
+-- PhysicalIndex ::= TEXTUAL-CONVENTION
+--     STATUS            current
+--     DESCRIPTION
+--             "An arbitrary value which uniquely identifies the physical
+--             entity.  The value should be a small positive integer; index
+--             values for different physical entities are not necessarily
+--             contiguous."
+--     SYNTAX INTEGER (1..2147483647)
+
+PhysicalClass ::= TEXTUAL-CONVENTION
+    STATUS            current
+    DESCRIPTION
+            "An enumerated value which provides an indication of the
+            general hardware type of a particular physical entity.
+            There are no restrictions as to the number of
+            entPhysicalEntries of each entPhysicalClass, which must be
+            instantiated by an agent.
+
+            The enumeration 'other' is applicable if the physical entity
+            class is known, but does not match any of the supported
+            values.
+
+            The enumeration 'unknown' is applicable if the physical
+            entity class is unknown to the agent.
+
+            The enumeration 'chassis' is applicable if the physical
+            entity class is an overall container for networking
+            equipment.  Any class of physical entity except a stack may
+            be contained within a chassis, and a chassis may only be
+            contained within a stack.
+
+            The enumeration 'backplane' is applicable if the physical
+            entity class is some sort of device for aggregating and
+            forwarding networking traffic, such as a shared backplane in
+            a modular ethernet switch.  Note that an agent may model a
+            backplane as a single physical entity, which is actually
+            implemented as multiple discrete physical components (within
+            a chassis or stack).
+
+            The enumeration 'container' is applicable if the physical
+            entity class is capable of containing one or more removable
+            physical entities, possibly of different types. For example,
+            each (empty or full) slot in a chassis will be modeled as a
+            container. Note that all removable physical entities should
+            be modeled within a container entity, such as field-
+            replaceable modules, fans, or power supplies.  Note that all
+            known containers should be modeled by the agent, including
+            empty containers.
+
+            The enumeration 'powerSupply' is applicable if the physical
+            entity class is a power-supplying component.
+
+            The enumeration 'fan' is applicable if the physical entity
+            class is a fan or other heat-reduction component.
+
+            The enumeration 'sensor' is applicable if the physical
+            entity class is some sort of sensor, such as a temperature
+            sensor within a router chassis.
+
+            The enumeration 'module' is applicable if the physical
+            entity class is some sort of self-contained sub-system.  If
+            it is removable, then it should be modeled within a
+            container entity, otherwise it should be modeled directly
+            within another physical entity (e.g., a chassis or another
+            module).
+
+            The enumeration 'port' is applicable if the physical entity
+            class is some sort of networking port, capable of receiving
+            and/or transmitting networking traffic.
+
+            The enumeration 'stack' is applicable if the physical entity
+            class is some sort of super-container (possibly virtual),
+            intended to group together multiple chassis entities.  A
+            stack may be realized by a 'virtual' cable, a real
+            interconnect cable, attached to multiple chassis, or may in
+            fact be comprised of multiple interconnect cables. A stack
+            should not be modeled within any other physical entities,
+            but a stack may be contained within another stack.  Only
+            chassis entities should be contained within a stack."
+    SYNTAX      INTEGER  {
+       other(1),
+       unknown(2),
+       chassis(3),
+       backplane(4),
+       container(5),     -- e.g., chassis slot or daughter-card holder
+       powerSupply(6),
+       fan(7),
+       sensor(8),
+       module(9),        -- e.g., plug-in card or daughter-card
+       port(10),
+       stack(11)         -- e.g., stack of multiple chassis entities
+    }
+
+SnmpEngineIdOrNone ::= TEXTUAL-CONVENTION
+    STATUS            current
+    DESCRIPTION
+            "A specially formatted SnmpEngineID string for use with the
+            Entity MIB.
+
+            If an instance of an object of SYNTAX SnmpEngineIdOrNone has
+            a non-zero length, then the object encoding and semantics
+            are defined by the SnmpEngineID textual convention (see RFC
+            2571 [RFC2571]).
+
+            If an instance of an object of SYNTAX SnmpEngineIdOrNone
+            contains a zero-length string, then no appropriate
+            SnmpEngineID is associated with the logical entity (i.e.,
+            SNMPv3 not supported)."
+    SYNTAX OCTET STRING (SIZE(0..32)) -- empty string or SnmpEngineID
+
+--           The Physical Entity Table
+entPhysicalTable OBJECT-TYPE
+    SYNTAX      SEQUENCE OF EntPhysicalEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            "This table contains one row per physical entity.  There is
+            always at least one row for an 'overall' physical entity."
+    ::= { entityPhysical 1 }
+
+entPhysicalEntry       OBJECT-TYPE
+    SYNTAX      EntPhysicalEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            "Information about a particular physical entity.
+
+            Each entry provides objects (entPhysicalDescr,
+            entPhysicalVendorType, and entPhysicalClass) to help an NMS
+            identify and characterize the entry, and objects
+            (entPhysicalContainedIn and entPhysicalParentRelPos) to help
+            an NMS relate the particular entry to other entries in this
+            table."
+    INDEX   { entPhysicalIndex }
+    ::= { entPhysicalTable 1 }
+
+EntPhysicalEntry ::= SEQUENCE {
+      -- entPhysicalIndex          PhysicalIndex,
+      entPhysicalDescr          SnmpAdminString,
+      entPhysicalVendorType     AutonomousType,
+      entPhysicalContainedIn    INTEGER,
+      entPhysicalClass          PhysicalClass,
+      entPhysicalParentRelPos   INTEGER,
+      entPhysicalName           SnmpAdminString,
+      entPhysicalHardwareRev    SnmpAdminString,
+      entPhysicalFirmwareRev    SnmpAdminString,
+      entPhysicalSoftwareRev    SnmpAdminString,
+      entPhysicalSerialNum      SnmpAdminString,
+      entPhysicalMfgName        SnmpAdminString,
+      entPhysicalModelName      SnmpAdminString,
+      entPhysicalAlias          SnmpAdminString,
+      entPhysicalAssetID        SnmpAdminString,
+      entPhysicalIsFRU          TruthValue
+}
+
+-- entPhysicalIndex    OBJECT-TYPE
+--     SYNTAX      PhysicalIndex
+--     MAX-ACCESS  not-accessible
+--     STATUS      current
+--     DESCRIPTION
+--             "The index for this entry."
+--     ::= { entPhysicalEntry 1 }
+
+entPhysicalDescr OBJECT-TYPE
+    SYNTAX      SnmpAdminString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "A textual description of physical entity.  This object
+            should contain a string which identifies the manufacturer's
+            name for the physical entity, and should be set to a
+            distinct value for each version or model of the physical
+            entity. "
+    ::= { entPhysicalEntry 2 }
+
+entPhysicalVendorType OBJECT-TYPE
+    SYNTAX      AutonomousType
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "An indication of the vendor-specific hardware type of the
+            physical entity.  Note that this is different from the
+            definition of MIB-II's sysObjectID.
+
+            An agent should set this object to a enterprise-specific
+            registration identifier value indicating the specific
+            equipment type in detail.  The associated instance of
+            entPhysicalClass is used to indicate the general type of
+            hardware device.
+
+            If no vendor-specific registration identifier exists for
+            this physical entity, or the value is unknown by this agent,
+            then the value { 0 0 } is returned."
+    ::= { entPhysicalEntry 3 }
+
+entPhysicalContainedIn OBJECT-TYPE
+    SYNTAX      INTEGER (0..2147483647)
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "The value of entPhysicalIndex for the physical entity which
+            'contains' this physical entity.  A value of zero indicates
+            this physical entity is not contained in any other physical
+            entity.  Note that the set of 'containment' relationships
+            define a strict hierarchy; that is, recursion is not
+            allowed.
+
+            In the event a physical entity is contained by more than one
+            physical entity (e.g., double-wide modules), this object
+            should identify the containing entity with the lowest value
+            of entPhysicalIndex."
+    ::= { entPhysicalEntry 4 }
+
+entPhysicalClass OBJECT-TYPE
+    SYNTAX      PhysicalClass
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "An indication of the general hardware type of the physical
+            entity.
+
+            An agent should set this object to the standard enumeration
+            value which most accurately indicates the general class of
+            the physical entity, or the primary class if there is more
+            than one.
+
+            If no appropriate standard registration identifier exists
+            for this physical entity, then the value 'other(1)' is
+            returned. If the value is unknown by this agent, then the
+            value 'unknown(2)' is returned."
+    ::= { entPhysicalEntry 5 }
+
+entPhysicalParentRelPos OBJECT-TYPE
+    SYNTAX      INTEGER (-1..2147483647)
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "An indication of the relative position of this 'child'
+            component among all its 'sibling' components. Sibling
+            components are defined as entPhysicalEntries which share the
+            same instance values of each of the entPhysicalContainedIn
+            and entPhysicalClass objects.
+
+            An NMS can use this object to identify the relative ordering
+            for all sibling components of a particular parent
+            (identified by the entPhysicalContainedIn instance in each
+            sibling entry).
+
+            This value should match any external labeling of the
+            physical component if possible. For example, for a container
+            (e.g., card slot) labeled as 'slot #3',
+            entPhysicalParentRelPos should have the value '3'.  Note
+            that the entPhysicalEntry for the module plugged in slot 3
+            should have an entPhysicalParentRelPos value of '1'.
+
+            If the physical position of this component does not match
+            any external numbering or clearly visible ordering, then
+            user documentation or other external reference material
+            should be used to determine the parent-relative position. If
+            this is not possible, then the the agent should assign a
+            consistent (but possibly arbitrary) ordering to a given set
+            of 'sibling' components, perhaps based on internal
+            representation of the components.
+
+            If the agent cannot determine the parent-relative position
+            for some reason, or if the associated value of
+            entPhysicalContainedIn is '0', then the value '-1' is
+            returned. Otherwise a non-negative integer is returned,
+            indicating the parent-relative position of this physical
+            entity.
+
+            Parent-relative ordering normally starts from '1' and
+            continues to 'N', where 'N' represents the highest
+            positioned child entity.  However, if the physical entities
+            (e.g., slots) are labeled from a starting position of zero,
+            then the first sibling should be associated with a
+            entPhysicalParentRelPos value of '0'.  Note that this
+            ordering may be sparse or dense, depending on agent
+            implementation.
+
+            The actual values returned are not globally meaningful, as
+            each 'parent' component may use different numbering
+            algorithms. The ordering is only meaningful among siblings
+            of the same parent component.
+
+            The agent should retain parent-relative position values
+            across reboots, either through algorithmic assignment or use
+            of non-volatile storage."
+    ::= { entPhysicalEntry 6 }
+
+entPhysicalName OBJECT-TYPE
+    SYNTAX      SnmpAdminString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "The textual name of the physical entity.  The value of this
+            object should be the name of the component as assigned by
+            the local device and should be suitable for use in commands
+            entered at the device's `console'.  This might be a text
+            name, such as `console' or a simple component number (e.g.,
+            port or module number), such as `1', depending on the
+            physical component naming syntax of the device.
+
+            If there is no local name, or this object is otherwise not
+            applicable, then this object contains a zero-length string.
+
+            Note that the value of entPhysicalName for two physical
+            entities will be the same in the event that the console
+            interface does not distinguish between them, e.g., slot-1
+            and the card in slot-1."
+    ::= { entPhysicalEntry 7 }
+
+entPhysicalHardwareRev    OBJECT-TYPE
+    SYNTAX      SnmpAdminString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "The vendor-specific hardware revision string for the
+            physical entity.  The preferred value is the hardware
+            revision identifier actually printed on the component itself
+            (if present).
+
+            Note that if revision information is stored internally in a
+            non-printable (e.g., binary) format, then the agent must
+            convert such information to a printable format, in an
+            implementation-specific manner.
+
+            If no specific hardware revision string is associated with
+            the physical component, or this information is unknown to
+            the agent, then this object will contain a zero-length
+            string."
+    ::= { entPhysicalEntry 8 }
+
+entPhysicalFirmwareRev    OBJECT-TYPE
+    SYNTAX      SnmpAdminString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "The vendor-specific firmware revision string for the
+            physical entity.
+
+            Note that if revision information is stored internally in a
+            non-printable (e.g., binary) format, then the agent must
+            convert such information to a printable format, in an
+            implementation-specific manner.
+
+            If no specific firmware programs are associated with the
+            physical component, or this information is unknown to the
+            agent, then this object will contain a zero-length string."
+    ::= { entPhysicalEntry 9 }
+
+entPhysicalSoftwareRev    OBJECT-TYPE
+    SYNTAX      SnmpAdminString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "The vendor-specific software revision string for the
+            physical entity.
+
+            Note that if revision information is stored internally in a
+            non-printable (e.g., binary) format, then the agent must
+            convert such information to a printable format, in an
+            implementation-specific manner.
+
+            If no specific software programs are associated with the
+            physical component, or this information is unknown to the
+            agent, then this object will contain a zero-length string."
+    ::= { entPhysicalEntry 10 }
+
+entPhysicalSerialNum   OBJECT-TYPE
+    SYNTAX      SnmpAdminString (SIZE (0..32))
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            "The vendor-specific serial number string for the physical
+            entity.  The preferred value is the serial number string
+            actually printed on the component itself (if present).
+
+            On the first instantiation of an physical entity, the value
+            of entPhysicalSerialNum associated with that entity is set
+            to the correct vendor-assigned serial number, if this
+            information is available to the agent.  If a serial number
+            is unknown or non-existent, the entPhysicalSerialNum will be
+            set to a zero-length string instead.
+
+            Note that implementations which can correctly identify the
+            serial numbers of all installed physical entities do not
+            need to provide write access to the entPhysicalSerialNum
+            object. Agents which cannot provide non-volatile storage for
+            the entPhysicalSerialNum strings are not required to
+            implement write access for this object.
+
+            Not every physical component will have a serial number, or
+            even need one.  Physical entities for which the associated
+            value of the entPhysicalIsFRU object is equal to 'false(2)'
+            (e.g., the repeater ports within a repeater module), do not
+            need their own unique serial number. An agent does not have
+            to provide write access for such entities, and may return a
+            zero-length string.
+
+            If write access is implemented for an instance of
+            entPhysicalSerialNum, and a value is written into the
+            instance, the agent must retain the supplied value in the
+            entPhysicalSerialNum instance associated with the same
+            physical entity for as long as that entity remains
+            instantiated. This includes instantiations across all re-
+            initializations/reboots of the network management system,
+            including those which result in a change of the physical
+            entity's entPhysicalIndex value."
+    ::= { entPhysicalEntry 11 }
+
+entPhysicalMfgName   OBJECT-TYPE
+    SYNTAX      SnmpAdminString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "The name of the manufacturer of this physical component.
+            The preferred value is the manufacturer name string actually
+            printed on the component itself (if present).
+            Note that comparisons between instances of the
+            entPhysicalModelName, entPhysicalFirmwareRev,
+            entPhysicalSoftwareRev, and the entPhysicalSerialNum
+            objects, are only meaningful amongst entPhysicalEntries with
+            the same value of entPhysicalMfgName.
+
+            If the manufacturer name string associated with the physical
+            component is unknown to the agent, then this object will
+            contain a zero-length string."
+    ::= { entPhysicalEntry 12 }
+
+entPhysicalModelName   OBJECT-TYPE
+    SYNTAX      SnmpAdminString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "The vendor-specific model name identifier string associated
+            with this physical component.  The preferred value is the
+            customer-visible part number, which may be printed on the
+            component itself.
+
+            If the model name string associated with the physical
+            component is unknown to the agent, then this object will
+            contain a zero-length string."
+    ::= { entPhysicalEntry 13 }
+
+entPhysicalAlias    OBJECT-TYPE
+    SYNTAX      SnmpAdminString (SIZE (0..32))
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            "This object is an 'alias' name for the physical entity as
+            specified by a network manager, and provides a non-volatile
+            'handle' for the physical entity.
+
+            On the first instantiation of an physical entity, the value
+            of entPhysicalAlias associated with that entity is set to
+            the zero-length string.  However, agent may set the value to
+            a locally unique default value, instead of a zero-length
+            string.
+
+            If write access is implemented for an instance of
+            entPhysicalAlias, and a value is written into the instance,
+            the agent must retain the supplied value in the
+            entPhysicalAlias instance associated with the same physical
+            entity for as long as that entity remains instantiated.
+            This includes instantiations across all re-
+            initializations/reboots of the network management system,
+            including those which result in a change of the physical
+            entity's entPhysicalIndex value."
+    ::= { entPhysicalEntry 14 }
+
+entPhysicalAssetID OBJECT-TYPE
+    SYNTAX      SnmpAdminString (SIZE (0..32))
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            "This object is a user-assigned asset tracking identifier
+            for the physical entity as specified by a network manager,
+            and provides non-volatile storage of this information.
+
+            On the first instantiation of an physical entity, the value
+            of entPhysicalAssetID associated with that entity is set to
+            the zero-length string.
+
+            Not every physical component will have a asset tracking
+            identifier, or even need one.  Physical entities for which
+            the associated value of the entPhysicalIsFRU object is equal
+            to 'false(2)' (e.g., the repeater ports within a repeater
+            module), do not need their own unique asset tracking
+            identifier. An agent does not have to provide write access
+            for such entities, and may instead return a zero-length
+            string.
+
+            If write access is implemented for an instance of
+            entPhysicalAssetID, and a value is written into the
+            instance, the agent must retain the supplied value in the
+            entPhysicalAssetID instance associated with the same
+            physical entity for as long as that entity remains
+            instantiated.  This includes instantiations across all re-
+            initializations/reboots of the network management system,
+            including those which result in a change of the physical
+            entity's entPhysicalIndex value.
+
+            If no asset tracking information is associated with the
+            physical component, then this object will contain a zero-
+            length string."
+    ::= { entPhysicalEntry 15 }
+
+entPhysicalIsFRU OBJECT-TYPE
+    SYNTAX      TruthValue
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "This object indicates whether or not this physical entity
+            is considered a 'field replaceable unit' by the vendor.  If
+            this object contains the value 'true(1)' then this
+            entPhysicalEntry identifies a field replaceable unit.  For
+            all entPhysicalEntries which represent components that are
+            permanently contained within a field replaceable unit, the
+            value 'false(2)' should be returned for this object."
+
+    ::= { entPhysicalEntry 16 }
+
+------------------------------------------------------------------------
+--
+--                 entitySensor MIB
+--
+------------------------------------------------------------------------
+
+
+entitySensorMIB MODULE-IDENTITY
+    LAST-UPDATED    "200212160000Z"
+    ORGANIZATION    "IETF Entity MIB Working Group"
+    CONTACT-INFO "www.asterfusion.com"
+    DESCRIPTION
+            "This module defines Entity MIB extensions for physical
+             sensors.
+
+             Copyright (C) The Internet Society (2002). This version
+             of this MIB module is part of RFC 3433; see the RFC
+             itself for full legal notices."
+
+    REVISION        "200212160000Z"
+    DESCRIPTION
+            "Initial version of the Entity Sensor MIB module, published
+             as RFC 3433."
+    ::= { mib-2 99 }
+
+entitySensorObjects              OBJECT IDENTIFIER
+     ::= { entitySensorMIB 1 }
+
+-- entitySensorNotifications        OBJECT IDENTIFIER
+--     ::= { entitySensorMIB 2 }
+--entitySensorConformance          OBJECT IDENTIFIER
+--     ::= { entitySensorMIB 3 }
+
+--
+-- Textual Conventions
+--
+
+EntitySensorDataType ::= TEXTUAL-CONVENTION
+    STATUS       current
+    DESCRIPTION
+            "An object using this data type represents the Entity Sensor
+            measurement data type associated with a physical sensor
+            value. The actual data units are determined by examining an
+            object of this type together with the associated
+            EntitySensorDataScale object.
+
+            An object of this type SHOULD be defined together with
+            objects of type EntitySensorDataScale and
+            EntitySensorPrecision.  Together, associated objects of
+            these three types are used to identify the semantics of an
+            object of type EntitySensorValue.
+
+            Valid values are:
+
+               other(1):        a measure other than those listed below
+               unknown(2):      unknown measurement, or arbitrary,
+                                relative numbers
+               voltsAC(3):      electric potential
+               voltsDC(4):      electric potential
+               amperes(5):      electric current
+               watts(6):        power
+               hertz(7):        frequency
+               celsius(8):      temperature
+               percentRH(9):    percent relative humidity
+               rpm(10):         shaft revolutions per minute
+               cmm(11),:        cubic meters per minute (airflow)
+               truthvalue(12):  value takes { true(1), false(2) }
+
+            "
+    SYNTAX INTEGER {
+        other(1),
+        unknown(2),
+        voltsAC(3),
+        voltsDC(4),
+        amperes(5),
+        watts(6),
+        hertz(7),
+        celsius(8),
+        percentRH(9),
+        rpm(10),
+        cmm(11),
+        truthvalue(12)
+    }
+
+EntitySensorDataScale ::= TEXTUAL-CONVENTION
+    STATUS       current
+    DESCRIPTION
+            "An object using this data type represents a data scaling
+            factor, represented with an International System of Units
+            (SI) prefix.  The actual data units are determined by
+            examining an object of this type together with the
+            associated EntitySensorDataType object.
+
+            An object of this type SHOULD be defined together with
+            objects of type EntitySensorDataType and
+            EntitySensorPrecision.  Together, associated objects of
+            these three types are used to identify the semantics of an
+            object of type EntitySensorValue."
+    REFERENCE
+            "The International System of Units (SI),
+            National Institute of Standards and Technology,
+            Spec. Publ. 330, August 1991."
+    SYNTAX INTEGER {
+        yocto(1),   -- 10^-24
+        zepto(2),   -- 10^-21
+        atto(3),    -- 10^-18
+        femto(4),   -- 10^-15
+        pico(5),    -- 10^-12
+        nano(6),    -- 10^-9
+        micro(7),   -- 10^-6
+        milli(8),   -- 10^-3
+        units(9),   -- 10^0
+        kilo(10),   -- 10^3
+        mega(11),   -- 10^6
+        giga(12),   -- 10^9
+        tera(13),   -- 10^12
+                peta(14),   -- 10^15 Expand
+        exa(15),    -- 10^18
+        zetta(16),  -- 10^21
+        yotta(17)   -- 10^24
+    }
+
+EntitySensorPrecision ::= TEXTUAL-CONVENTION
+    STATUS       current
+    DESCRIPTION
+            "An object using this data type represents a sensor
+            precision range.
+
+            An object of this type SHOULD be defined together with
+            objects of type EntitySensorDataType and
+            EntitySensorDataScale.  Together, associated objects of
+            these three types are used to identify the semantics of an
+            object of type EntitySensorValue.
+
+            If an object of this type contains a value in the range 1 to
+            9, it represents the number of decimal places in the
+            fractional part of an associated EntitySensorValue fixed-
+            point number.
+
+            If an object of this type contains a value in the range -8
+            to -1, it represents the number of accurate digits in the
+            associated EntitySensorValue fixed-point number.
+
+            The value zero indicates the associated EntitySensorValue
+            object is not a fixed-point number.
+
+            Agent implementors must choose a value for the associated
+            EntitySensorPrecision object so that the precision and
+
+            accuracy of the associated EntitySensorValue object is
+            correctly indicated.
+
+            For example, a physical entity representing a temperature
+            sensor that can measure 0 degrees to 100 degrees C in 0.1
+            degree increments, +/- 0.05 degrees, would have an
+            EntitySensorPrecision value of '1', an EntitySensorDataScale
+            value of 'units(9)', and an EntitySensorValue ranging from
+            '0' to '1000'.  The EntitySensorValue would be interpreted
+            as 'degrees C * 10'."
+    SYNTAX Integer32 (-8..9)
+
+EntitySensorValue ::= TEXTUAL-CONVENTION
+    STATUS       current
+    DESCRIPTION
+            "An object using this data type represents an Entity Sensor
+            value.
+            An object of this type SHOULD be defined together with
+            objects of type EntitySensorDataType, EntitySensorDataScale
+            and EntitySensorPrecision.  Together, associated objects of
+            those three types are used to identify the semantics of an
+            object of this data type.
+
+            The semantics of an object using this data type are
+            determined by the value of the associated
+            EntitySensorDataType object.
+
+            If the associated EntitySensorDataType object is equal to
+            'voltsAC(3)', 'voltsDC(4)', 'amperes(5)', 'watts(6),
+            'hertz(7)', 'celsius(8)', or 'cmm(11)', then an object of
+            this type MUST contain a fixed point number ranging from
+            -999,999,999 to +999,999,999.  The value -1000000000
+            indicates an underflow error. The value +1000000000
+            indicates an overflow error.  The EntitySensorPrecision
+            indicates how many fractional digits are represented in the
+            associated EntitySensorValue object.
+
+            If the associated EntitySensorDataType object is equal to
+            'percentRH(9)', then an object of this type MUST contain a
+            number ranging from 0 to 100.
+
+            If the associated EntitySensorDataType object is equal to
+            'rpm(10)', then an object of this type MUST contain a number
+            ranging from -999,999,999 to +999,999,999.
+
+            If the associated EntitySensorDataType object is equal to
+            'truthvalue(12)', then an object of this type MUST contain
+            either the value 'true(1)' or the value 'false(2)'.
+
+            If the associated EntitySensorDataType object is equal to
+            'other(1)' or unknown(2)', then an object of this type MUST
+            contain a number ranging from -1000000000 to 1000000000."
+    SYNTAX Integer32 (-1000000000..1000000000)
+
+EntitySensorStatus ::= TEXTUAL-CONVENTION
+    STATUS       current
+    DESCRIPTION
+            "An object using this data type represents the operational
+            status of a physical sensor.
+
+            The value 'ok(1)' indicates that the agent can obtain the
+            sensor value.
+
+            The value 'unavailable(2)' indicates that the agent
+            presently cannot obtain the sensor value.
+
+            The value 'nonoperational(3)' indicates that the agent
+            believes the sensor is broken.  The sensor could have a hard
+            failure (disconnected wire), or a soft failure such as out-
+            of-range, jittery, or wildly fluctuating readings."
+    SYNTAX INTEGER {
+        ok(1),
+        unavailable(2),
+        nonoperational(3)
+    }
+
+--
+-- Entity Sensor Table
+--
+
+entPhySensorTable OBJECT-TYPE
+    SYNTAX        SEQUENCE OF EntPhySensorEntry
+    MAX-ACCESS    not-accessible
+    STATUS        current
+    DESCRIPTION
+            "This table contains one row per physical sensor represented
+            by an associated row in the entPhysicalTable."
+    ::= { entitySensorObjects 1 }
+
+entPhySensorEntry OBJECT-TYPE
+    SYNTAX        EntPhySensorEntry
+    MAX-ACCESS    not-accessible
+    STATUS        current
+    DESCRIPTION
+            "Information about a particular physical sensor.
+
+            An entry in this table describes the present reading of a
+            sensor, the measurement units and scale, and sensor
+            operational status.
+
+            Entries are created in this table by the agent.  An entry
+            for each physical sensor SHOULD be created at the same time
+            as the associated entPhysicalEntry.  An entry SHOULD be
+            destroyed if the associated entPhysicalEntry is destroyed."
+    INDEX  { entPhysicalIndex }    -- SPARSE-AUGMENTS
+    ::= { entPhySensorTable 1 }
+
+EntPhySensorEntry ::= SEQUENCE {
+        entPhySensorType            EntitySensorDataType,
+        entPhySensorScale           EntitySensorDataScale,
+        entPhySensorPrecision       EntitySensorPrecision,
+        entPhySensorValue           EntitySensorValue,
+        entPhySensorOperStatus      EntitySensorStatus,
+        entPhySensorUnitsDisplay    SnmpAdminString,
+        entPhySensorValueTimeStamp  TimeStamp,
+        entPhySensorValueUpdateRate Unsigned32
+}
+
+entPhySensorType OBJECT-TYPE
+    SYNTAX        EntitySensorDataType
+    MAX-ACCESS    read-only
+    STATUS        current
+    DESCRIPTION
+            "The type of data returned by the associated
+            entPhySensorValue object.
+
+            This object SHOULD be set by the agent during entry
+            creation, and the value SHOULD NOT change during operation."
+    ::= { entPhySensorEntry 1 }
+
+entPhySensorScale OBJECT-TYPE
+    SYNTAX        EntitySensorDataScale
+    MAX-ACCESS    read-only
+    STATUS        current
+    DESCRIPTION
+            "The exponent to apply to values returned by the associated
+            entPhySensorValue object.
+
+            This object SHOULD be set by the agent during entry
+            creation, and the value SHOULD NOT change during operation."
+    ::= { entPhySensorEntry 2 }
+
+entPhySensorPrecision OBJECT-TYPE
+    SYNTAX        EntitySensorPrecision
+    MAX-ACCESS    read-only
+    STATUS        current
+    DESCRIPTION
+            "The number of decimal places of precision in fixed-point
+            sensor values returned by the associated entPhySensorValue
+            object.
+
+            This object SHOULD be set to '0' when the associated
+            entPhySensorType value is not a fixed-point type: e.g.,
+            'percentRH(9)', 'rpm(10)', 'cmm(11)', or 'truthvalue(12)'.
+
+            This object SHOULD be set by the agent during entry
+            creation, and the value SHOULD NOT change during operation."
+    ::= { entPhySensorEntry 3 }
+
+entPhySensorValue OBJECT-TYPE
+    SYNTAX        EntitySensorValue
+    MAX-ACCESS    read-only
+    STATUS        current
+    DESCRIPTION
+            "The most recent measurement obtained by the agent for this
+            sensor.
+
+            To correctly interpret the value of this object, the
+            associated entPhySensorType, entPhySensorScale, and
+            entPhySensorPrecision objects must also be examined."
+    ::= { entPhySensorEntry 4 }
+
+entPhySensorOperStatus OBJECT-TYPE
+    SYNTAX        EntitySensorStatus
+    MAX-ACCESS    read-only
+    STATUS        current
+    DESCRIPTION
+            "The operational status of the sensor."
+    ::= { entPhySensorEntry 5 }
+
+
+
+------------------------------------------------------------------------
+--
+--                       BGP4-MIB
+--
+------------------------------------------------------------------------
+
+
+bgp MODULE-IDENTITY
+   LAST-UPDATED "9405050000Z"
+   ORGANIZATION "IETF BGP Working Group"
+   CONTACT-INFO
+               "   John Chu  (Editor)
+           Postal: IBM Corp.
+                   P.O.Box 218
+                   Yorktown Heights, NY 10598
+                   US
+
+               Tel: +1 914 945 3156
+              Fax: +1 914 945 2141
+           E-mail: jychu@watson.ibm.com"
+       DESCRIPTION
+               "The MIB module for BGP-4."
+   ::= { mib-2 15 }
+
+bgpVersion OBJECT-TYPE
+   SYNTAX     OCTET STRING (SIZE (1..255))
+   MAX-ACCESS read-only
+   STATUS     current
+   DESCRIPTION
+           "Vector of supported BGP protocol version
+           numbers.  Each peer negotiates the version
+           from this vector.  Versions are identified
+           via the string of bits contained within this
+           object.  The first octet contains bits 0 to
+           7, the second octet contains bits 8 to 15,
+           and so on, with the most significant bit
+           referring to the lowest bit number in the
+           octet (e.g., the MSB of the first octet
+           refers to bit 0).  If a bit, i, is present
+           and set, then the version (i+1) of the BGP
+           is supported."
+   ::= { bgp 1 }
+
+bgpLocalAs OBJECT-TYPE
+   SYNTAX     INTEGER (0..65535)
+   MAX-ACCESS read-only
+   STATUS     current
+   DESCRIPTION
+           "The local autonomous system number."
+   ::= { bgp 2 }
+
+
+
+  -- BGP Peer table.  This table contains, one entry per
+  -- BGP peer, information about the BGP peer.
+
+bgpPeerTable OBJECT-TYPE
+   SYNTAX     SEQUENCE OF BgpPeerEntry
+   MAX-ACCESS not-accessible
+   STATUS     current
+   DESCRIPTION
+           "BGP peer table.  This table contains,
+           one entry per BGP peer, information about
+           the connections with BGP peers."
+   ::= { bgp 3 }
+
+bgpPeerEntry OBJECT-TYPE
+   SYNTAX     BgpPeerEntry
+   MAX-ACCESS not-accessible
+   STATUS     current
+   DESCRIPTION
+           "Entry containing information about the
+           connection with a BGP peer."
+   INDEX { bgpPeerRemoteAddr }
+   ::= { bgpPeerTable 1 }
+
+BgpPeerEntry ::= SEQUENCE {
+       bgpPeerIdentifier
+           IpAddress,
+       bgpPeerState
+           INTEGER,
+       bgpPeerAdminStatus
+           INTEGER,
+       bgpPeerNegotiatedVersion
+           Integer32,
+       bgpPeerLocalAddr
+           IpAddress,
+       bgpPeerLocalPort
+           INTEGER,
+       bgpPeerRemoteAddr
+           IpAddress,
+       bgpPeerRemotePort
+           INTEGER,
+       bgpPeerRemoteAs
+           INTEGER,
+       bgpPeerInUpdates
+           Counter32,
+       bgpPeerOutUpdates
+           Counter32,
+       bgpPeerInTotalMessages
+           Counter32,
+       bgpPeerOutTotalMessages
+           Counter32,
+       bgpPeerLastError
+           OCTET STRING,
+       bgpPeerFsmEstablishedTransitions
+           Counter32,
+       bgpPeerFsmEstablishedTime
+           Gauge32,
+       bgpPeerConnectRetryInterval
+           INTEGER,
+       bgpPeerHoldTime
+           INTEGER,
+       bgpPeerKeepAlive
+           INTEGER,
+       bgpPeerHoldTimeConfigured
+           INTEGER,
+       bgpPeerKeepAliveConfigured
+           INTEGER,
+       bgpPeerMinASOriginationInterval
+           INTEGER,
+       bgpPeerMinRouteAdvertisementInterval
+           INTEGER,
+       bgpPeerInUpdateElapsedTime
+           Gauge32
+       }
+
+bgpPeerIdentifier OBJECT-TYPE
+   SYNTAX     IpAddress
+   MAX-ACCESS read-only
+   STATUS     current
+   DESCRIPTION
+           "The BGP Identifier of this entry's BGP
+           peer."
+   ::= { bgpPeerEntry 1 }
+
+bgpPeerState OBJECT-TYPE
+   SYNTAX     INTEGER {
+                       idle(1),
+                       connect(2),
+                       active(3),
+                       opensent(4),
+                       openconfirm(5),
+                       established(6)
+              }
+   MAX-ACCESS read-only
+   STATUS     current
+   DESCRIPTION
+           "The BGP peer connection state."
+   ::= { bgpPeerEntry 2 }
+
+bgpPeerAdminStatus OBJECT-TYPE
+   SYNTAX     INTEGER {
+                       stop(1),
+                       start(2)
+              }
+   MAX-ACCESS read-write
+   STATUS     current
+   DESCRIPTION
+           "The desired state of the BGP connection.
+           A transition from 'stop' to 'start' will
+           cause the BGP Start Event to be generated.
+           A transition from 'start' to 'stop' will
+           cause the BGP Stop Event to be generated.
+           This parameter can be used to restart BGP
+           peer connections.  Care should be used in
+           providing write access to this object
+           without adequate authentication."
+   ::= { bgpPeerEntry 3 }
+
+bgpPeerNegotiatedVersion OBJECT-TYPE
+   SYNTAX     Integer32
+   MAX-ACCESS read-only
+   STATUS     current
+   DESCRIPTION
+           "The negotiated version of BGP running
+           between the two peers."
+   ::= { bgpPeerEntry 4 }
+
+bgpPeerLocalAddr OBJECT-TYPE
+   SYNTAX     IpAddress
+   MAX-ACCESS read-only
+   STATUS     current
+   DESCRIPTION
+           "The local IP address of this entry's BGP
+           connection."
+   ::= { bgpPeerEntry 5 }
+
+bgpPeerLocalPort OBJECT-TYPE
+   SYNTAX     INTEGER (0..65535)
+   MAX-ACCESS read-only
+   STATUS     current
+   DESCRIPTION
+           "The local port for the TCP connection
+           between the BGP peers."
+   ::= { bgpPeerEntry 6 }
+
+bgpPeerRemoteAddr OBJECT-TYPE
+   SYNTAX     IpAddress
+   MAX-ACCESS read-only
+   STATUS     current
+   DESCRIPTION
+           "The remote IP address of this entry's BGP
+           peer."
+   ::= { bgpPeerEntry 7 }
+
+bgpPeerRemotePort OBJECT-TYPE
+   SYNTAX     INTEGER (0..65535)
+   MAX-ACCESS read-only
+   STATUS     current
+   DESCRIPTION
+           "The remote port for the TCP connection
+           between the BGP peers.  Note that the
+           objects bgpPeerLocalAddr,
+           bgpPeerLocalPort, bgpPeerRemoteAddr and
+           bgpPeerRemotePort provide the appropriate
+           reference to the standard MIB TCP
+           connection table."
+   ::= { bgpPeerEntry 8 }
+
+bgpPeerRemoteAs OBJECT-TYPE
+   SYNTAX     INTEGER (0..65535)
+   MAX-ACCESS read-only
+   STATUS     current
+   DESCRIPTION
+           "The remote autonomous system number."
+   ::= { bgpPeerEntry 9 }
+
+bgpPeerInUpdates OBJECT-TYPE
+   SYNTAX     Counter32
+   MAX-ACCESS read-only
+   STATUS     current
+   DESCRIPTION
+           "The number of BGP UPDATE messages
+           received on this connection.  This object
+           should be initialized to zero (0) when the
+           connection is established."
+   ::= { bgpPeerEntry 10 }
+
+bgpPeerOutUpdates OBJECT-TYPE
+   SYNTAX     Counter32
+   MAX-ACCESS read-only
+   STATUS     current
+   DESCRIPTION
+           "The number of BGP UPDATE messages
+           transmitted on this connection.  This
+           object should be initialized to zero (0)
+           when the connection is established."
+   ::= { bgpPeerEntry 11 }
+
+bgpPeerInTotalMessages OBJECT-TYPE
+   SYNTAX     Counter32
+   MAX-ACCESS read-only
+   STATUS     current
+   DESCRIPTION
+           "The total number of messages received
+           from the remote peer on this connection.
+           This object should be initialized to zero
+           when the connection is established."
+   ::= { bgpPeerEntry 12 }
+
+bgpPeerOutTotalMessages OBJECT-TYPE
+   SYNTAX     Counter32
+   MAX-ACCESS read-only
+   STATUS     current
+   DESCRIPTION
+           "The total number of messages transmitted to
+           the remote peer on this connection.  This
+           object should be initialized to zero when
+           the connection is established."
+   ::= { bgpPeerEntry 13 }
+
+bgpPeerLastError OBJECT-TYPE
+   SYNTAX     OCTET STRING (SIZE (2))
+   MAX-ACCESS read-only
+   STATUS     current
+   DESCRIPTION
+           "The last error code and subcode seen by this
+           peer on this connection.  If no error has
+           occurred, this field is zero.  Otherwise, the
+           first byte of this two byte OCTET STRING
+           contains the error code, and the second byte
+           contains the subcode."
+   ::= { bgpPeerEntry 14 }
+
+bgpPeerFsmEstablishedTransitions OBJECT-TYPE
+   SYNTAX     Counter32
+   MAX-ACCESS read-only
+   STATUS     current
+   DESCRIPTION
+           "The total number of times the BGP FSM
+           transitioned into the established state."
+   ::= { bgpPeerEntry 15 }
+
+bgpPeerFsmEstablishedTime OBJECT-TYPE
+   SYNTAX     Gauge32
+   MAX-ACCESS read-only
+   STATUS     current
+   DESCRIPTION
+           "This timer indicates how long (in
+           seconds) this peer has been in the
+           Established state or how long
+           since this peer was last in the
+           Established state.  It is set to zero when
+           a new peer is configured or the router is
+           booted."
+   ::= { bgpPeerEntry 16 }
+
+bgpPeerConnectRetryInterval OBJECT-TYPE
+   SYNTAX     INTEGER (1..65535)
+   MAX-ACCESS read-write
+   STATUS     current
+   DESCRIPTION
+           "Time interval in seconds for the
+           ConnectRetry timer.  The suggested value
+           for this timer is 120 seconds."
+   ::= { bgpPeerEntry 17 }
+
+bgpPeerHoldTime OBJECT-TYPE
+   SYNTAX     INTEGER  ( 0 | 3..65535 )
+   MAX-ACCESS read-only
+   STATUS     current
+   DESCRIPTION
+           "Time interval in seconds for the Hold
+           Timer established with the peer.  The
+           value of this object is calculated by this
+           BGP speaker by using the smaller of the
+           value in bgpPeerHoldTimeConfigured and the
+           Hold Time received in the OPEN message.
+           This value must be at lease three seconds
+           if it is not zero (0) in which case the
+           Hold Timer has not been established with
+           the peer, or, the value of
+           bgpPeerHoldTimeConfigured is zero (0)."
+   ::= { bgpPeerEntry 18 }
+
+bgpPeerKeepAlive OBJECT-TYPE
+   SYNTAX     INTEGER ( 0 | 1..21845 )
+   MAX-ACCESS read-only
+   STATUS     current
+   DESCRIPTION
+           "Time interval in seconds for the KeepAlive
+           timer established with the peer.  The value
+           of this object is calculated by this BGP
+           speaker such that, when compared with
+           bgpPeerHoldTime, it has the same
+           proportion as what
+           bgpPeerKeepAliveConfigured has when
+           compared with bgpPeerHoldTimeConfigured.
+           If the value of this object is zero (0),
+           it indicates that the KeepAlive timer has
+           not been established with the peer, or,
+           the value of bgpPeerKeepAliveConfigured is
+           zero (0)."
+   ::= { bgpPeerEntry 19 }
+
+bgpPeerHoldTimeConfigured OBJECT-TYPE
+   SYNTAX     INTEGER ( 0 | 3..65535 )
+   MAX-ACCESS read-write
+   STATUS     current
+   DESCRIPTION
+           "Time interval in seconds for the Hold Time
+           configured for this BGP speaker with this
+           peer.  This value is placed in an OPEN
+           message sent to this peer by this BGP
+           speaker, and is compared with the Hold
+           Time field in an OPEN message received
+           from the peer when determining the Hold
+           Time (bgpPeerHoldTime) with the peer.
+           This value must not be less than three
+           seconds if it is not zero (0) in which
+           case the Hold Time is NOT to be
+           established with the peer.  The suggested
+           value for this timer is 90 seconds."
+   ::= { bgpPeerEntry 20 }
+
+bgpPeerKeepAliveConfigured OBJECT-TYPE
+   SYNTAX     INTEGER ( 0 | 1..21845 )
+   MAX-ACCESS read-write
+   STATUS     current
+   DESCRIPTION
+           "Time interval in seconds for the
+           KeepAlive timer configured for this BGP
+           speaker with this peer.  The value of this
+           object will only determine the
+           KEEPALIVE messages' frequency relative to
+           the value specified in
+           bgpPeerHoldTimeConfigured; the actual
+           time interval for the KEEPALIVE messages
+           is indicated by bgpPeerKeepAlive.  A
+           reasonable maximum value for this timer
+           would be configured to be one
+           third of that of
+           bgpPeerHoldTimeConfigured.
+           If the value of this object is zero (0),
+           no periodical KEEPALIVE messages are sent
+           to the peer after the BGP connection has
+           been established.  The suggested value for
+           this timer is 30 seconds."
+   ::= { bgpPeerEntry 21 }
+
+bgpPeerMinASOriginationInterval OBJECT-TYPE
+   SYNTAX     INTEGER (1..65535)
+   MAX-ACCESS read-write
+   STATUS     current
+   DESCRIPTION
+           "Time interval in seconds for the
+           MinASOriginationInterval timer.
+           The suggested value for this timer is 15
+           seconds."
+   ::= { bgpPeerEntry 22 }
+
+bgpPeerMinRouteAdvertisementInterval OBJECT-TYPE
+   SYNTAX     INTEGER (1..65535)
+   MAX-ACCESS read-write
+   STATUS     current
+   DESCRIPTION
+           "Time interval in seconds for the
+           MinRouteAdvertisementInterval timer.
+           The suggested value for this timer is 30
+           seconds."
+   ::= { bgpPeerEntry 23 }
+
+bgpPeerInUpdateElapsedTime OBJECT-TYPE
+   SYNTAX     Gauge32
+   MAX-ACCESS read-only
+   STATUS     current
+   DESCRIPTION
+           "Elapsed time in seconds since the last BGP
+           UPDATE message was received from the peer.
+           Each time bgpPeerInUpdates is incremented,
+           the value of this object is set to zero
+           (0)."
+   ::= { bgpPeerEntry 24 }
+
+
+
+  bgpIdentifier OBJECT-TYPE
+                    SYNTAX     IpAddress
+                    MAX-ACCESS read-only
+                    STATUS     current
+                    DESCRIPTION
+                            "The BGP Identifier of local system."
+                    ::= { bgp 4 }
+
+
+------------------------------------------------------------------------
+--
+--                  ASTERFUSION-INTERFACE-MIB
+--
+------------------------------------------------------------------------
+        -- 1.3.6.1.4.1.56928
+        asterfusionCorp  OBJECT IDENTIFIER ::= { enterprises 56928 }
+
+            afMgmt  MODULE-IDENTITY
+                LAST-UPDATED "202301090000Z"       -- January 9, 2023 at 00:00 GMT
+                ORGANIZATION "Asterfusion Xi'an Institute"
+                CONTACT-INFO "www.asterfusion.com"
+                DESCRIPTION  "SNMP-MIB for Asterfusion CX-OE"
+                ::= { asterfusionCorp 2 }
+
+--
+-- Node definitions
+--
+
+        -- 1.3.6.1.4.1.56928.2.1
+        systemInfo OBJECT IDENTIFIER ::= { afMgmt 1 }
+
+            -- 1.3.6.1.4.1.56928.2.1.1
+            cpuUtilization OBJECT-TYPE
+                SYNTAX      DisplayString
+                MAX-ACCESS  read-only
+                STATUS      current
+                DESCRIPTION "This is cpuUtilization."
+                ::= { systemInfo 1 }
+
+
+            -- 1.3.6.1.4.1.56928.2.1.2
+            memUtilization OBJECT-TYPE
+                SYNTAX      DisplayString
+                MAX-ACCESS  read-only
+                STATUS      current
+                DESCRIPTION "This is memUtilization."
+                ::= { systemInfo 2 }
+
+
+            -- 1.3.6.1.4.1.56928.2.1.3
+            tempInfo OBJECT IDENTIFIER ::= { systemInfo 3 }
+
+                -- 1.3.6.1.4.1.56928.2.1.3.1
+                arm64-asterfusion-cx204y-24gt-c-r0 OBJECT IDENTIFIER ::= { tempInfo 1 }
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.1.1
+                        switchChip OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is switch chip temp."
+                            ::= { arm64-asterfusion-cx204y-24gt-c-r0 1 }
+
+
+                -- 1.3.6.1.4.1.56928.2.1.3.2
+                arm64-asterfusion-cx204y-48gt-a-r0 OBJECT IDENTIFIER ::= { tempInfo 2 }
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.2.1
+                        switchChip OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is switch chip temp."
+                            ::= { arm64-asterfusion-cx204y-48gt-a-r0 1 }
+
+
+                -- 1.3.6.1.4.1.56928.2.1.3.3
+                arm64-asterfusion-cx204y-48gt-d-r0 OBJECT IDENTIFIER ::= { tempInfo 3 }
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.3.1
+                        switchChip OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is switch chip temp."
+                            ::= { arm64-asterfusion-cx204y-48gt-d-r0 1 }
+
+
+                -- 1.3.6.1.4.1.56928.2.1.3.4
+                arm64-asterfusion-cx204y-48s-r0 OBJECT IDENTIFIER ::= { tempInfo 4 }
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.4.1
+                        CPU OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is CPU temp."
+                            ::= { arm64-asterfusion-cx204y-48s-r0 1 }
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.4.2
+                        switchChip OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is switch chip temp."
+                            ::= { arm64-asterfusion-cx204y-48s-r0 2 }
+
+
+                -- 1.3.6.1.4.1.56928.2.1.3.5
+                arm64-asterfusion-cx206y-48gt-b-r0 OBJECT IDENTIFIER ::= { tempInfo 5 }
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.5.1
+                        switchChip OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is switch chip temp."
+                            ::= { arm64-asterfusion-cx206y-48gt-b-r0 1 }
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.5.2
+                        fanL OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is left fan temp."
+                            ::= { arm64-asterfusion-cx206y-48gt-b-r0 2 }
+
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.5.3
+                        fanR OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is right fan temp."
+                            ::= { arm64-asterfusion-cx206y-48gt-b-r0 3 }
+
+
+                -- 1.3.6.1.4.1.56928.2.1.3.6
+                arm64-marvell-db98dx3530-52cd-r0 OBJECT IDENTIFIER ::= { tempInfo 6 }
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.6.1
+                        switchChip OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is switch chip temp."
+                            ::= { arm64-marvell-db98dx3530-52cd-r0 1 }
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.6.2
+                        front OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is front temp."
+                            ::= { arm64-marvell-db98dx3530-52cd-r0 2 }
+
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.6.3
+                        fan OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is fan temp."
+                            ::= { arm64-marvell-db98dx3530-52cd-r0 3 }
+
+                -- 1.3.6.1.4.1.56928.2.1.3.18
+                arm64-asterfusion-cx202p-16s-r0 OBJECT IDENTIFIER ::= { tempInfo 18 }
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.18.1
+                        switch OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is switch chip temp."
+                            ::= { arm64-asterfusion-cx202p-16s-r0 1 }
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.18.2
+                        CPU OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is cpu temp."
+                            ::= { arm64-asterfusion-cx202p-16s-r0 2 }
+
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.18.3
+                        fanL OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is left fan temp."
+                            ::= { arm64-asterfusion-cx202p-16s-r0 3 }
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.18.4
+                        fanR OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is right fan temp."
+                            ::= { arm64-asterfusion-cx202p-16s-r0 4 }
+
+                -- 1.3.6.1.4.1.56928.2.1.3.19
+                arm64-asterfusion-cx206p-24s-r0 OBJECT IDENTIFIER ::= { tempInfo 19 }
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.19.1
+                        switch OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is switch chip temp."
+                            ::= { arm64-asterfusion-cx206p-24s-r0 1 }
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.19.2
+                        CPU OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is cpu temp."
+                            ::= { arm64-asterfusion-cx206p-24s-r0 2 }
+
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.19.3
+                        fanL OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is left fan temp."
+                            ::= { arm64-asterfusion-cx206p-24s-r0 3 }
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.19.4
+                        fanR OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is right fan temp."
+                            ::= { arm64-asterfusion-cx206p-24s-r0 4 }
+
+                -- 1.3.6.1.4.1.56928.2.1.3.20
+                arm64-asterfusion-cx206p-48s-r0 OBJECT IDENTIFIER ::= { tempInfo 20 }
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.20.1
+                        switchChip OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is switch chip temp."
+                            ::= { arm64-asterfusion-cx206p-48s-r0 1 }
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.20.2
+                        CPU OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is cpu temp."
+                            ::= { arm64-asterfusion-cx206p-48s-r0 2 }
+
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.20.3
+                        fanL OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is left fan temp."
+                            ::= { arm64-asterfusion-cx206p-48s-r0 3 }
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.20.4
+                        fanR OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is right fan temp."
+                            ::= { arm64-asterfusion-cx206p-48s-r0 4 }
+
+                -- 1.3.6.1.4.1.56928.2.1.3.30
+                afTemperatureSwitch OBJECT-TYPE
+                    SYNTAX      DisplayString
+                    MAX-ACCESS  read-only
+                    STATUS      current
+                    DESCRIPTION "This is switch chip temp."
+                    ::= { tempInfo 30 }
+
+                -- 1.3.6.1.4.1.56928.2.1.3.31
+                afTemperatureCPU OBJECT-TYPE
+                    SYNTAX      DisplayString
+                    MAX-ACCESS  read-only
+                    STATUS      current
+                    DESCRIPTION "This is CPU temp."
+                    ::= { tempInfo 31 }
+
+                -- 1.3.6.1.4.1.56928.2.1.3.32
+                afTemperatureFan OBJECT IDENTIFIER ::= { tempInfo 32 }
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.32.1
+                        afTemperatureFanL OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is left fan temp."
+                            ::= { afTemperatureFan 1 }
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.32.2
+                        afTemperatureFanR OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is right fan temp."
+                            ::= { afTemperatureFan 2 }
+
+                -- 1.3.6.1.4.1.56928.2.1.3.33
+                afTemperaturePCB OBJECT IDENTIFIER ::= { tempInfo 33 }
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.33.1
+                        afTemperaturePCBL OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is left PCB temp."
+                            ::= { afTemperaturePCB 1 }
+
+                        -- 1.3.6.1.4.1.56928.2.1.3.33.2
+                        afTemperaturePCBR OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is right PCB temp."
+                            ::= { afTemperaturePCB 2 }
+
+            -- 1.3.6.1.4.1.56928.2.1.3
+            fanTable OBJECT-TYPE
+                SYNTAX      SEQUENCE OF FanEntry
+                MAX-ACCESS  not-accessible
+                STATUS      current
+                DESCRIPTION "This is fan info table."
+                ::= { systemInfo 4 }
+
+
+                -- 1.3.6.1.4.1.56928.2.1.3.1
+                fanEntry OBJECT-TYPE
+                    SYNTAX      FanEntry
+                    MAX-ACCESS  not-accessible
+                    STATUS      current
+                    DESCRIPTION "This is fan entry."
+                    INDEX { fanName }
+                    ::= { fanTable 1 }
+
+
+                    FanEntry ::=
+                        SEQUENCE {
+                            fanName           DisplayString,
+                            fanSpeed            DisplayString,
+                            fanDirection             DisplayString,
+                            fanPresence       DisplayString,
+                            fanStatus     DisplayString,
+                            fanTimestamp     DisplayString,
+                        }
+
+
+                    -- 1.3.6.1.4.1.56928.2.1.3.1.1
+                    fanName OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is fan name."
+                        ::= { fanEntry 1 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.1.3.1.2
+                    fanSpeed OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is fan speed."
+                        ::= { fanEntry 2 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.1.3.1.3
+                    fanDirection OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is fan direction."
+                        ::= { fanEntry 3 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.1.3.1.4
+                    fanPresence OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is fan presence."
+                        ::= { fanEntry 4 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.1.3.1.5
+                    fanStatus OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is fan status."
+                        ::= { fanEntry 5 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.1.3.1.6
+                    fanTimestamp OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is fan timestamp."
+                        ::= { fanEntry 6 }
+
+
+
+
+            -- 1.3.6.1.4.1.56928.2.1.5
+            psuTable OBJECT-TYPE
+                SYNTAX      SEQUENCE OF PsuEntry
+                MAX-ACCESS  not-accessible
+                STATUS      current
+                DESCRIPTION "This is psu info table."
+                ::= { systemInfo 5 }
+
+
+                -- 1.3.6.1.4.1.56928.2.1.5.1
+                psuEntry OBJECT-TYPE
+                    SYNTAX      PsuEntry
+                    MAX-ACCESS  not-accessible
+                    STATUS      current
+                    DESCRIPTION "This is psu entry."
+                    INDEX { psuName }
+                    ::= { psuTable 1 }
+
+
+                    PsuEntry ::=
+                        SEQUENCE {
+                            psuName             DisplayString,
+                            psuPresence         DisplayString,
+                            psuStatus           DisplayString,
+                            psuPower            DisplayString,
+                            psuCurrentIn        DisplayString,
+                            psuCurrentOut       DisplayString,
+                            psuVoltageIn        DisplayString
+                            psuVoltageOut       DisplayString
+                            psuPowerIn          DisplayString
+                            psuPowerOut         DisplayString
+                        }
+
+
+                -- 1.3.6.1.4.1.56928.2.1.5.1.1
+                    psuName OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is psu name."
+                        ::= { psuEntry 1 }
+
+
+                -- 1.3.6.1.4.1.56928.2.1.5.1.2
+                    psuPresence OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is psu presence."
+                        ::= { psuEntry 2 }
+
+
+                -- 1.3.6.1.4.1.56928.2.1.5.1.3
+                    psuStatus OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is psu status."
+                        ::= { psuEntry 3 }
+
+
+                -- 1.3.6.1.4.1.56928.2.1.5.1.4
+                    psuPower OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is psu power."
+                        ::= { psuEntry 4 }
+
+
+                -- 1.3.6.1.4.1.56928.2.1.5.1.5
+                    psuCurrentIn OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is psu input current."
+                        ::= { psuEntry 5 }
+
+
+                -- 1.3.6.1.4.1.56928.2.1.5.1.6
+                    psuCurrentOut OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is psu output current."
+                        ::= { psuEntry 6 }
+
+
+                -- 1.3.6.1.4.1.56928.2.1.5.1.7
+                    psuVoltageIn OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is psu input voltage."
+                        ::= { psuEntry 7 }
+
+
+                -- 1.3.6.1.4.1.56928.2.1.5.1.8
+                    psuVoltageOut OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is psu output voltage."
+                        ::= { psuEntry 8 }
+
+
+                -- 1.3.6.1.4.1.56928.2.1.5.1.9
+                    psuPowerIn OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is psu input power."
+                        ::= { psuEntry 9 }
+
+
+                -- 1.3.6.1.4.1.56928.2.1.5.1.10
+                    psuPowerOut OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is psu output power."
+                        ::= { psuEntry 10 }
+
+
+            -- 1.3.6.1.4.1.56928.2.1.6
+            dockerTable OBJECT-TYPE   
+                SYNTAX      SEQUENCE OF FanEntry
+                MAX-ACCESS  not-accessible
+                STATUS      current
+                DESCRIPTION "This is docker info table."
+                ::= { systemInfo 6 }
+
+
+            -- 1.3.6.1.4.1.56928.2.1.6.1
+                dockerEntry OBJECT-TYPE
+                    SYNTAX      DockerEntry
+                    MAX-ACCESS  not-accessible
+                    STATUS      current
+                    DESCRIPTION "This is docker entry."
+                    INDEX { dockerName }
+                    ::= { dockerTable 1 }
+
+
+                    DockerEntry ::=
+                        SEQUENCE {
+                            dockerName           DisplayString,
+                            dockerStatus         DisplayString,
+                            dockerStartTime      DisplayString,
+                        }
+
+
+                    -- 1.3.6.1.4.1.56928.2.1.6.1.1
+                    dockerName OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is docker name."
+                        ::= { dockerEntry 1 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.1.6.1.2
+                    dockerStatus OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is docker status."
+                        ::= { dockerEntry 2 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.1.6.1.3
+                    dockerStartTime OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is docker start time."
+                        ::= { dockerEntry 3 }
+
+            -- 1.3.6.1.4.1.56928.2.1.7
+            dot1xInfo OBJECT IDENTIFIER ::= { systemInfo 7 }
+
+             -- 1.3.6.1.4.1.56928.2.1.7.1
+             dot1xDetectStatus OBJECT-TYPE
+                 SYNTAX      DisplayString
+                 MAX-ACCESS  read-only
+                 STATUS      current
+                 DESCRIPTION "This is dot1x server detect result."
+                 ::= { dot1xInfo 1 }
+        
+                 -- 1.3.6.1.4.1.56928.2.1.7.2
+            dot1xTable OBJECT-TYPE   
+                SYNTAX      SEQUENCE OF dot1xEntry
+                MAX-ACCESS  not-accessible
+                STATUS      current
+                DESCRIPTION "This is dot1x info table."
+                ::= { dot1xInfo 2 }
+
+
+            -- 1.3.6.1.4.1.56928.2.1.7.2.1
+                dot1xEntry OBJECT-TYPE
+                    SYNTAX      dot1xEntry
+                    MAX-ACCESS  not-accessible
+                    STATUS      current
+                    DESCRIPTION "This is dot1x entry."
+                    INDEX { serverType }
+                    ::= { dot1xTable 1 }
+
+
+                    dot1xEntry ::=
+                        SEQUENCE {
+                            serverType           DisplayString,
+                            serverIP             DisplayString,
+                            serverStatus         DisplayString,
+                        }
+
+
+                    -- 1.3.6.1.4.1.56928.2.1.7.2.1.1
+                    serverType OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is dot1x server type."
+                        ::= { dot1xEntry 1 }
+
+                    -- 1.3.6.1.4.1.56928.2.1.7.2.1.2
+                    serverIP OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is dot1x server IP."
+                        ::= { dot1xEntry 2 }
+                    
+                    -- 1.3.6.1.4.1.56928.2.1.7.2.1.3
+                    serverStatus OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is dot1x server status."
+                        ::= { dot1xEntry 3 }
+
+            -- 1.3.6.1.4.1.56928.2.1.11
+            snpSyncStatus OBJECT-TYPE
+                SYNTAX      DisplayString
+                MAX-ACCESS  read-only
+                STATUS      current
+                DESCRIPTION "This is snmp sync status."
+                ::= { systemInfo 11 }
+
+
+        -- 1.3.6.1.4.1.56928.2
+        intfInfo OBJECT IDENTIFIER ::= { afMgmt 2 }
+
+
+            -- 1.3.6.1.4.1.56928.2.2.1
+            intfTable OBJECT-TYPE
+                SYNTAX      SEQUENCE OF IntfEntry
+                MAX-ACCESS  not-accessible
+                STATUS      current
+                DESCRIPTION "This is interfaces base table."
+                ::= { intfInfo 1 }
+
+
+                -- 1.3.6.1.4.1.56928.2.2.1.1
+                intfEntry OBJECT-TYPE
+                    SYNTAX      IntfEntry
+                    MAX-ACCESS  not-accessible
+                    STATUS      current
+                    DESCRIPTION "This is interfaces entry."
+                    INDEX { intfName }
+                    ::= { intfTable 1 }
+
+                    intfEntry ::=
+                        SEQUENCE {
+                            intfName                DisplayString,
+                            intfInIpv4Pkts          Counter32,
+                            intfInIpv4Octes         Counter32,
+                            intfInIpv6Pkts          Counter32,
+                            intfInIpv6Octes         Counter32,
+                            intfOutIpv4Octs         Counter32,
+                            intfOutIpv6Octs         Counter32,
+                            vlanifInPkts            Counter32,
+                            vlanifOutPkts           Counter32,
+                        }
+
+
+                    -- 1.3.6.1.4.1.56928.2.2.1.1.1
+                    intfName OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION ""
+                        ::= { intfEntry 1 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.2.1.1.2
+                    intfInIpv4Pkts OBJECT-TYPE
+                        SYNTAX      Counter32
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION ""
+                        ::= { intfEntry 2 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.2.1.1.3
+                    intfInIpv4Octes OBJECT-TYPE
+                        SYNTAX      Counter32
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION ""
+                        ::= { intfEntry 3 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.2.1.1.4
+                    intfInIpv6Pkts OBJECT-TYPE
+                        SYNTAX      Counter32
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION ""
+                        ::= { intfEntry 4 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.2.1.1.5
+                    intfInIpv6Octes OBJECT-TYPE
+                        SYNTAX      Counter32
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION ""
+                        ::= { intfEntry 5 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.2.1.1.6
+                    intfOutIpv4Octs OBJECT-TYPE
+                        SYNTAX      Counter32
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION ""
+                        ::= { intfEntry 6 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.2.1.1.7
+                    intfOutIpv6Octs OBJECT-TYPE
+                        SYNTAX      Counter32
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION ""
+                        ::= { intfEntry 7 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.2.1.1.8
+                    vlanifInPkts OBJECT-TYPE
+                        SYNTAX      Counter32
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION ""
+                        ::= { intfEntry 8 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.2.1.1.9
+                    vlanifOutPkts OBJECT-TYPE
+                        SYNTAX      Counter32
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION ""
+                        ::= { intfEntry 9 }
+
+
+            -- 1.3.6.1.4.1.56928.2.2.2
+            intfRateTable OBJECT-TYPE
+                SYNTAX      SEQUENCE OF IntfEntry
+                MAX-ACCESS  not-accessible
+                STATUS      current
+                DESCRIPTION "This is interfaces rate table."
+                ::= { intfInfo 2 }
+
+
+                -- 1.3.6.1.4.1.56928.2.2.2.1
+                intfRateEntry OBJECT-TYPE
+                    SYNTAX      IntfRateEntry
+                    MAX-ACCESS  not-accessible
+                    STATUS      current
+                    DESCRIPTION "This is interfaces entry."
+                    INDEX { intfName }
+                    ::= { intfRateTable 1 }
+
+                    intfRateEntry ::=
+                        SEQUENCE {
+                            intfName      DisplayString,
+                            intfRxPktRate          DisplayString,
+                            intfTxPktRate          DisplayString,
+                            intfRxBytRate          DisplayString,
+                            intfTxBytRate          DisplayString,
+                            intfRxRateUtil         DisplayString,
+                            intfTxRateUtil         DisplayString,
+                        }
+
+
+                    -- 1.3.6.1.4.1.56928.2.2.2.1.1
+                    intfName OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION ""
+                        ::= { intfRateEntry 1 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.2.2.1.2
+                    intfRxPktRate OBJECT-TYPE
+                        SYNTAX      Counter32
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION ""
+                        ::= { intfRateEntry 2 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.2.2.1.3
+                    intfTxPktRate OBJECT-TYPE
+                        SYNTAX      Counter32
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION ""
+                        ::= { intfRateEntry 3 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.2.2.1.4
+                    intfRxBytRate OBJECT-TYPE
+                        SYNTAX      Counter32
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION ""
+                        ::= { intfRateEntry 4 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.2.2.1.5
+                    intfTxBytRate OBJECT-TYPE
+                        SYNTAX      Counter32
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION ""
+                        ::= { intfRateEntry 5 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.2.2.1.6
+                    intfRxRateUtil OBJECT-TYPE
+                        SYNTAX      Counter32
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION ""
+                        ::= { intfRateEntry 6 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.2.2.1.7
+                    intfTxRateUtil OBJECT-TYPE
+                        SYNTAX      Counter32
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION ""
+                        ::= { intfRateEntry 7 }
+
+
+            -- 1.3.6.1.4.1.56928.2.3
+            intfPoeInfo OBJECT IDENTIFIER ::= { intfInfo 3 }
+
+
+                -- 1.3.6.1.4.1.56928.2.3.1
+                intfPoeSum OBJECT-TYPE
+                    SYNTAX      DisplayString
+                    MAX-ACCESS  read-only
+                    STATUS      current
+                    DESCRIPTION "This is the sum of POE power of all interfaces."
+                    ::= { intfPoeInfo 1 }
+
+
+                -- 1.3.6.1.4.1.56928.2.3.2
+                intfPsuPower OBJECT-TYPE
+                    SYNTAX      DisplayString
+                    MAX-ACCESS  read-only
+                    STATUS      current
+                    DESCRIPTION "This is the overall power."
+                    ::= { intfPoeInfo 2 }
+
+
+                -- 1.3.6.1.4.1.56928.2.3.3
+                intfPoeSumRatioOfDevicePsu OBJECT-TYPE
+                    SYNTAX      DisplayString
+                    MAX-ACCESS  read-only
+                    STATUS      current
+                    DESCRIPTION "This is the ratio of total POE power to total power for all interfaces."
+                    ::= { intfPoeInfo 3 }
+
+
+                -- 1.3.6.1.4.1.56928.2.3.4
+                intfMaxPoesPowerSum OBJECT-TYPE
+                    SYNTAX      DisplayString
+                    MAX-ACCESS  read-only
+                    STATUS      current
+                    DESCRIPTION "This is the theoretical maximum sum of POE power supported by the interface."
+                    ::= { intfPoeInfo 4 }
+
+
+                -- 1.3.6.1.4.1.56928.2.3.5
+                intfPoeSumRatioOfMaxPoesPower OBJECT-TYPE
+                    SYNTAX      DisplayString
+                    MAX-ACCESS  read-only
+                    STATUS      current
+                    DESCRIPTION "This is the ratio of the total POE power of all interfaces to the theoretical maximum POE power supported by all interfaces."
+                    ::= { intfPoeInfo 5 }
+
+
+                -- 1.3.6.1.4.1.56928.2.3.6
+
+
+                intfPoeTable OBJECT-TYPE
+                    SYNTAX      SEQUENCE OF intfPoeEntry
+                    MAX-ACCESS  not-accessible
+                    STATUS      current
+                    DESCRIPTION "This is interface poe table."
+                    ::= { intfPoeInfo 6 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.3.6.1
+                    intfPoeEntry OBJECT-TYPE
+                        SYNTAX      IntfPoeEntry
+                        MAX-ACCESS  not-accessible
+                        STATUS      current
+                        DESCRIPTION "This is interface poe entry."
+                        INDEX { intfName }
+                        ::= { intfPoeTable 1 }
+
+                        intfPoeEntry ::=
+                            SEQUENCE {
+                                intfName                          DisplayString,
+                                intfPoeStatus                     DisplayString,
+                                intfPoeDelay                      DisplayString,
+                                intfPoeCurrent                    DisplayString,
+                                intfPoeVoltage                    DisplayString,
+                                intfPoePower                      DisplayString,
+                                intfPoeMaxPower                   DisplayString,
+                                intfPoePowerRatioOfMaxPower       DisplayString,
+                                intfPoePowerRatioOfDevicePsu      DisplayString,
+                            }
+
+
+                        -- 1.3.6.1.4.1.56928.2.3.6.1.1
+                        intfName OBJECT-TYPE
+                            SYNTAX      DisplayString
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION ""
+                            ::= { intfPoeEntry 1 }
+
+
+                        -- 1.3.6.1.4.1.56928.2.3.6.1.2
+                        intfPoeStatus OBJECT-TYPE
+                            SYNTAX      Counter32
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is the POE enabled state of the interface."
+                            ::= { intfPoeEntry 2 }
+
+
+                        -- 1.3.6.1.4.1.56928.2.3.6.1.3
+                        intfPoeDelay OBJECT-TYPE
+                            SYNTAX      Counter32
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is the delay time for enabling or disabling POE on the interface."
+                            ::= { intfPoeEntry 3 }
+
+
+                        -- 1.3.6.1.4.1.56928.2.3.6.1.4
+                        intfPoeCurrent OBJECT-TYPE
+                            SYNTAX      Counter32
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is the current supply current."
+                            ::= { intfPoeEntry 4 }
+
+
+                        -- 1.3.6.1.4.1.56928.2.3.6.1.5
+                        intfPoeVoltage OBJECT-TYPE
+                            SYNTAX      Counter32
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is the current supply voltage."
+                            ::= { intfPoeEntry 5 }
+
+
+                        -- 1.3.6.1.4.1.56928.2.3.6.1.6
+                        intfPoePower OBJECT-TYPE
+                            SYNTAX      Counter32
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is the current power supply."
+                            ::= { intfPoeEntry 6 }
+
+
+                        -- 1.3.6.1.4.1.56928.2.3.6.1.7
+                        intfPoeMaxPower OBJECT-TYPE
+                            SYNTAX      Counter32
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is the maximum supported power of the interface POE."
+                            ::= { intfPoeEntry 7 }
+
+
+                        -- 1.3.6.1.4.1.56928.2.3.6.1.8
+                        intfPoePowerRatioOfMaxPower OBJECT-TYPE
+                            SYNTAX      Counter32
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is the current POE power ratio of the interface to the maximum supported POE power of the interface."
+                            ::= { intfPoeEntry 8 }
+
+
+                        -- 1.3.6.1.4.1.56928.2.3.6.1.9
+                        intfPoePowerRatioOfDevicePsu OBJECT-TYPE
+                            SYNTAX      Counter32
+                            MAX-ACCESS  read-only
+                            STATUS      current
+                            DESCRIPTION "This is the ratio of the current POE power of the interface to the current power of the whole machine."
+                            ::= { intfPoeEntry 9 }
+
+            -- 1.3.6.1.4.1.56928.2.2.4
+            intfInfo OBJECT IDENTIFIER ::= { intfInfo 4 }
+
+
+                -- 1.3.6.1.4.1.56928.2.2.4.1
+                loopBack0IPaddress OBJECT-TYPE
+                    SYNTAX      DisplayString
+                    MAX-ACCESS  read-only
+                    STATUS      current
+                    DESCRIPTION "This is the IP address of loopback0."
+                    ::= { intfInfo 1 }
+
+
+                -- 1.3.6.1.4.1.56928.2.2.4.2
+                loopBack0IPv6address OBJECT-TYPE
+                    SYNTAX      DisplayString
+                    MAX-ACCESS  read-only
+                    STATUS      current
+                    DESCRIPTION "This is the IPv6 address of loopback0."
+                    ::= { intfInfo 2 }
+
+
+        -- 1.3.6.1.4.1.56928.2.3
+        intfModuleInfo OBJECT IDENTIFIER ::= { afMgmt 3 }
+
+
+            -- 1.3.6.1.4.1.56928.2.3.1
+            intfModuleTable OBJECT-TYPE
+                SYNTAX      SEQUENCE OF IntfModuleEntry
+                MAX-ACCESS  not-accessible
+                STATUS      current
+                DESCRIPTION "This is interface module table."
+                ::= { intfModuleInfo 1 }
+
+
+                -- 1.3.6.1.4.1.56928.2.3.1.1
+                intfModuleEntry OBJECT-TYPE
+                    SYNTAX      IntfModuleEntry
+                    MAX-ACCESS  not-accessible
+                    STATUS      current
+                    DESCRIPTION "This is interface module entry."
+                    INDEX { intfName }
+                    ::= { intfModuleTable 1 }
+
+                    intfModuleEntry ::=
+                        SEQUENCE {
+                            intfName                        DisplayString,
+                            intfModuleTemperature       DisplayString,
+                            intfModuleVoltage           DisplayString,
+                            intfModuleRx1Power          DisplayString,
+                            intfModuleTx1Bias           DisplayString,
+                            intfModuleTx1Power          DisplayString,
+                            intfModuleRx2Power          DisplayString,
+                            intfModuleTx2Bias           DisplayString,
+                            intfModuleTx2Power          DisplayString,
+                            intfModuleRx3Power          DisplayString,
+                            intfModuleTx3Bias           DisplayString,
+                            intfModuleTx3Power          DisplayString,
+                            intfModuleRx4Power          DisplayString,
+                            intfModuleTx4Bias           DisplayString,
+                            intfModuleTx4Power          DisplayString,
+                        }
+
+
+                    -- 1.3.6.1.4.1.56928.2.3.1.1.1
+                    intfName OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is intfName."
+                        ::= { intfModuleEntry 1 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.3.1.1.2
+                    intfModuleTemperature OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "Unit: °C."
+                        ::= { intfModuleEntry 2 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.3.1.1.3
+                    intfModuleVoltage OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "Unit: V."
+                        ::= { intfModuleEntry 3 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.3.1.1.4
+                    intfModuleRx1Power OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "Unit: dbm."
+                        ::= { intfModuleEntry 4 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.3.1.1.5
+                    intfModuleTx1Bias OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "Unit: mA."
+                        ::= { intfModuleEntry 5 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.3.1.1.6
+                    intfModuleTx1Power OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "Unit: dbm."
+                        ::= { intfModuleEntry 6 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.3.1.1.7
+                    intfModuleRx2Power OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "Unit: dbm."
+                        ::= { intfModuleEntry 7 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.3.1.1.8
+                    intfModuleTx2Bias OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "Unit: mA."
+                        ::= { intfModuleEntry 8 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.3.1.1.9
+                    intfModuleTx2Power OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "Unit: dbm."
+                        ::= { intfModuleEntry 9 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.3.1.1.10
+                    intfModuleRx3Power OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "Unit: dbm."
+                        ::= { intfModuleEntry 10 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.3.1.1.11
+                    intfModuleTx3Bias OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "Unit: mA."
+                        ::= { intfModuleEntry 11 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.3.1.1.12
+                    intfModuleTx3Power OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "Unit: dbm."
+                        ::= { intfModuleEntry 12 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.3.1.1.13
+                    intfModuleRx4Power OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "Unit: dbm."
+                        ::= { intfModuleEntry 13 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.3.1.1.14
+                    intfModuleTx4Bias OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "Unit: mA."
+                        ::= { intfModuleEntry 14 }
+
+
+                    -- 1.3.6.1.4.1.56928.2.3.1.1.15
+                    intfModuleTx4Power OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "Unit: dbm."
+                        ::= { intfModuleEntry 15 }
+
+
+        -- 1.3.6.1.4.1.56928.2.4
+        usedInfo OBJECT IDENTIFIER ::= { afMgmt 4 }
+
+
+            -- 1.3.6.1.4.1.56928.2.4.1
+            macUsedCounter OBJECT-TYPE
+                SYNTAX      Gauge32
+                MAX-ACCESS  read-only
+                STATUS      current
+                DESCRIPTION "This is the number of MAC entries."
+                ::= { usedInfo 1 }
+
+
+            -- 1.3.6.1.4.1.56928.2.4.2
+            arpUsedCounter OBJECT-TYPE
+                SYNTAX      Gauge32
+                MAX-ACCESS  read-only
+                STATUS      current
+                DESCRIPTION "This is the number of ARP entries."
+                ::= { usedInfo 2 }
+
+
+            -- 1.3.6.1.4.1.56928.2.4.3
+            routerUsedInfo OBJECT IDENTIFIER ::= { usedInfo 3 }
+
+
+                -- 1.3.6.1.4.1.56928.2.4.3.1
+                routerUsedCounter OBJECT-TYPE
+                    SYNTAX      Gauge32
+                    MAX-ACCESS  read-only
+                    STATUS      current
+                    DESCRIPTION "This is the total number of routing table entries."
+                    ::= { routerUsedInfo 1 }
+
+
+                -- 1.3.6.1.4.1.56928.2.4.3.2
+                ipv4RouterUsedCounter OBJECT-TYPE
+                    SYNTAX      Gauge32
+                    MAX-ACCESS  read-only
+                    STATUS      current
+                    DESCRIPTION "This is the number of IPv4 routing table entries."
+                    ::= { routerUsedInfo 2 }
+
+
+                -- 1.3.6.1.4.1.56928.2.4.3.3
+                ipv6RouterUsedCounter OBJECT-TYPE
+                    SYNTAX      Gauge32
+                    MAX-ACCESS  read-only
+                    STATUS      current
+                    DESCRIPTION "This is the number of IPv6 routing table entries."
+                    ::= { routerUsedInfo 3 }
+
+
+
+            -- 1.3.6.1.4.1.56928.2.4.4
+            snpUsedCounterInfo OBJECT IDENTIFIER ::= { usedInfo 4 }
+
+
+                -- 1.3.6.1.4.1.56928.2.4.4.1
+                snpUsedCounter OBJECT-TYPE
+                    SYNTAX      Gauge32
+                    MAX-ACCESS  read-only
+                    STATUS      current
+                    DESCRIPTION "This is the total count of SNP entries."
+                    ::= { snpUsedCounterInfo 1 }
+
+
+                -- 1.3.6.1.4.1.56928.2.4.4.2
+                snp4LocalUsedCounter OBJECT-TYPE
+                    SYNTAX      Gauge32
+                    MAX-ACCESS  read-only
+                    STATUS      current
+                    DESCRIPTION "This is the number of SNP4-Local entries."
+                    ::= { snpUsedCounterInfo 2 }
+
+
+                -- 1.3.6.1.4.1.56928.2.4.4.3
+                snp4RemoteUsedCounter OBJECT-TYPE
+                    SYNTAX      Gauge32
+                    MAX-ACCESS  read-only
+                    STATUS      current
+                    DESCRIPTION "This is the number of SNP4-Remote entries."
+                    ::= { snpUsedCounterInfo 3 }
+
+
+                -- 1.3.6.1.4.1.56928.2.4.4.4
+                snp6LocalUsedCounter OBJECT-TYPE
+                    SYNTAX      Gauge32
+                    MAX-ACCESS  read-only
+                    STATUS      current
+                    DESCRIPTION "This is the number of SNP6-Local entries."
+                    ::= { snpUsedCounterInfo 4 }
+
+
+                -- 1.3.6.1.4.1.56928.2.4.4.5
+                snp6RemoteUsedCounter OBJECT-TYPE
+                    SYNTAX      Gauge32
+                    MAX-ACCESS  read-only
+                    STATUS      current
+                    DESCRIPTION "This is the number of SNP6-Remote entries."
+                    ::= { snpUsedCounterInfo 5 }
+
+
+            -- 1.3.6.1.4.1.56928.2.4.5
+            userUsedCounter OBJECT-TYPE
+                SYNTAX      Gauge32
+                MAX-ACCESS  read-only
+                STATUS      current
+                DESCRIPTION "This is the number of users. The number of fdb tables of vlans with mac-trigger enabled."
+                ::= { usedInfo 5 }
+
+
+
+        -- 1.3.6.1.4.1.56928.2.5
+        userTable OBJECT IDENTIFIER ::= { afMgmt 5 }
+
+            -- 1.3.6.1.4.1.56928.2.5.1
+            MacTable OBJECT-TYPE
+                SYNTAX      SEQUENCE OF intfPoeEntry
+                MAX-ACCESS  not-accessible
+                STATUS      current
+                DESCRIPTION "This is interface poe table."
+                ::= { userTable 1 }
+
+                -- 1.3.6.1.4.1.56928.2.5.1.1
+                MacEntry OBJECT-TYPE
+                    SYNTAX      MacEntry
+                    MAX-ACCESS  not-accessible
+                    STATUS      current
+                    DESCRIPTION "This is MAC table entry."
+                    INDEX { macAddress }
+                    ::= { MacTable 1 }
+                    MacEntry ::=
+                        SEQUENCE {
+                            macAddress                          DisplayString,
+                            macVlan                             DisplayString,
+                            macPort                             DisplayString,
+                            macType                             DisplayString,
+                        }
+
+                    -- 1.3.6.1.4.1.56928.2.5.1.1.1
+                    macAddress OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is the MAC address"
+                        ::= { MacEntry 1 }
+
+                    -- 1.3.6.1.4.1.56928.2.5.1.1.2
+                    macVlan OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is the MAC vlan info."
+                        ::= { MacEntry 2 }
+
+                    -- 1.3.6.1.4.1.56928.2.5.1.1.3
+                    macPort OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is the MAC port info."
+                        ::= { MacEntry 3 }
+                    
+                    -- 1.3.6.1.4.1.56928.2.5.1.1.4
+                    macType OBJECT-TYPE
+                        SYNTAX      DisplayString
+                        MAX-ACCESS  read-only
+                        STATUS      current
+                        DESCRIPTION "This is the MAC type info."
+                        ::= { MacEntry 4 }
+END

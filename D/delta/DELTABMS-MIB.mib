@@ -1,0 +1,649 @@
+
+
+DeltaBMS-MIB DEFINITIONS ::= BEGIN
+
+
+IMPORTS
+	enterprises, IpAddress, TimeTicks
+		FROM RFC1155-SMI
+	DisplayString
+		FROM RFC1213-MIB
+	OBJECT-TYPE
+		FROM RFC-1212
+	TRAP-TYPE
+		FROM RFC-1215;
+
+
+delta				         OBJECT IDENTIFIER ::=  { enterprises 2254 }
+
+ups				           OBJECT IDENTIFIER ::=  { delta 2 }
+
+dbms511      			   OBJECT IDENTIFIER ::=  { ups 511 }
+
+dbmsMonitor          OBJECT IDENTIFIER ::=  { dbms511 1 }
+dbmsIndet        OBJECT IDENTIFIER ::=  { dbms511 2 }
+dbmsAlarm            OBJECT IDENTIFIER ::=  { dbms511 3 }
+
+dbmsTrapArgs           OBJECT IDENTIFIER ::=  { dbms511 4 }
+dbmsTraps              OBJECT IDENTIFIER ::=  { dbms511 20 }
+
+--
+-- dbms Monitoring main module group
+--
+    dbmsCabinetQuantity OBJECT-TYPE
+        SYNTAX      INTEGER
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Indicates the number of cabinet connections for ups"
+        ::= { dbmsMonitor 1 }
+
+    dbmsCabinetTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF DbmsCabinetEntry
+        ACCESS     not-accessible
+        STATUS     mandatory
+        DESCRIPTION
+            "A list of monitoring cabinet informatin table entries."
+        ::= {  dbmsMonitor 2 }
+
+    dbmsCabinetEntry OBJECT-TYPE
+        SYNTAX     DbmsCabinetEntry
+        ACCESS     not-accessible
+        STATUS     mandatory
+        DESCRIPTION
+            "An entry containing cabinets information."
+        INDEX { dbmsCTCabinetIndex }
+        ::= { dbmsCabinetTable 1 }
+
+    DbmsCabinetEntry ::= SEQUENCE {
+        dbmsCTCabinetIndex       INTEGER (1..32),
+        dbmsStringsPerCabinet    INTEGER   
+    }
+
+    dbmsCTCabinetIndex OBJECT-TYPE
+        SYNTAX      INTEGER(1..32)
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Table index number for cabinet"
+        ::= { dbmsCabinetEntry 1 }
+
+    dbmsStringsPerCabinet OBJECT-TYPE
+        SYNTAX      INTEGER(1..32)
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Indicates the number of strings in a cabinet.
+            Name format: dbmsStringsPerCabinet.(Cabinet index)"
+        ::= { dbmsCabinetEntry 2 }
+
+    dbmsStringTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF DbmsStringEntry
+        ACCESS     not-accessible
+        STATUS     mandatory
+        DESCRIPTION
+            "A list of monitoring string informatin table entries."
+        ::= {  dbmsMonitor 3 }
+
+    dbmsStringEntry OBJECT-TYPE
+        SYNTAX     DbmsStringEntry
+        ACCESS     not-accessible
+        STATUS     mandatory
+        DESCRIPTION
+            "An entry containing strings information."
+        INDEX { dbmsSTCabinetIndex, dbmsSTStringIndex }
+        ::= { dbmsStringTable 1 }
+
+    DbmsStringEntry ::= SEQUENCE {
+        dbmsSTCabinetIndex      INTEGER (1..32),
+        dbmsSTStringIndex       INTEGER (1..32),
+        dbmsModulePerString     INTEGER,
+        dbmsStringDCVoltage     INTEGER,
+        dbmsStringCurrent       INTEGER,
+        dbmsStringDCVoltage2    INTEGER,
+        dbmsStringCurrent2      INTEGER
+    }
+
+    dbmsSTCabinetIndex OBJECT-TYPE
+        SYNTAX      INTEGER(1..32)
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Table index number for cabinet"
+        ::= { dbmsStringEntry 1 }
+
+    dbmsSTStringIndex OBJECT-TYPE
+        SYNTAX      INTEGER(1..32)
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Table index number for string"
+        ::= { dbmsStringEntry 2 }
+
+    dbmsModulePerString OBJECT-TYPE
+        SYNTAX      INTEGER
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Indicates the number of modules in a string.
+            Name format: dbmsModulePerString.(Cabinet index).(String index)"
+        ::= { dbmsStringEntry 3 }
+
+    dbmsStringDCVoltage OBJECT-TYPE
+        SYNTAX      INTEGER
+        UNITS      "0.1 V"
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Indicates the string voltage. 
+            Name format: dbmsStringVolt.(Cabinet index).(String index)
+            units: 0.1V"
+        ::= { dbmsStringEntry 4 }
+
+    dbmsStringCurrent OBJECT-TYPE
+        SYNTAX      INTEGER
+        UNITS      "0.1 A"
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Indicates the String Current. 
+            Name format: dbmsStringCurr.(Cabinet index).(String index)
+            units: 0.1A"
+        ::= { dbmsStringEntry 5 }
+
+-- dbmsStringDCVoltage2, dbmsStringCurrent2 and dbmsModuleGroup, added by Observium developers.
+-- The agent answers these columns, the vendor MIB does not define them. Meaning taken from UPS803DH33C2035
+-- (DPH 80 kVA, 12 modules of 14 cells): the string is split in two halves, dbmsStringDCVoltage is the sum of
+-- the cells of the modules with dbmsModuleGroup 1, dbmsStringDCVoltage2 of those with dbmsModuleGroup 2.
+
+    dbmsStringDCVoltage2 OBJECT-TYPE
+        SYNTAX      INTEGER
+        UNITS      "0.1 V"
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Observium: voltage of the second half of the string, the modules with dbmsModuleGroup 2.
+            Not defined in the vendor MIB.
+            units: 0.1V"
+        ::= { dbmsStringEntry 6 }
+
+    dbmsStringCurrent2 OBJECT-TYPE
+        SYNTAX      INTEGER
+        UNITS      "0.1 A"
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Observium: current of the second half of the string, next to dbmsStringCurrent of the first.
+            Not defined in the vendor MIB.
+            units: 0.1A"
+        ::= { dbmsStringEntry 7 }
+
+    dbmsModuleTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF DbmsModuleEntry
+        ACCESS     not-accessible
+        STATUS     mandatory
+        DESCRIPTION
+            "A list of monitoring module informatin table entries."
+        ::= {  dbmsMonitor 4 }
+
+    dbmsModuleEntry OBJECT-TYPE
+        SYNTAX     DbmsModuleEntry
+        ACCESS     not-accessible
+        STATUS     mandatory
+        DESCRIPTION
+            "An entry containing modules information."
+        INDEX { dbmsMTCabinetIndex, dbmsMTStringIndex, dbmsMTModuleIndex }
+        ::= { dbmsModuleTable 1 }
+
+    DbmsModuleEntry ::= SEQUENCE {
+        dbmsMTCabinetIndex        INTEGER (1..32),
+        dbmsMTStringIndex         INTEGER (1..32),
+        dbmsMTModuleIndex        INTEGER (1..32),
+        dbmsCellPerModule       INTEGER,
+        dbmsModuleSOH           INTEGER,
+        dbmsModuleGroup         INTEGER
+    }
+
+    dbmsMTCabinetIndex OBJECT-TYPE
+        SYNTAX      INTEGER(1..32)
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Table index number for cabinet"
+        ::= { dbmsModuleEntry 1 }
+
+    dbmsMTStringIndex OBJECT-TYPE
+        SYNTAX      INTEGER(1..32)
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Table index number for String"
+        ::= { dbmsModuleEntry 2 }
+
+    dbmsMTModuleIndex OBJECT-TYPE
+        SYNTAX      INTEGER(1..32)
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Table index number for Module"
+        ::= { dbmsModuleEntry 3 }
+
+    dbmsCellPerModule OBJECT-TYPE
+        SYNTAX      INTEGER
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Indicates the number of Cell in a module.
+            Name format: dbmsCellPerModule.(Cabinet index).(String index).(Module index)"
+        ::= { dbmsModuleEntry 4 }
+
+    dbmsModuleSOH OBJECT-TYPE
+        SYNTAX      INTEGER
+        UNITS      "0.1 %"
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Indicates module SOH(state of health) information. 
+            Name format: dbmsModuleSOH.(Cabinet index).(String index).(Module index)
+            units: 0.1%"
+        ::= { dbmsModuleEntry 5 }
+
+    dbmsModuleGroup OBJECT-TYPE
+        SYNTAX      INTEGER
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Observium: half of the string the module is in, 1 is measured by dbmsStringDCVoltage,
+            2 by dbmsStringDCVoltage2. Not defined in the vendor MIB."
+        ::= { dbmsModuleEntry 6 }
+
+    dbmsCellTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF DbmsCellEntry
+        ACCESS     not-accessible
+        STATUS     mandatory
+        DESCRIPTION
+            "A list of monitoring batties informatin table entries."
+        ::= {  dbmsMonitor 5 }
+
+    dbmsCellEntry OBJECT-TYPE
+        SYNTAX     DbmsCellEntry
+        ACCESS     not-accessible
+        STATUS     mandatory
+        DESCRIPTION
+            "An entry containing batties information."
+        INDEX { dbmsBTCabinetIndex, dbmsBTStringIndex, dbmsBTModuleIndex, dbmsBTCellIndex }
+        ::= { dbmsCellTable 1 }
+
+    DbmsCellEntry ::= SEQUENCE {
+        dbmsBTCabinetIndex        INTEGER (1..32),
+        dbmsBTStringIndex         INTEGER (1..32),
+        dbmsBTModuleIndex         INTEGER (1..32),
+        dbmsBTCellIndex           INTEGER (1..32),
+        dbmsCellDCVoltage         INTEGER,
+        dbmsCellTemperature       INTEGER
+    }
+
+    dbmsBTCabinetIndex OBJECT-TYPE
+        SYNTAX      INTEGER(1..32)
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Table index number for cabinet"
+        ::= { dbmsCellEntry 1 }
+
+    dbmsBTStringIndex OBJECT-TYPE
+        SYNTAX      INTEGER(1..32)
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Table index number for String"
+        ::= { dbmsCellEntry 2 }
+
+    dbmsBTModuleIndex OBJECT-TYPE
+        SYNTAX      INTEGER(1..32)
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Table index number for Module"
+        ::= { dbmsCellEntry 3 }
+
+    dbmsBTCellIndex OBJECT-TYPE
+        SYNTAX      INTEGER(1..32)
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Table index number for Cell"
+        ::= { dbmsCellEntry 4 }
+
+    dbmsCellDCVoltage OBJECT-TYPE
+        SYNTAX      INTEGER
+        UNITS      "1 mV"
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Get Cell Voltage. 
+            Name format: dbmsDCCellVoltage.(Cabinet index).(String index).(Module index).(Cell index)"
+        ::= { dbmsCellEntry 5 }
+
+    dbmsCellTemperature OBJECT-TYPE
+        SYNTAX      INTEGER
+        UNITS      "0.1 degrees Centigrade"
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Get Cell temperature. 
+            Name format: dbmsCellTemperature.(Cabinet index).(String index).(Module index).(Cell index)"
+        ::= { dbmsCellEntry 6 }
+
+--
+-- dbms Alarm State
+--
+    dbmsRatingVoltage OBJECT-TYPE
+        SYNTAX      INTEGER
+        UNITS      "0.1 V"
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Indicates rating voltage setting.
+             units: 0.1V"
+        ::= { dbmsIndet 1 }
+
+    dbmsBatteryStrings OBJECT-TYPE
+        SYNTAX      INTEGER
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Indicates total strings number"
+        ::= { dbmsIndet 2 }
+
+    dbmsBatteryLowWarn OBJECT-TYPE
+        SYNTAX      INTEGER
+        UNITS      "0.1 V"
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Indicates battery low warning setting.
+             units: 0.1V"
+        ::= { dbmsIndet 3 }
+
+    dbmsBatteryCutOffVolt OBJECT-TYPE
+        SYNTAX      INTEGER
+        UNITS      "0.1 V"
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Indicates battery cut off voltage.
+             units: 0.1V"
+        ::= { dbmsIndet 4 }
+
+    dbmsCapacity OBJECT-TYPE
+        SYNTAX      INTEGER
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Indicates capacity.
+             units: 0.1kWH"
+        ::= { dbmsIndet 5 }
+
+
+    dbmsFloatChargeVolt OBJECT-TYPE
+        SYNTAX      INTEGER
+        UNITS      "0.1 V"
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Indicates float charge voltage.
+             units: 0.1V"
+        ::= { dbmsIndet 6 }
+
+    dbmsRestoreVolt OBJECT-TYPE
+        SYNTAX      INTEGER
+        UNITS      "0.1 V"
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Indicates restore voltage.
+             units: 0.1V"
+        ::= { dbmsIndet 7 }
+
+    dbmsChargeCurrent OBJECT-TYPE
+        SYNTAX      INTEGER
+        UNITS      "0.1 A"
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Indicates charge current
+             units: 0.1A"
+        ::= { dbmsIndet 8 }
+
+--
+-- dbms Alarm State
+--
+    dbmsAlarmDisconnect OBJECT-TYPE
+        SYNTAX     INTEGER{
+                  connected(1),
+                  disconnected(2)
+        }
+        ACCESS read-only
+        STATUS     mandatory
+        DESCRIPTION
+                "Indicate the communication of the UPS is connected
+                or disconnect?"
+        ::= { dbmsAlarm  1 }
+
+    dbmsAlarmOverVolt OBJECT-TYPE
+        SYNTAX     INTEGER{
+                  on(1),
+                  off(2)
+        }
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Indicate Li-ion Battery Over Voltage or not."
+        ::= { dbmsAlarm  2 }
+
+    dbmsAlarmUnderVolt OBJECT-TYPE
+        SYNTAX     INTEGER{
+                  on(1),
+                  off(2)
+        }
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Indicate Li-ion Battery Uner Voltage or not."
+        ::= { dbmsAlarm  3 }
+
+    dbmsAlarmOverTemp OBJECT-TYPE
+        SYNTAX     INTEGER{
+                  on(1),
+                  off(2)
+        }
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Indicate Li-ion Battery Over Temperature or not."
+        ::= { dbmsAlarm  4 }
+
+    dbmsAlarmUnderTemp OBJECT-TYPE
+        SYNTAX     INTEGER{
+                  on(1),
+                  off(2)
+        }
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Indicate Li-ion Battery Under Temperature or not."
+        ::= { dbmsAlarm  5 }
+
+    dbmsAlarmOverCurr OBJECT-TYPE
+        SYNTAX     INTEGER{
+                  on(1),
+                  off(2)
+        }
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Indicate Li-ion Battery Over Current or not."
+        ::= { dbmsAlarm  6 }
+
+    dbmsAlarmBatUnbalance OBJECT-TYPE
+        SYNTAX     INTEGER{
+                  on(1),
+                  off(2)
+        }
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Indicate Li-ion Battery Unbalance or not"
+        ::= { dbmsAlarm  7 }
+
+    dbmsAlarmHW OBJECT-TYPE
+        SYNTAX     INTEGER{
+                  abnormal(1),
+                  normal(2)
+        }
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION
+            "Indicate Hardware state is abnormal or normal"
+        ::= { dbmsAlarm  8 }
+
+
+
+--
+-- dbms Trap Args
+--
+   dbmsDescription OBJECT-TYPE
+       SYNTAX     DisplayString 
+       ACCESS     read-only
+       STATUS     mandatory
+       DESCRIPTION
+               "This OID is used for traps to send with a string argument.
+               A get of this OID will return an empty string."
+       ::= { dbmsTrapArgs 1 }
+
+   dbmsTimeTicks OBJECT-TYPE
+       SYNTAX     TimeTicks  
+       ACCESS     read-only
+       STATUS     mandatory
+       DESCRIPTION
+               "This OID is used for traps to send with a TimeTicks argument.
+               A get of this OID will return 0."
+       ::= { dbmsTrapArgs 2 }
+
+
+--
+-- dbms Trap group
+--
+    dbmsAlarmCommunicationLost TRAP-TYPE
+       ENTERPRISE dbmsTraps
+       VARIABLES { dbmsTimeTicks, dbmsDescription }
+       DESCRIPTION
+    "WARNING: Li-ion Battery Communication Abnormal."
+       ::= 1
+
+    demsCommunicationEstablished TRAP-TYPE
+       ENTERPRISE dbmsTraps
+       VARIABLES { dbmsTimeTicks, dbmsDescription }
+       DESCRIPTION
+    "INFORMATION: Li-ion Battery Communication Normal."
+       ::= 2
+
+    dbmsOverAlarmVoltage TRAP-TYPE
+       ENTERPRISE dbmsTraps
+       VARIABLES { dbmsTimeTicks, dbmsDescription }
+       DESCRIPTION
+    "WARNING: Li-ion Battery Over Volt Warning"
+       ::= 3
+
+    demsNoLongerOverAlarmVoltage TRAP-TYPE
+       ENTERPRISE dbmsTraps
+       VARIABLES { dbmsTimeTicks, dbmsDescription }
+       DESCRIPTION
+    "INFORMATION: Recover from Li-ion Battery Over Volt Warning."
+       ::= 4
+
+    dbmsUnderAlarmVoltage TRAP-TYPE
+       ENTERPRISE dbmsTraps
+       VARIABLES { dbmsTimeTicks, dbmsDescription }
+       DESCRIPTION
+    "WARNING: Li-ion Battery Under Volt Warning."
+       ::= 5
+
+    dbmsNoLongerUnderAlarmVoltage TRAP-TYPE
+       ENTERPRISE dbmsTraps
+       VARIABLES { dbmsTimeTicks, dbmsDescription }
+       DESCRIPTION
+    "INFORMATION: Recover from Li-ion Battery Under Volt Warning."
+       ::= 6
+
+    dbmsOverAlarmBlockTemp TRAP-TYPE
+       ENTERPRISE dbmsTraps
+       VARIABLES { dbmsTimeTicks, dbmsDescription }
+       DESCRIPTION
+    "WARNING: Li-ion Battery Over Temperature Warning."
+       ::= 7
+
+    dbmsNoLongerOverAlarmBlockTemp TRAP-TYPE
+       ENTERPRISE dbmsTraps
+       VARIABLES { dbmsTimeTicks, dbmsDescription }
+       DESCRIPTION
+    "INFORMATION: Recover from Li-ion Battery Over Temperature Warning."
+       ::= 8
+
+    dbmsUnderAlarmBlockTemp TRAP-TYPE
+       ENTERPRISE dbmsTraps
+       VARIABLES { dbmsTimeTicks, dbmsDescription }
+       DESCRIPTION
+    "WARNING: Li-ion Battery Under Temperature Warning"
+       ::= 9
+
+    dbmsNoLongerUnderAlarmBlockTemp TRAP-TYPE
+       ENTERPRISE dbmsTraps
+       VARIABLES { dbmsTimeTicks, dbmsDescription }
+       DESCRIPTION
+    "INFORMATION: Recover from Li-ion Battery Under Temperature Warning."
+       ::= 10
+
+    dbmsUnderAlarmCurrent TRAP-TYPE
+       ENTERPRISE dbmsTraps
+       VARIABLES { dbmsTimeTicks, dbmsDescription }
+       DESCRIPTION
+    "WARNING: Li-ion Battery Over Current Warning."
+       ::= 11
+
+    dbmsNoLongerOverAlarmCurrent TRAP-TYPE
+       ENTERPRISE dbmsTraps
+       VARIABLES { dbmsTimeTicks, dbmsDescription }
+       DESCRIPTION
+    "INFORMATION: Recover from Li-ion Battery Over Current Warning."
+       ::= 12
+
+    dbmsUnbalanceAlarm TRAP-TYPE
+       ENTERPRISE dbmsTraps
+       VARIABLES { dbmsTimeTicks, dbmsDescription }
+       DESCRIPTION
+    "WARNING: Li-ion Battery Unbalance Warning."
+       ::= 13
+
+    dbmsNoLongerUnbalanceAlarmCurrent TRAP-TYPE
+       ENTERPRISE dbmsTraps
+       VARIABLES { dbmsTimeTicks, dbmsDescription }
+       DESCRIPTION
+    "INFORMATION: Recover from Li-ion Battery Unbalance Warning."
+       ::= 14
+
+    dbmsHardwareAbnormal TRAP-TYPE
+       ENTERPRISE dbmsTraps
+       VARIABLES { dbmsTimeTicks, dbmsDescription }
+       DESCRIPTION
+    "WARNING: Li-ion Battery Hardware Abnormal."
+       ::= 15
+
+    dbmsHardwareNormal TRAP-TYPE
+       ENTERPRISE dbmsTraps
+       VARIABLES { dbmsTimeTicks, dbmsDescription }
+       DESCRIPTION
+    "INFORMATION: Li-ion Battery Hardware Normal."
+       ::= 16
+END
