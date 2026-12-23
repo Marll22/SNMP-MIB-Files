@@ -17,11 +17,11 @@ IMPORTS
     xupsContactIndex, xupsContactType, xupsContactState, xupsContactDescr,
     xupsEnvRemoteTemp, xupsEnvRemoteTempLowerLimit, xupsEnvRemoteTempUpperLimit,
     xupsEnvRemoteHumidity, xupsEnvRemoteHumidityLowerLimit, 
-    xupsEnvRemoteHumidityUpperLimit
+    xupsEnvRemoteHumidityUpperLimit, xupsEnvRemoteCommunicationStatus
         FROM EATON-EMP-MIB;
 
 xupsMIB MODULE-IDENTITY
-    LAST-UPDATED "201909270000Z"
+    LAST-UPDATED "202202090000Z"
     ORGANIZATION "Eaton Corporation"
     CONTACT-INFO
         "Eaton Power Quality Technical Support (PQTS) group
@@ -37,6 +37,27 @@ xupsMIB MODULE-IDENTITY
             Copyright (C) Exide Electronics 1992-98
             Copyright (C) Powerware Corporation 1999-2004
             Copyright (C) Eaton Corporation (2005-)."
+
+    REVISION "202202090000Z"
+    DESCRIPTION 
+        "Alarms added : xupsAlarmChargerVoltage, xupsAlarmShortCircuit, xupsEmergencySwitchOff
+         xupsAlarmBatteryNotPresent, xupsAlarmThermalOverload, xupsAlarmInputWiringFault,
+         xupsBatteryCommunicationLost, xupsOnBuck, xupsOnBoost, xupsOnHighEfficiency,
+         xupsDegradedModeAlarm, and associated traps."
+
+    REVISION "202112080000Z"
+    DESCRIPTION 
+        "xupsConfigAudibleAlarm is added, it allows to monitor and configure the audible alarm behavior."
+
+    REVISION "202005270000Z"
+    DESCRIPTION 
+        "xupsEnvRemoteCommunicationStatus is added, it reports the EMP communication status.
+         Add a new value in enum xupsOutputStatus for the case the output is powered but no continuity feature."
+
+    REVISION "202001230000Z"
+    DESCRIPTION 
+        "xupsInputTable, xupsOutputTable and xupsBypassTable collection are
+         completed with the phase to phase voltage measure."
 
     REVISION "201909270000Z"
     DESCRIPTION 
@@ -375,7 +396,8 @@ XupsInputEntry ::= SEQUENCE {
     xupsInputWatts   Integer32,
     xupsInputId      INTEGER,
     xupsInputName    OCTET STRING,
-    xupsInputCurrentHighPrecision Integer32
+    xupsInputCurrentHighPrecision Integer32,
+    xupsInputVoltagePhaseToPhase Integer32
     }
 
 xupsInputPhase OBJECT-TYPE
@@ -446,6 +468,16 @@ xupsInputCurrentHighPrecision OBJECT-TYPE
     DESCRIPTION
         "The measured input current from the UPS meters in tenth of amps."
     ::= {xupsInputEntry 7}
+
+xupsInputVoltagePhaseToPhase OBJECT-TYPE
+    SYNTAX     Integer32  (0..2147483647)  
+    UNITS      "RMS Volts"
+    MAX-ACCESS read-only
+    STATUS     current
+    DESCRIPTION
+        "The measured input phase to phase voltage from the UPS meters in volts,
+         For the phase n, it is the measure of phase n to phase n+1 voltage."
+    ::= {xupsInputEntry 8}
 
 xupsInputSource OBJECT-TYPE
     SYNTAX     INTEGER {
@@ -646,7 +678,8 @@ XupsOutputEntry ::= SEQUENCE {
    	    xupsOutputName     OCTET STRING,
         xupsOutputCurrentHighPrecision Integer32,
         xupsOutputPercentLoad Integer32,
-        xupsOutputVA Integer32
+        xupsOutputVA Integer32,
+        xupsOutputVoltagePhaseToPhase Integer32
         }
 
 xupsOutputPhase OBJECT-TYPE
@@ -736,6 +769,16 @@ xupsOutputVA OBJECT-TYPE
     DESCRIPTION
         "The measured apparent output power in VA."
     ::= {xupsOutputEntry 9}
+
+xupsOutputVoltagePhaseToPhase OBJECT-TYPE
+    SYNTAX     Integer32 (0..2147483647)  
+    UNITS      "RMS Volts"
+    MAX-ACCESS read-only
+    STATUS     current
+    DESCRIPTION
+        "The measured output phase to phase voltage from the UPS meters in volts,
+         For the phase n, it is the measure of phase n to phase n+1 voltage."
+    ::= {xupsOutputEntry 10}
 
 xupsOutputSource OBJECT-TYPE
     SYNTAX  INTEGER {
@@ -856,9 +899,11 @@ xupsOutputAveragePowerFactor  OBJECT-TYPE
 
 xupsOutputStatus OBJECT-TYPE
     SYNTAX     INTEGER {
+        unknown(0),
         outputNotPowered(1),   
         outputNotProtected(2),   
-        outputProtected(3)   
+        outputProtected(3),   
+        outputPoweredNoContinuity(4)   
         }
     MAX-ACCESS  read-only
     STATUS      current           
@@ -868,7 +913,9 @@ xupsOutputStatus OBJECT-TYPE
         outputNotProtected(2) indicates that the output is powered but not protected,
         due to following reasons : On bypass, battery fault, or UPS internal failure
         that makes the ups will be inoperant in case of AC input failure.
-        outputProtected(3) indicates that the output is powered and protected."
+        outputProtected(3) indicates that the output is powered and protected.
+        outputPoweredNoContinuity(4) indicates that the output is powered but this
+        is a specific configuration of the device where the continuity feature is disabled."
     ::= { xupsOutput 10 }
 
 
@@ -916,7 +963,8 @@ XupsBypassEntry ::= SEQUENCE {
       	xupsBypassId       INTEGER,
       	xupsBypassName     OCTET STRING,
         xupsBypassCurrentHighPrecision Integer32,
-        xupsBypassWatts Integer32
+        xupsBypassWatts Integer32,
+        xupsBypassVoltagePhaseToPhase Integer32
         }
 
 xupsBypassPhase OBJECT-TYPE
@@ -979,9 +1027,19 @@ xupsBypassWatts OBJECT-TYPE
         "The measured real bypass power in watts."
     ::= {xupsBypassEntry 6}
 
---
+xupsBypassVoltagePhaseToPhase OBJECT-TYPE
+    SYNTAX     Integer32 (0..2147483647)
+    UNITS      "RMS Volts"
+    MAX-ACCESS read-only
+    STATUS     current
+    DESCRIPTION
+        "The measured bypass phase to phase voltage from the UPS meters in volts,
+         For the phase n, it is the measure of phase n to phase n+1 voltage."
+    ::= {xupsBypassEntry 7}
+
+
 -- xupsBypassTotal group:
---
+
 xupsBypassAverageVoltage OBJECT-TYPE
     SYNTAX     Integer32  (0..2147483647)  
     UNITS      "RMS Volts"
@@ -1081,8 +1139,8 @@ xupsEnvAmbientHumidity OBJECT-TYPE
 
 -- 
 -- Moved the EMP-based objects, 
--- from xupsEnvRemoteTemp to xupsEnvRemoteHumidityUpperLimit
--- ( { xupsEnvironment  5 to 12 }, including xupsContactSenseTable,
+-- from xupsEnvRemoteTemp to xupsEnvRemoteCommunicationStatus
+-- ( { xupsEnvironment  5 to 13 }, including xupsContactSenseTable,
 -- to separate file Eaton-EMP-MIB.txt
 --
 
@@ -1323,6 +1381,17 @@ xupsOnMaintenanceBypass          OBJECT IDENTIFIER ::= {xupsAlarm 44}
 
 -- New alarms now managed by the Network-M2 card
 xupsOutputNotProtected           OBJECT IDENTIFIER ::= {xupsAlarm 51}
+xupsAlarmChargerVoltage          OBJECT IDENTIFIER ::= {xupsAlarm 52}
+xupsAlarmShortCircuit            OBJECT IDENTIFIER ::= {xupsAlarm 53}
+xupsEmergencySwitchOff           OBJECT IDENTIFIER ::= {xupsAlarm 54}
+xupsAlarmBatteryNotPresent       OBJECT IDENTIFIER ::= {xupsAlarm 55}
+xupsAlarmThermalOverload         OBJECT IDENTIFIER ::= {xupsAlarm 56}
+xupsAlarmInputWiringFault        OBJECT IDENTIFIER ::= {xupsAlarm 57}
+xupsBatteryCommunicationLost     OBJECT IDENTIFIER ::= {xupsAlarm 58}
+xupsOnBuck                       OBJECT IDENTIFIER ::= {xupsAlarm 59}
+xupsOnBoost                      OBJECT IDENTIFIER ::= {xupsAlarm 60}
+xupsOnHighEfficiency             OBJECT IDENTIFIER ::= {xupsAlarm 61}
+xupsDegradedModeAlarm            OBJECT IDENTIFIER ::= {xupsAlarm 62}
 
 
 --
@@ -1590,6 +1659,20 @@ xupsConfigInstallDate OBJECT-TYPE
          preferred local date format may be used (MM/DD/YYYY, DD-Mon-YYYY, etc)."
     ::= {xupsConfig 8}
 
+xupsConfigAudibleAlarm OBJECT-TYPE
+   SYNTAX     INTEGER {
+       enabled(1),
+       disabledOnBattery(2),
+       disabledAlways(3)
+   }
+   MAX-ACCESS read-write
+   STATUS     current
+   DESCRIPTION
+       "The requested state of the audible alarm.
+        The enabled state is self-describing.
+        The disabledOnBattery disables the audible alarm only for battery use events.
+        The disabledAlways disables the audible alarm for all events or alarms."
+       ::= { xupsConfig 9 }
 
 
 --
@@ -2457,9 +2540,98 @@ xupstdOutputNotProtected  NOTIFICATION-TYPE
     OBJECTS    { xupsAlarmID,  xupsAlarmDescr, xupsTrapMessage }
     STATUS     current
     DESCRIPTION
-    "The ups output is not protectet for any reason in the UPS."
+    "The ups output is not protected for any reason in the UPS."
     --#SEVERITY CRITICAL 
     ::= { xupsTrapOidDefined 51 }
+
+xupstdAlarmChargerVoltage  NOTIFICATION-TYPE
+    OBJECTS    { xupsAlarmID,  xupsAlarmDescr, xupsTrapMessage }
+    STATUS     current
+    DESCRIPTION
+    "The charger voltage is abnormally low or high."
+    --#SEVERITY MAJOR 
+    ::= { xupsTrapOidDefined 52 }
+
+xupstdAlarmShortCircuit  NOTIFICATION-TYPE
+    OBJECTS    { xupsAlarmID,  xupsAlarmDescr, xupsTrapMessage }
+    STATUS     current
+    DESCRIPTION
+    "One internal component is in short circuit."
+    --#SEVERITY CRITICAL 
+    ::= { xupsTrapOidDefined 53 }
+
+xupstdEmergencySwitchOff  NOTIFICATION-TYPE
+    OBJECTS    { xupsAlarmID,  xupsAlarmDescr, xupsTrapMessage }
+    STATUS     current
+    DESCRIPTION
+    "An emergency power off occured."
+    --#SEVERITY MAJOR 
+    ::= { xupsTrapOidDefined 54 }
+
+xupstdAlarmBatteryNotPresent  NOTIFICATION-TYPE
+    OBJECTS    { xupsAlarmID,  xupsAlarmDescr, xupsTrapMessage }
+    STATUS     current
+    DESCRIPTION
+    "The battery is not present."
+    --#SEVERITY CRITICAL 
+    ::= { xupsTrapOidDefined 55 }
+
+xupstdAlarmThermalOverload  NOTIFICATION-TYPE
+    OBJECTS    { xupsAlarmID,  xupsAlarmDescr, xupsTrapMessage }
+    STATUS     current
+    DESCRIPTION
+    "The battery is not present."
+    --#SEVERITY CRITICAL 
+    ::= { xupsTrapOidDefined 56 }
+
+xupstdAlarmInputWiringFault  NOTIFICATION-TYPE
+    OBJECTS    { xupsAlarmID,  xupsAlarmDescr, xupsTrapMessage }
+    STATUS     current
+    DESCRIPTION
+    "The input is bad wired or the phases are rotated."
+    --#SEVERITY MAJOR 
+    ::= { xupsTrapOidDefined 57 }
+
+xupstdBatteryCommunicationLost  NOTIFICATION-TYPE
+    OBJECTS    { xupsAlarmID,  xupsAlarmDescr, xupsTrapMessage }
+    STATUS     current
+    DESCRIPTION
+    "The communication with the battery is lost."
+    --#SEVERITY MAJOR 
+    ::= { xupsTrapOidDefined 58 }
+
+xupstdOnBuck  NOTIFICATION-TYPE
+    OBJECTS    { xupsAlarmID,  xupsAlarmDescr, xupsTrapMessage }
+    STATUS     current
+    DESCRIPTION
+    "The UPS operates on Buck."
+    --#SEVERITY INFORMATIONAL 
+    ::= { xupsTrapOidDefined 59 }
+
+xupstdOnBoost  NOTIFICATION-TYPE
+    OBJECTS    { xupsAlarmID,  xupsAlarmDescr, xupsTrapMessage }
+    STATUS     current
+    DESCRIPTION
+    "The UPS operates on Boost."
+    --#SEVERITY INFORMATIONAL 
+    ::= { xupsTrapOidDefined 60 }
+
+xupstdOnHighEfficiency  NOTIFICATION-TYPE
+    OBJECTS    { xupsAlarmID,  xupsAlarmDescr, xupsTrapMessage }
+    STATUS     current
+    DESCRIPTION
+    "The UPS operates on High Efficiency."
+    --#SEVERITY INFORMATIONAL 
+    ::= { xupsTrapOidDefined 61 }
+
+xupstdDegradedModeAlarm  NOTIFICATION-TYPE
+    OBJECTS    { xupsAlarmID,  xupsAlarmDescr, xupsTrapMessage }
+    STATUS     current
+    DESCRIPTION
+    "The UPS operates in degraded mode dues to Firmware Upgrade or Boot state."
+    --#SEVERITY MAJOR 
+    ::= { xupsTrapOidDefined 62 }
+
 
 xupstdTestTrap  NOTIFICATION-TYPE
     OBJECTS    { sysName, xupsTrapMessage }
@@ -2503,7 +2675,7 @@ xupsInputFullGroup  OBJECT-GROUP
 
 xupsInputTableFullGroup  OBJECT-GROUP
     OBJECTS { xupsInputPhase, xupsInputVoltage, xupsInputCurrent, xupsInputWatts,
-              xupsInputId, xupsInputName, xupsInputCurrentHighPrecision }
+              xupsInputId, xupsInputName, xupsInputCurrentHighPrecision, xupsInputVoltagePhaseToPhase }
     STATUS  current
     DESCRIPTION
         "The Full set of xupsInputTable subgroup objects."
@@ -2519,14 +2691,14 @@ xupsOutputFullGroup  OBJECT-GROUP
 
 xupsOutputTableFullGroup  OBJECT-GROUP
     OBJECTS { xupsOutputPhase, xupsOutputVoltage, xupsOutputCurrent, xupsOutputWatts,
-              xupsOutputId, xupsOutputName, xupsOutputCurrentHighPrecision, xupsOutputPercentLoad, xupsOutputVA }
+              xupsOutputId, xupsOutputName, xupsOutputCurrentHighPrecision, xupsOutputPercentLoad, xupsOutputVA, xupsOutputVoltagePhaseToPhase }
     STATUS  current
     DESCRIPTION
         "The Full set of xupsOutputTable subgroup objects."
     ::= { xupsConformance 7 }
 
 xupsBypassFullGroup  OBJECT-GROUP
-    OBJECTS { xupsBypassFrequency, xupsBypassNumPhases, xupsBypassPhase, xupsBypassVoltage }
+    OBJECTS { xupsBypassFrequency, xupsBypassNumPhases, xupsBypassPhase, xupsBypassVoltage, xupsBypassVoltagePhaseToPhase }
     STATUS  current
     DESCRIPTION
         "The Full set of xupsBypass subgroup objects."
@@ -2574,7 +2746,7 @@ xupsControlFullGroup  OBJECT-GROUP
 xupsConfigFullGroup  OBJECT-GROUP
     OBJECTS { xupsConfigOutputVoltage, xupsConfigInputVoltage, xupsConfigOutputWatts, 
               xupsConfigOutputFreq, xupsConfigDateAndTime, xupsConfigLowOutputVoltageLimit, 
-              xupsConfigHighOutputVoltageLimit, xupsConfigInstallDate }
+              xupsConfigHighOutputVoltageLimit, xupsConfigInstallDate, xupsConfigAudibleAlarm }
     STATUS  current
     DESCRIPTION
         "The Full set of xupsConfig subgroup objects."
@@ -2622,7 +2794,10 @@ xupstdNotifyGroup NOTIFICATION-GROUP
                     xupstdAltPowerNotAvailable, xupstdNoticeCondition, xupstdHeartbeat, 
                     xupstdDiagnosticTestPassed, xupstdOutputBad, xupstdAwaitingPower, 
                     xupstdOnMaintenanceBypass, xupstdCommEstablished, xupstdAgentDown,
-                    xupstdOutputNotProtected, xupstdTestTrap }
+                    xupstdOutputNotProtected, xupstdTestTrap, xupstdAlarmChargerVoltage,
+                    xupstdAlarmShortCircuit, xupstdEmergencySwitchOff, xupstdAlarmBatteryNotPresent,
+                    xupstdAlarmThermalOverload, xupstdAlarmInputWiringFault, xupstdBatteryCommunicationLost,
+                    xupstdOnBuck, xupstdOnBoost, xupstdOnHighEfficiency, xupstdDegradedModeAlarm }
     STATUS  current
     DESCRIPTION
         "The Alarm and Event notifications from the xupsTrapDefined source (xupstd)."
@@ -2661,7 +2836,7 @@ xupsDeprecatedGroup  OBJECT-GROUP
     ::= { xupsConformance 21 }
 
 xupsBypassTableFullGroup  OBJECT-GROUP
-    OBJECTS { xupsBypassId, xupsBypassName, xupsBypassCurrentHighPrecision, xupsBypassWatts }
+    OBJECTS { xupsBypassId, xupsBypassName, xupsBypassCurrentHighPrecision, xupsBypassWatts}
     STATUS  current
     DESCRIPTION
         "The Full set of xupsBypassTable subgroup objects."
