@@ -1,0 +1,1581 @@
+
+RUIJIE-QOS-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+        MODULE-IDENTITY,
+        OBJECT-TYPE,
+        Integer32,
+        Counter64,
+        Unsigned32,
+        Counter32
+                FROM SNMPv2-SMI
+        DisplayString
+                FROM SNMPv2-TC
+        MODULE-COMPLIANCE,
+        OBJECT-GROUP
+                FROM SNMPv2-CONF
+        ConfigStatus,
+        IfIndex
+                FROM RUIJIE-TC    
+        EnabledStatus 
+                FROM P-BRIDGE-MIB                            
+        ruijieMgmt
+                FROM RUIJIE-SMI;
+
+ruijieQoSMIB MODULE-IDENTITY
+        LAST-UPDATED "200203200000Z"
+        ORGANIZATION "Ruijie Networks Co.,Ltd."
+        CONTACT-INFO
+                " 
+                Tel: 4008-111-000 
+
+                E-mail: service@ruijie.com.cn"
+        DESCRIPTION
+                "This module defines ruijie QoS(Policy-Based Quality of Service) mibs."
+        REVISION      "200203200000Z"
+        DESCRIPTION
+                "Initial version of this MIB module."
+        ::= { ruijieMgmt 18}
+
+-- Priority configure
+
+ruijieQoSPriorityMIBObjects OBJECT IDENTIFIER ::= { ruijieQoSMIB 1 }
+
+ruijieQoSGlobalStatus OBJECT-TYPE
+    SYNTAX  EnabledStatus
+    MAX-ACCESS read-write
+    STATUS current
+    DESCRIPTION
+           "QoS function status"
+         ::={ ruijieQoSPriorityMIBObjects 1 }
+                  
+ruijiePriorityTrafficClassNum OBJECT-TYPE
+        SYNTAX Integer32
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Number of the traffic class the priority can mapping to.
+            Traffic class is a  number in the range (1..ruijiePriorityTrafficClassNum)"
+        ::= { ruijieQoSPriorityMIBObjects 2 }
+
+ruijiePriorityClassNum OBJECT-TYPE
+        SYNTAX Integer32
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Number of the priority class.
+             The range of Priority class is (0..(ruijiePriorityClassNum-1))"
+        ::= { ruijieQoSPriorityMIBObjects 3 }
+
+ruijiePriorityDscpMaxValue OBJECT-TYPE
+        SYNTAX Integer32
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "max value of the dscp in system."
+        ::= { ruijieQoSPriorityMIBObjects 4 }
+    
+ruijieTrafficClassTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF RuijieTrafficClassEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "A table mapping evaluated User Priority to Traffic
+            Class, for forwarding by the bridge.  Traffic class is a
+            number in the range (1..ruijiePriorityTrafficClassNum)."
+    ::= { ruijieQoSPriorityMIBObjects 5 }
+    
+ruijieTrafficClassEntry OBJECT-TYPE
+        SYNTAX RuijieTrafficClassEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "User Priority to Traffic Class mapping."
+        INDEX { ruijieTrafficClassPriority }
+    ::= { ruijieTrafficClassTable 1 }
+
+    
+RuijieTrafficClassEntry ::=
+        SEQUENCE {
+        ruijieTrafficClassPriority
+                INTEGER,
+        ruijieTrafficClass
+                INTEGER,
+        ruijiePriorityToDscp
+                Integer32
+        }
+    
+ruijieTrafficClassPriority OBJECT-TYPE
+        SYNTAX INTEGER
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "The Priority value determined for the received frame.
+            This value is equivalent to the priority indicated in
+            the tagged frame received, or one of the evaluated
+            priorities, determined according to the media-type.
+    
+            For untagged frames received from Ethernet media, this
+            value is equal to the ruijiePortDefaultUserPriority value
+            for the ingress port.
+    
+            For untagged frames received from non-Ethernet media,
+            this value is equal to the ruijieRegenUserPriority value
+            for the ingress port and media-specific user priority.
+            
+            This value is in the range(0..(ruijiePriorityClassNum-1))"
+    ::= { ruijieTrafficClassEntry 1 }
+    
+ruijieTrafficClass OBJECT-TYPE
+        SYNTAX INTEGER
+        MAX-ACCESS read-write
+        STATUS current
+        DESCRIPTION
+            "The Traffic Class the received frame is mapped to, Its value
+            ranges between 0 and the value of the object ruijiePriorityTrafficClass - 1.
+            The priority is higher if this value is bigger."
+    ::= { ruijieTrafficClassEntry 2 }
+    
+ruijiePriorityToDscp OBJECT-TYPE
+        SYNTAX Integer32
+        MAX-ACCESS read-write
+        STATUS current
+        DESCRIPTION
+            "Dscp value of priority mapping to."
+    ::= { ruijieTrafficClassEntry 3 }
+
+-- mapping of dscp to priority
+ruijieDscpClassTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF RuijieDscpClassEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "A table mapping evaluated dscp to priority."
+    ::= { ruijieQoSPriorityMIBObjects 6 }
+    
+ruijieDscpClassEntry OBJECT-TYPE
+        SYNTAX RuijieDscpClassEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "A entry mapping evaluated dscp to priority."
+        INDEX { ruijieDscpClass }
+    ::= { ruijieDscpClassTable 1 }
+    
+RuijieDscpClassEntry ::=
+        SEQUENCE {
+        ruijieDscpClass
+                INTEGER,
+        ruijieDscpTrafficClassPriority
+                INTEGER                
+        }
+
+ruijieDscpClass OBJECT-TYPE
+        SYNTAX INTEGER
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Dscp value.This value is even number in 0 between62"
+    ::= { ruijieDscpClassEntry 1 }
+        
+ruijieDscpTrafficClassPriority OBJECT-TYPE
+        SYNTAX INTEGER
+        MAX-ACCESS read-write
+        STATUS current
+        DESCRIPTION
+            "The priority which dscp value mapped to.            
+            This value is in the range(0..(ruijiePriorityClassNum-1))"
+    ::= { ruijieDscpClassEntry 2 }
+             
+
+ruijiePriorityTrafficClassOperMode OBJECT-TYPE
+        SYNTAX INTEGER{
+                   qos-sp(1),  -- SP arithmetic
+                   qos-wrr(2),  -- WRR arithmetic
+                   qos-drr(3)
+               }
+        MAX-ACCESS read-write
+        STATUS current
+        DESCRIPTION
+            "The global arithmetic type which the priority traffic class use."  
+        ::= { ruijieQoSPriorityMIBObjects 7 }
+        
+ruijiePriorityBandWidth OBJECT-TYPE
+        SYNTAX OCTET STRING
+        MAX-ACCESS read-write
+        STATUS current
+        DESCRIPTION
+            "The global weight setting for every queue  
+             Each octet indicate a traffic class queue in the range(1..255)
+              ,first octet indicate first queue. 
+              The string length equal to ruijiePriorityTrafficClassNum.
+              
+             The other way setting for every queue bandwidth like '12 5 14 3 4 5 6 7'.
+             (Support only on some products)."  
+        ::= { ruijieQoSPriorityMIBObjects 8 }
+        
+        
+ruijieIfPriorityTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF RuijieIfPriorityEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "A table that contains information about every interface"
+    ::= { ruijieQoSPriorityMIBObjects 9 }
+
+ruijieIfPriorityEntry OBJECT-TYPE
+        SYNTAX RuijieIfPriorityEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "A list of Default User Priorities for each interface."
+        INDEX { ruijieIfPriorityIfIndex }
+    ::= { ruijieIfPriorityTable 1 }
+    
+RuijieIfPriorityEntry ::=
+        SEQUENCE {
+            ruijieIfPriorityIfIndex
+                IfIndex,
+            ruijieIfPriority
+                Integer32,
+            ruijieIfPriTrafficClassOperMode
+                INTEGER,
+            ruijieIfPriorityBandwidth
+                OCTET STRING,
+            ruijieIfPriorityQosTrustMode
+                INTEGER
+        }
+ruijieIfPriorityIfIndex OBJECT-TYPE
+        SYNTAX IfIndex
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            ""
+     ::= { ruijieIfPriorityEntry 1 }
+                
+ruijieIfPriority OBJECT-TYPE
+        SYNTAX Integer32 
+        MAX-ACCESS read-write
+        STATUS current
+        DESCRIPTION
+            "The default ingress User Priority for this interface.
+            This value is in the range (0..(ruijiePriorityClassNum-1))"
+    ::= { ruijieIfPriorityEntry 2 }
+      
+--ruijieIfPriorityDscpMutation OBJECT-TYPE
+--        SYNTAX DisplayString(SIZE (1..32))
+--        MAX-ACCESS read-write
+--        STATUS current
+--        DESCRIPTION
+--            "Dscp Mutation name of this interface match. It indicate that 
+--            this interface doesn't match any dscp mutation which this string is null"
+--        ::= { ruijieIfPriorityEntry  3 }  
+
+ruijieIfPriTrafficClassOperMode OBJECT-TYPE
+        SYNTAX INTEGER{
+                   qos-sp(1),  -- SP arithmetic
+                   qos-wrr(2),  -- WRR arithmetic
+                   qos-drr(3)
+               }
+        MAX-ACCESS read-write
+        STATUS current
+        DESCRIPTION
+            "The arithmetic type which the priority traffic class use in this interface."  
+        ::= { ruijieIfPriorityEntry 3 }
+            
+ruijieIfPriorityBandwidth OBJECT-TYPE
+        SYNTAX OCTET STRING
+        MAX-ACCESS read-write
+        STATUS current
+        DESCRIPTION
+            "The weight of every queue on a interface. 
+             Each octet indicate a traffic class queue in the range(1..255)
+              ,first octet indicate first queue. 
+              The string length equal to ruijiePriorityTrafficClassNum."  
+        ::= { ruijieIfPriorityEntry 4 }
+
+ruijieIfPriorityQosTrustMode OBJECT-TYPE
+        SYNTAX INTEGER{
+               not-trust(1),       
+               trust-cos(2),
+               trust-dscp(3),
+               trust-ip-precedence(4)  
+           } 
+        MAX-ACCESS read-write
+        STATUS current
+        DESCRIPTION
+            "QoS trust mode  for this interface."
+    ::= { ruijieIfPriorityEntry 5 }
+
+-- ippre to dscp table
+ruijieIpPreClassTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF RuijieIpPreClassEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "A table mapping ip precedence to dscp value." 
+    ::= { ruijieQoSPriorityMIBObjects 10 }
+    
+ruijieIpPreClassEntry OBJECT-TYPE
+        SYNTAX RuijieIpPreClassEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "Ip precedence to dscp mapping."
+        INDEX { ruijieIpPreClassPriority }
+    ::= { ruijieIpPreClassTable 1 }
+
+    
+RuijieIpPreClassEntry ::=
+        SEQUENCE {
+        ruijieIpPreClassPriority
+                INTEGER,
+        ruijieIpPreToDscp
+                Integer32
+        }
+    
+ruijieIpPreClassPriority OBJECT-TYPE
+        SYNTAX INTEGER
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "The Ip precedence value determined for the received frame."
+    ::= { ruijieIpPreClassEntry 1 }
+    
+    
+ruijieIpPreToDscp OBJECT-TYPE
+        SYNTAX Integer32
+        MAX-ACCESS read-write
+        STATUS current
+        DESCRIPTION
+            "Dscp value of priority mapping to."
+    ::= { ruijieIpPreClassEntry 2 }
+
+-- Rate limit support
+ruijieIfRateLimitTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF RuijieIfRateLimitEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "list of rate limit interface objects."
+        ::= { ruijieQoSPriorityMIBObjects 11 }
+    
+ruijieIfRateLimitEntry OBJECT-TYPE
+        SYNTAX RuijieIfRateLimitEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "Entry ACL interface information."
+        INDEX { ruijieIfRateLimitIndex }
+        ::= { ruijieIfRateLimitTable 1 }
+
+RuijieIfRateLimitEntry ::=
+        SEQUENCE {
+            ruijieIfRateLimitIndex IfIndex,
+            ruijieIfRateLimitInMaxBandWidth Unsigned32,
+            ruijieIfRateLimitInBurstFlowLimit Integer32,
+            ruijieIfRateLimitOutMaxBandWidth Unsigned32,
+            ruijieIfRateLimitOutBurstFlowLimit Integer32
+        }
+
+ruijieIfRateLimitIndex OBJECT-TYPE
+        SYNTAX IfIndex
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            " "
+        ::= { ruijieIfRateLimitEntry 1 }
+
+ruijieIfRateLimitInMaxBandWidth OBJECT-TYPE
+        SYNTAX Unsigned32 
+        MAX-ACCESS read-write
+        STATUS current
+        DESCRIPTION
+            "Input maximum bandwidth of in units of kbps.
+             0 indicate that bandwidth will be not limitted."
+        ::= { ruijieIfRateLimitEntry 2 }
+        
+ruijieIfRateLimitInBurstFlowLimit OBJECT-TYPE
+        SYNTAX Integer32 
+        MAX-ACCESS read-write
+        STATUS current
+        DESCRIPTION
+            "Input limit of burst traffic in units of byte.
+             0 indicate that burst traffic will be not limitted."
+        ::= { ruijieIfRateLimitEntry 3 }
+
+ruijieIfRateLimitOutMaxBandWidth OBJECT-TYPE
+        SYNTAX Unsigned32 
+        MAX-ACCESS read-write
+        STATUS current
+        DESCRIPTION
+            "Ouput maximum bandwidth of in units of kbps.
+             0 indicate that bandwidth will be not limitted."
+        ::= { ruijieIfRateLimitEntry 4 }
+        
+ruijieIfRateLimitOutBurstFlowLimit OBJECT-TYPE
+        SYNTAX Integer32 
+        MAX-ACCESS read-write
+        STATUS current
+        DESCRIPTION
+            "Ouput limit of burst traffic in units of byte.
+             0 indicate that burst traffic will be not limitted."
+        ::= { ruijieIfRateLimitEntry 5 }
+
+-- queue support
+ruijieIfQueueSupportTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF RuijieIfQueueSupportEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "List queues of interfaces."
+        ::= { ruijieQoSPriorityMIBObjects 12 }
+    
+ruijieIfQueueSupportEntry OBJECT-TYPE
+        SYNTAX RuijieIfQueueSupportEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "Queue Entry."
+        INDEX { ruijieIfIndex, ruijieIfQueueIndex}
+        ::= { ruijieIfQueueSupportTable 1 }
+
+RuijieIfQueueSupportEntry ::=
+        SEQUENCE {
+            ruijieIfIndex IfIndex,
+            ruijieIfQueueIndex Integer32,
+            ruijieIfQueueSupportTransmitPacket Counter64,
+            ruijieIfQueueSupportTransmitBytes Counter64,
+            ruijieIfQueueSupportDropPacket Counter64,
+            ruijieIfQueueSupportDropBytes Counter64,
+            ruijieIfQueueSupportTransmitPacketsRate Counter64,
+            ruijieIfQueueSupportTransmitBitsRate Counter64,
+            ruijieIfQueueSupportPacketsLossRate Integer32,
+            ruijieIfQueueSupportBytesLossRate Integer32,
+            ruijieIfQueueSupportDropPacketsRate Counter64,
+            ruijieIfQueueSupportDropBitsRate Counter64,
+            ruijieIfQueueSupportQueueName DisplayString,
+            ruijieIfQueueSupportInQueuePackets Counter64,
+            ruijieIfQueueSupportInQueueBytes Counter64,
+            ruijieIfQueueSupportTailDropPackets Counter64,
+            ruijieIfQueueSupportTailDropBytes Counter64,
+            ruijieIfQueueSupportWredDropPackets Counter64,
+            ruijieIfQueueSupportWredDropBytes Counter64
+        }
+
+ruijieIfIndex OBJECT-TYPE
+        SYNTAX IfIndex
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Interface index."
+        ::= { ruijieIfQueueSupportEntry 1 }
+		
+ruijieIfQueueIndex OBJECT-TYPE
+        SYNTAX Integer32
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Queue index."
+        ::= { ruijieIfQueueSupportEntry 2 }
+
+ruijieIfQueueSupportTransmitPacket OBJECT-TYPE
+        SYNTAX Counter64 
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Transmit packets of queues."
+        ::= { ruijieIfQueueSupportEntry 3 }
+        
+ruijieIfQueueSupportTransmitBytes OBJECT-TYPE
+        SYNTAX Counter64 
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Transmit bytes of queues."
+        ::= { ruijieIfQueueSupportEntry 4 }
+
+ruijieIfQueueSupportDropPacket OBJECT-TYPE
+        SYNTAX Counter64 
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Drop packets of queues."
+        ::= { ruijieIfQueueSupportEntry 5 }
+        
+ruijieIfQueueSupportDropBytes OBJECT-TYPE
+        SYNTAX Counter64 
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Drop packets of queues."
+        ::= { ruijieIfQueueSupportEntry 6 }
+		
+ruijieIfQueueSupportTransmitPacketsRate OBJECT-TYPE
+        SYNTAX Counter64 
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Packet transmit rate. Unit: pps"
+        ::= { ruijieIfQueueSupportEntry 7 }
+
+ruijieIfQueueSupportTransmitBitsRate OBJECT-TYPE
+        SYNTAX Counter64 
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Bit transmit rate. Unit: bps"
+        ::= { ruijieIfQueueSupportEntry 8 }
+
+ruijieIfQueueSupportPacketsLossRate OBJECT-TYPE
+        SYNTAX Integer32 
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Packet loss rate. Unit: percent"
+        ::= { ruijieIfQueueSupportEntry 9 }
+
+ruijieIfQueueSupportBytesLossRate OBJECT-TYPE
+        SYNTAX Integer32 
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Byte loss rate. Unit: percent"
+        ::= { ruijieIfQueueSupportEntry 10 }
+
+ruijieIfQueueSupportDropPacketsRate OBJECT-TYPE
+        SYNTAX Counter64 
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Drop packets rate. Unit: pps"
+        ::= { ruijieIfQueueSupportEntry 11 }
+        
+ruijieIfQueueSupportDropBitsRate OBJECT-TYPE
+        SYNTAX Counter64 
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Drop bits rate. Unit: bps"
+        ::= { ruijieIfQueueSupportEntry 12 }
+
+ruijieIfQueueSupportQueueName OBJECT-TYPE
+        SYNTAX DisplayString(SIZE (1..32))
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Queue Name."
+        ::= { ruijieIfQueueSupportEntry 13 }
+
+ruijieIfQueueSupportInQueuePackets OBJECT-TYPE
+        SYNTAX Counter64 
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "In Queue Packets."
+        ::= { ruijieIfQueueSupportEntry 14 }
+
+ruijieIfQueueSupportInQueueBytes OBJECT-TYPE
+        SYNTAX Counter64 
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "In Queue Bytes."
+        ::= { ruijieIfQueueSupportEntry 15 }
+
+ruijieIfQueueSupportTailDropPackets OBJECT-TYPE
+        SYNTAX Counter64 
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Tail drop packets of queues."
+        ::= { ruijieIfQueueSupportEntry 16 }
+
+ruijieIfQueueSupportTailDropBytes OBJECT-TYPE
+        SYNTAX Counter64 
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Tail drop bytes of queues."
+        ::= { ruijieIfQueueSupportEntry 17 }
+        
+ruijieIfQueueSupportWredDropPackets OBJECT-TYPE
+        SYNTAX Counter64 
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "WRED drop packets of queues."
+        ::= { ruijieIfQueueSupportEntry 18 }
+
+ruijieIfQueueSupportWredDropBytes OBJECT-TYPE
+        SYNTAX Counter64 
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "WRED drop bytes of queues."
+        ::= { ruijieIfQueueSupportEntry 19 }
+
+-- multicast queue support
+ruijieIfMulticastQueueSupportTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF RuijieIfMulticastQueueSupportEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "List multicast queues of interfaces."
+        ::= { ruijieQoSPriorityMIBObjects 13 }
+    
+ruijieIfMulticastQueueSupportEntry OBJECT-TYPE
+        SYNTAX RuijieIfMulticastQueueSupportEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "Multicast Queue Entry."
+        INDEX { ruijieIfIndexMulticast, ruijieIfMulticastQueueIndex}
+        ::= { ruijieIfMulticastQueueSupportTable 1 }
+
+RuijieIfMulticastQueueSupportEntry ::=
+        SEQUENCE {
+            ruijieIfIndexMulticast IfIndex,
+            ruijieIfMulticastQueueIndex Integer32,
+            ruijieIfMulticastQueueSupportTransmitPacket Counter64,
+            ruijieIfMulticastQueueSupportTransmitBytes Counter64,
+            ruijieIfMulticastQueueSupportDropPacket Counter64,
+            ruijieIfMulticastQueueSupportDropBytes Counter64
+        }
+
+ruijieIfIndexMulticast OBJECT-TYPE
+        SYNTAX IfIndex
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Interface index."
+        ::= { ruijieIfMulticastQueueSupportEntry 1 }
+		
+ruijieIfMulticastQueueIndex OBJECT-TYPE
+        SYNTAX Integer32
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Multicast Queue index."
+        ::= { ruijieIfMulticastQueueSupportEntry 2 }
+
+ruijieIfMulticastQueueSupportTransmitPacket OBJECT-TYPE
+        SYNTAX Counter64 
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Transmit packets of multicast queues."
+        ::= { ruijieIfMulticastQueueSupportEntry 3 }
+        
+ruijieIfMulticastQueueSupportTransmitBytes OBJECT-TYPE
+        SYNTAX Counter64 
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Transmit bytes of multicast queues."
+        ::= { ruijieIfMulticastQueueSupportEntry 4 }
+
+ruijieIfMulticastQueueSupportDropPacket OBJECT-TYPE
+        SYNTAX Counter64 
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Drop packets of multicast queues."
+        ::= { ruijieIfMulticastQueueSupportEntry 5 }
+        
+ruijieIfMulticastQueueSupportDropBytes OBJECT-TYPE
+        SYNTAX Counter64 
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Drop packets of multicast queues."
+        ::= { ruijieIfMulticastQueueSupportEntry 6 }
+
+ruijieWredEcnStatsTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF RuijieWredEcnStatsEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+               "A table of WredEcn statistics entries."
+        ::= { ruijieQoSPriorityMIBObjects 14 }
+
+ruijieWredEcnStatsEntry OBJECT-TYPE
+        SYNTAX     RuijieWredEcnStatsEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+                "Entry contains WredEcn statistics."  
+        INDEX { ruijieWredEcnStatsIfIndex }
+        ::= { ruijieWredEcnStatsTable 1 }
+
+       RuijieWredEcnStatsEntry ::=
+       SEQUENCE {
+           ruijieWredEcnStatsIfIndex      Unsigned32,
+           ruijieWredDropped              Counter64,
+           ruijieEcnSended                Counter64
+       }
+
+       ruijieWredEcnStatsIfIndex OBJECT-TYPE
+       SYNTAX        Unsigned32 
+       MAX-ACCESS    read-only
+       STATUS        current
+       DESCRIPTION
+           "The interface index of WredEcn statistics ."
+       ::= { ruijieWredEcnStatsEntry 1 }
+
+       ruijieWredDropped OBJECT-TYPE
+       SYNTAX        Counter64 
+       MAX-ACCESS    read-only
+       STATUS        current
+       DESCRIPTION
+           "The discard packet number of QoS Wred." 
+       DEFVAL { 0 }
+       ::= { ruijieWredEcnStatsEntry 2 }
+
+       ruijieEcnSended OBJECT-TYPE
+       SYNTAX        Counter64 
+       MAX-ACCESS    read-only
+       STATUS        current
+       DESCRIPTION
+           "The marked packet number by QoS Ecn." 
+       DEFVAL { 0 }
+       ::= { ruijieWredEcnStatsEntry 3 }
+
+ruijieQoSDsProTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF RuijieQoSDsProEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "A table of diff-serv profiles."
+        ::= { ruijieQoSPriorityMIBObjects 15 }
+
+ruijieQoSDsProEntry OBJECT-TYPE
+        SYNTAX     RuijieQoSDsProEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "Entry contains diff-serv profiles."
+        INDEX { ruijieQoSDsProIndex}
+        ::= { ruijieQoSDsProTable 1 }
+
+        RuijieQoSDsProEntry ::=
+        SEQUENCE {
+            ruijieQoSDsProIndex                 Unsigned32,
+            ruijieQoSDsProName                  DisplayString
+        }
+
+ruijieQoSDsProIndex OBJECT-TYPE
+        SYNTAX        Unsigned32
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION
+            "The index of diff-serv profile."
+        ::= { ruijieQoSDsProEntry 1 }
+        
+ruijieQoSDsProName OBJECT-TYPE
+        SYNTAX        DisplayString(SIZE (1..31))
+        MAX-ACCESS    read-create
+        STATUS        current
+        DESCRIPTION
+            "The name of diff-serv profile."
+        ::= { ruijieQoSDsProEntry 2 }
+
+ruijieQoSDsProInMapTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF RuijieQoSDsProInMapEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "A table of diff-serv profile input map."
+        ::= { ruijieQoSPriorityMIBObjects 16 }
+
+ruijieQoSDsProInMapEntry OBJECT-TYPE
+        SYNTAX     RuijieQoSDsProInMapEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "Entry contains diff-serv profile input map."
+        INDEX { ruijieQoSDsProInMapName, ruijieQoSDsProInMapType, ruijieQoSDsProInMapPri}
+        ::= { ruijieQoSDsProInMapTable 1 }
+
+        RuijieQoSDsProInMapEntry ::=
+        SEQUENCE {
+            ruijieQoSDsProInMapName                DisplayString,
+            ruijieQoSDsProInMapType                INTEGER,
+            ruijieQoSDsProInMapPri                 Unsigned32,
+            ruijieQoSDsProInMapCos                 Unsigned32,
+            ruijieQoSDsProInMapColor               INTEGER
+        }
+
+ruijieQoSDsProInMapName OBJECT-TYPE
+        SYNTAX        DisplayString(SIZE (1..31))
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION
+            "The name of diff-serv profile."
+        ::= { ruijieQoSDsProInMapEntry 1 }
+        
+ruijieQoSDsProInMapType OBJECT-TYPE
+        SYNTAX      INTEGER {
+            ip-dscp-input(1),
+            dot1p-input(3),
+            mpls-exp-input(5)
+        } 
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION
+            "The map type of diff-serv profile."
+        ::= { ruijieQoSDsProInMapEntry 2 }
+
+ruijieQoSDsProInMapPri OBJECT-TYPE
+        SYNTAX        Unsigned32
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION
+            "The value of priority."
+        ::= { ruijieQoSDsProInMapEntry 3 }
+
+ruijieQoSDsProInMapCos OBJECT-TYPE
+        SYNTAX        Unsigned32
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION
+            "The value of cos."
+        ::= { ruijieQoSDsProInMapEntry 4 }
+
+ruijieQoSDsProInMapColor OBJECT-TYPE
+        SYNTAX      INTEGER {
+            green(0), 
+            yellow(1),
+            red(2)
+        }
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION
+            "The color of packets."
+        ::= { ruijieQoSDsProInMapEntry 5 }
+
+ruijieQoSDsProOutMapTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF RuijieQoSDsProOutMapEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "A table of diff-serv profile output map."
+        ::= { ruijieQoSPriorityMIBObjects 17 }
+
+ruijieQoSDsProOutMapEntry OBJECT-TYPE
+        SYNTAX     RuijieQoSDsProOutMapEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "Entry contains diff-serv profile output map."  
+        INDEX { ruijieQoSDsProOutMapName, ruijieQoSDsProOutMapType, ruijieQoSDsProOutMapCos, ruijieQoSDsProOutMapColor}
+        ::= { ruijieQoSDsProOutMapTable 1 }
+
+       RuijieQoSDsProOutMapEntry ::=
+        SEQUENCE {
+            ruijieQoSDsProOutMapName                DisplayString,
+            ruijieQoSDsProOutMapType                INTEGER,
+            ruijieQoSDsProOutMapCos                 Unsigned32,
+            ruijieQoSDsProOutMapColor               INTEGER,
+            ruijieQoSDsProOutMapPri                 Unsigned32
+        }
+
+ruijieQoSDsProOutMapName OBJECT-TYPE
+        SYNTAX        DisplayString(SIZE (1..31))
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION
+            "The name of diff-serv profile."
+        ::= { ruijieQoSDsProOutMapEntry 1 }
+        
+ruijieQoSDsProOutMapType OBJECT-TYPE
+        SYNTAX  INTEGER {
+            ip-dscp-output(2), 
+            dot1p-output(4),
+            mpls-exp-output(6)
+        } 
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION
+            "The map type of diff-serv profile."
+        ::= { ruijieQoSDsProOutMapEntry 2 }
+
+ruijieQoSDsProOutMapCos OBJECT-TYPE
+        SYNTAX        Unsigned32
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION
+            "The value of cos."
+        ::= { ruijieQoSDsProOutMapEntry 3 }
+
+ruijieQoSDsProOutMapColor OBJECT-TYPE
+        SYNTAX  INTEGER {
+            green(0), 
+            yellow(1),
+            red(2)
+        }
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION
+            "The color of packets."
+        ::= { ruijieQoSDsProOutMapEntry 4 }
+
+ruijieQoSDsProOutMapPri OBJECT-TYPE
+        SYNTAX        Unsigned32
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION
+            "The value of priority."
+        ::= { ruijieQoSDsProOutMapEntry 5 }
+
+ruijieQoSIfDirTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF RuijieQoSIfDirEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "A table of interface with dir."
+        ::= { ruijieQoSPriorityMIBObjects 18 }
+
+ruijieQoSIfDirEntry OBJECT-TYPE
+        SYNTAX     RuijieQoSIfDirEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "Entry contains interface configuration."
+        INDEX { ruijieQoSIfIndex, ruijieQoSIfDirIndex}
+        ::= { ruijieQoSIfDirTable 1 }
+
+       RuijieQoSIfDirEntry ::=
+        SEQUENCE {
+            ruijieQoSIfIndex                    IfIndex,
+            ruijieQoSIfDirIndex                 INTEGER,
+            ruijieQoSIfDirDsProName             DisplayString
+        }
+
+ruijieQoSIfIndex OBJECT-TYPE
+        SYNTAX        IfIndex
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION
+            "The index of interface."
+        ::= { ruijieQoSIfDirEntry 1 }
+
+ruijieQoSIfDirIndex OBJECT-TYPE
+        SYNTAX        INTEGER {
+            input(0),
+            output(1)
+        }
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION
+            "The direction of interface."
+        ::= { ruijieQoSIfDirEntry 2 }
+
+ruijieQoSIfDirDsProName OBJECT-TYPE
+        SYNTAX        DisplayString(SIZE (1..31))
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION
+            "The name of diff-serv profile."
+        ::= { ruijieQoSIfDirEntry 3 }
+
+ruijieQoSIfStatisTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF RuijieQoSIfStatisEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "A table of interface statistics."
+        ::= { ruijieQoSPriorityMIBObjects 19 }
+
+ruijieQoSIfStatisEntry OBJECT-TYPE
+        SYNTAX     RuijieQoSIfStatisEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "Entry contains interface statistics."
+        INDEX { ruijieQoSIfStatisIndex}
+        ::= { ruijieQoSIfStatisTable 1 }
+
+       RuijieQoSIfStatisEntry ::=
+        SEQUENCE {
+            ruijieQoSIfStatisIndex      IfIndex,
+            ruijieQoSIfInBytes              Counter64,
+            ruijieQoSIfInPkts               Counter64
+        }
+
+ruijieQoSIfStatisIndex OBJECT-TYPE
+        SYNTAX        IfIndex
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION
+            "The index of interface."
+        ::= { ruijieQoSIfStatisEntry 1 }
+
+ruijieQoSIfInBytes OBJECT-TYPE
+        SYNTAX        Counter64
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION
+            "The input bytes of interface after QoS limit."
+        ::= { ruijieQoSIfStatisEntry 2 }
+        
+ruijieQoSIfInPkts OBJECT-TYPE
+        SYNTAX        Counter64
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION
+            "The input packets of interface after QoS limit."
+        ::= { ruijieQoSIfStatisEntry 3 }
+
+--------------------------------------------------------------
+-- QoS traffic classification
+---------------------------------------------------------------
+ruijieQoSTrafficClassMIBObjects OBJECT IDENTIFIER ::= { ruijieQoSMIB 2 }
+
+ruijieQoSTrafficClassTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF RuijieQoSTrafficClassEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+               "A table of Qos traffic classification entries."
+        ::= { ruijieQoSTrafficClassMIBObjects 1 }
+    
+ruijieQoSTrafficClassEntry OBJECT-TYPE
+        SYNTAX RuijieQoSTrafficClassEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+                "QoS traffic classification entry.Every valid QoS traffic 
+                 classification entry need make use of a RuijieAclEntry which
+                 ruijieAclFlowAction is 'permit'."  
+        INDEX { ruijieQosClassMapName }
+        ::= { ruijieQoSTrafficClassTable 1 }
+        
+RuijieQoSTrafficClassEntry ::= 
+        SEQUENCE {
+                ruijieQosClassMapName DisplayString,
+                ruijieQosClassAclName DisplayString,
+                ruijieQosClassMapEntryStatus ConfigStatus
+        }
+ruijieQosClassMapName OBJECT-TYPE
+        SYNTAX DisplayString(SIZE (1..32))
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Name of this QoS class map.This value is unique for every entry.
+            When this string be used as an index,Value of a sub-identifier equal 
+            ASCII value of corresponding character(first sub-identifier corresponds
+            first character of string). The number of sub-identifiers of this string
+            must be 32,If length of string is less than 32 the sub-identifier(0x0) 
+            will be filled in tail."
+        ::= { ruijieQoSTrafficClassEntry  1 }
+         
+ruijieQosClassAclName OBJECT-TYPE
+        SYNTAX DisplayString(SIZE (0..32))
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "Access list name of this class map match.Null indicate that this class 
+            map doesn't match any acl"
+        ::= { ruijieQoSTrafficClassEntry  2 } 
+        
+ruijieQosClassMapEntryStatus OBJECT-TYPE
+        SYNTAX ConfigStatus
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "Status of this entry, set this object to valid will creat a class map entry,
+             and set its value to invalid will delete this entry."
+        ::= { ruijieQoSTrafficClassEntry 3 }
+        
+
+ruijieQoSPoliceMapTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF RuijieQoSPoliceMapEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+               "A table of Qos police map entries."
+        ::= { ruijieQoSTrafficClassMIBObjects 2 }
+    
+ruijieQoSPoliceMapEntry OBJECT-TYPE
+        SYNTAX RuijieQoSPoliceMapEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+                "QoS police map entry."  
+        INDEX { ruijieQosPoliceMapName}
+        ::= { ruijieQoSPoliceMapTable 1 }
+        
+RuijieQoSPoliceMapEntry ::= 
+        SEQUENCE {
+                ruijieQosPoliceMapName DisplayString,
+                ruijieQosPoliceMapEntryStatus ConfigStatus
+        }
+ruijieQosPoliceMapName OBJECT-TYPE
+        SYNTAX DisplayString(SIZE (1..32))
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Name of this QoS police map.
+             When this string be used as an index,Value of a sub-identifier equal 
+            ASCII value of corresponding character(first sub-identifier corresponds
+            first character of string). The number of sub-identifiers of this string
+            must be 32,If length of string is less than 32 the sub-identifier(0x0) 
+            will be filled in tail."
+        ::= { ruijieQoSPoliceMapEntry  1 }
+                
+ruijieQosPoliceMapEntryStatus OBJECT-TYPE
+        SYNTAX ConfigStatus
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "Status of this entry, set this object to valid will creat a entry,
+             and set its value to invalid will delete this entry."
+        ::= { ruijieQoSPoliceMapEntry 2 }
+
+ruijieQoSPoliceMapConfTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF RuijieQoSPoliceMapConfEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+               "A table of Qos police map config entries."
+        ::= { ruijieQoSTrafficClassMIBObjects 3 }
+    
+ruijieQoSPoliceMapConfEntry OBJECT-TYPE
+        SYNTAX RuijieQoSPoliceMapConfEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+                "QoS police map config entry."  
+        INDEX { ruijieQoSPoliceCfgPoliceMapName,ruijieQoSPoliceCfgClassMapName}
+        ::= { ruijieQoSPoliceMapConfTable 1 }
+        
+RuijieQoSPoliceMapConfEntry ::= 
+        SEQUENCE {
+                ruijieQoSPoliceCfgPoliceMapName DisplayString,
+                ruijieQoSPoliceCfgClassMapName DisplayString,
+                ruijieQoSPoliceMapConfMaxBandWidth Unsigned32,
+                ruijieQoSPoliceMapConfBurstFlowLimit Integer32,
+                ruijieQoSPoliceMapConfExceedAction INTEGER,
+                ruijieQoSPoliceMapConfExceedDscp Integer32,
+                ruijieQoSPoliceMapConfNewDscp Integer32,
+                ruijieQoSPoliceMapCfgEntryStatus ConfigStatus,
+                ruijieQoSPoliceMapConfMaxHighBandWidth Unsigned32
+        }
+ruijieQoSPoliceCfgPoliceMapName OBJECT-TYPE
+        SYNTAX DisplayString(SIZE (1..32))
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Name of this QoS police map.
+             When this string be used as an index,Value of a sub-identifier equal 
+            ASCII value of corresponding character(first sub-identifier corresponds
+            first character of string). The number of sub-identifiers of this string
+            must be 32,If length of string is less than 32 the sub-identifier(0x0) 
+            will be filled in tail."
+        ::= { ruijieQoSPoliceMapConfEntry  1 }
+         
+ruijieQoSPoliceCfgClassMapName OBJECT-TYPE
+        SYNTAX DisplayString(SIZE (1..32))
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "A QoS class map name of this police map match.
+            When this string be used as an index,Value of a sub-identifier equal 
+            ASCII value of corresponding character(first sub-identifier corresponds
+            first character of string). The number of sub-identifiers of this string
+            must be 32,If length of string is less than 32 the sub-identifier(0x0) 
+            will be filled in tail."
+        ::= { ruijieQoSPoliceMapConfEntry  2 } 
+    
+ruijieQoSPoliceMapConfMaxBandWidth OBJECT-TYPE
+        SYNTAX Unsigned32 
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "Maximum bandwidth of this traffic classification in units of bps.
+            If the Maximum bandwidth is greater than the maximum value
+            reportable by this object then this object should report its
+            maximum value (4,294,967,295) and ruijieQoSPoliceMapConfMaxBandWidth
+             must be used to set or report the Maximum bandwidth. 
+             0 indicate that bandwidth will be not limitted."
+        ::= { ruijieQoSPoliceMapConfEntry 3 }
+        
+ruijieQoSPoliceMapConfBurstFlowLimit OBJECT-TYPE
+        SYNTAX Integer32 
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "Limit of burst traffic of this traffic classification in units of byte.
+             0 indicate that burst traffic will be not limitted."
+        ::= { ruijieQoSPoliceMapConfEntry 4 }
+                
+        
+ruijieQoSPoliceMapConfExceedAction OBJECT-TYPE
+        SYNTAX INTEGER{
+               discard(1),     --discard part exceeded bandwidth of traffic
+               modify-dscp(2)  --modify dscp value of packet exceeded bandwidth
+        }
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "The action deal with the traffic exceeded bandwidth."
+        ::= { ruijieQoSPoliceMapConfEntry 5 }        
+        
+ruijieQoSPoliceMapConfExceedDscp OBJECT-TYPE
+        SYNTAX Integer32 
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "The new dscp value will replaces the old dscp value of packet when 
+             traffic of packet has exceeded bandwidth. This value has meaning only
+             when value of ruijieQoSPoliceMapConfExceedAction is 'modify-dscp' ."
+        ::= { ruijieQoSPoliceMapConfEntry 6 }
+        
+ruijieQoSPoliceMapConfNewDscp OBJECT-TYPE
+        SYNTAX Integer32 
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "The new dscp value will replaces the old dscp value of packet regardless
+             whether the traffic has exceeded bandwidth. Setting this value to -1 indicate
+             that the dscp value of packet will not be modifed"            
+        ::= { ruijieQoSPoliceMapConfEntry 7 }        
+        
+ruijieQoSPoliceMapCfgEntryStatus OBJECT-TYPE
+        SYNTAX ConfigStatus
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "Status of this entry, set this object to valid will creat a entry,
+             and set its value to invalid will delete this entry."
+        ::= { ruijieQoSPoliceMapConfEntry 8 }
+
+    
+ruijieQoSPoliceMapConfMaxHighBandWidth OBJECT-TYPE
+        SYNTAX Unsigned32 
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "Maximum bandwidth of this traffic classification in units of kbps.
+            0 indicate that bandwidth will be not limitted.
+            when ruijieQoSPoliceMapConfMaxBandWidth is equal to ,this object display
+            the real  Maximum bandwidth of this traffic classification"
+        ::= { ruijieQoSPoliceMapConfEntry 9 }
+        
+--ruijieQosPoliceIfTable OBJECT-TYPE
+--        SYNTAX SEQUENCE OF RuijieQosPoliceIfEntry
+--        MAX-ACCESS not-accessible
+--        STATUS current
+--        DESCRIPTION
+--            "list of QoS Police Map interface objects."
+--        ::= { ruijieQoSTrafficClassMIBObjects 4 } this oid is obsolete
+--    
+--ruijieQosPoliceIfEntry OBJECT-TYPE
+--        SYNTAX RuijieQosPoliceIfEntry
+--        MAX-ACCESS not-accessible
+--        STATUS current
+--        DESCRIPTION
+--            "Entry ACL interface information."
+--        INDEX { ruijieQosPoliceIfIndex }
+--        ::= { ruijieQosPoliceIfTable 1 }
+--
+--RuijieQosPoliceIfEntry ::=
+--        SEQUENCE {
+--            ruijieQosPoliceIfIndex IfIndex,
+--            ruijieIfPoliceMapName  DisplayString
+--        }
+--
+--ruijieQosPoliceIfIndex OBJECT-TYPE
+--        SYNTAX IfIndex
+--        MAX-ACCESS read-only
+--        STATUS current
+--        DESCRIPTION
+--            " "
+--        ::= { ruijieQosPoliceIfEntry 1 }
+--
+--ruijieIfPoliceMapName OBJECT-TYPE
+--        SYNTAX DisplayString(SIZE (1..32))
+--        MAX-ACCESS read-write
+--        STATUS current
+--        DESCRIPTION
+--            "Police map name of this interface match. It indicate that 
+--            this interface doesn't match any ACL which this string is null"
+--        ::= { ruijieQosPoliceIfEntry  2 }        
+
+ruijieQosPoliceIfExtTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF RuijieQosPoliceIfExtEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "list of QoS Police Map interface objects."
+        ::= { ruijieQoSTrafficClassMIBObjects 5 }
+    
+ruijieQosPoliceIfExtEntry OBJECT-TYPE
+        SYNTAX RuijieQosPoliceIfExtEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "Entry ACL interface information."
+        INDEX { ruijieQosPoliceIfIndex }
+        ::= { ruijieQosPoliceIfExtTable 1 }
+
+RuijieQosPoliceIfExtEntry ::=
+        SEQUENCE {
+            ruijieQosPoliceIfIndex IfIndex,
+            ruijieIfInPoliceMapName  DisplayString,
+            ruijieIfOutPoliceMapName  DisplayString
+        }
+
+ruijieQosPoliceIfIndex OBJECT-TYPE
+        SYNTAX IfIndex
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            " "
+        ::= { ruijieQosPoliceIfExtEntry 1 }
+
+ruijieIfInPoliceMapName OBJECT-TYPE
+        SYNTAX DisplayString(SIZE (1..32))
+        MAX-ACCESS read-write
+        STATUS current
+        DESCRIPTION
+            "Police map name of this interface ingress match. It indicate that 
+            this interface doesn't match any ACL which this string is null"
+        ::= { ruijieQosPoliceIfExtEntry  2 }        
+
+ruijieIfOutPoliceMapName OBJECT-TYPE
+        SYNTAX DisplayString(SIZE (1..32))
+        MAX-ACCESS read-write
+        STATUS current
+        DESCRIPTION
+            "Police map name of this interface egress match. It indicate that 
+            this interface doesn't match any ACL which this string is null"
+        ::= { ruijieQosPoliceIfExtEntry  3 }        
+
+ruijieQosPoliceStatisTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF RuijieQosPoliceStatisEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+               "A table of QoS Police Map statistics objects."
+        ::= { ruijieQoSTrafficClassMIBObjects 6 }
+
+ruijieQosPoliceStatisEntry OBJECT-TYPE
+        SYNTAX     RuijieQosPoliceStatisEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+                "Entry QoS Police Map statistics."
+        INDEX { ruijieQosPoliceStatisIfIndex, ruijieQosPoliceStatisDir, ruijieQosPoliceStatisPmap, ruijieQosPoliceStatisCmap }
+        ::= { ruijieQosPoliceStatisTable 1 }
+
+RuijieQosPoliceStatisEntry ::=
+       SEQUENCE {
+           ruijieQosPoliceStatisIfIndex         Unsigned32,
+           ruijieQosPoliceStatisDir             INTEGER,
+           ruijieQosPoliceStatisPmap            DisplayString,
+           ruijieQosPoliceStatisCmap            DisplayString,
+           ruijieQosPoliceStatisMatchPackets    Counter64,
+           ruijieQosPoliceStatisMatchBytes      Counter64,
+           ruijieQosPoliceStatisMissPackets     Counter64,
+           ruijieQosPoliceStatisMissBytes       Counter64,
+           ruijieQosPoliceStatisPassPackets     Counter64,
+           ruijieQosPoliceStatisPassBytes       Counter64,
+           ruijieQosPoliceStatisDropPackets     Counter64,
+           ruijieQosPoliceStatisDropBytes       Counter64
+       }
+
+ruijieQosPoliceStatisIfIndex OBJECT-TYPE
+       SYNTAX        Unsigned32 
+       MAX-ACCESS    read-only
+       STATUS        current
+       DESCRIPTION
+           "The interface index of Police statistics."
+       ::= { ruijieQosPoliceStatisEntry 1 }
+       
+ruijieQosPoliceStatisDir OBJECT-TYPE
+       SYNTAX        INTEGER {
+            input(1), 
+            output(2)    
+       } 
+       MAX-ACCESS    read-only
+       STATUS        current
+       DESCRIPTION
+           "The direction index of Police statistics."
+       ::= { ruijieQosPoliceStatisEntry 2 }
+       
+ruijieQosPoliceStatisPmap OBJECT-TYPE
+       SYNTAX        DisplayString(SIZE (1..32)) 
+       MAX-ACCESS    read-only
+       STATUS        current
+       DESCRIPTION
+           "The pmap index of Police statistics."
+       ::= { ruijieQosPoliceStatisEntry 3 }
+  
+ruijieQosPoliceStatisCmap OBJECT-TYPE
+       SYNTAX        DisplayString(SIZE (1..32)) 
+       MAX-ACCESS    read-only
+       STATUS        current
+       DESCRIPTION
+           "The cmap index of Police statistics."
+       ::= { ruijieQosPoliceStatisEntry 4 }
+
+ruijieQosPoliceStatisMatchPackets OBJECT-TYPE
+       SYNTAX        Counter64 
+       MAX-ACCESS    read-only
+       STATUS        current
+       DESCRIPTION
+           "The matched packet number of Police." 
+       DEFVAL { 0 }
+       ::= { ruijieQosPoliceStatisEntry 5 }
+
+ruijieQosPoliceStatisMatchBytes OBJECT-TYPE
+       SYNTAX        Counter64 
+       MAX-ACCESS    read-only
+       STATUS        current
+       DESCRIPTION
+           "The matched Bytes number of Police." 
+       DEFVAL { 0 }
+       ::= { ruijieQosPoliceStatisEntry 6 }
+
+ruijieQosPoliceStatisMissPackets OBJECT-TYPE
+       SYNTAX        Counter64 
+       MAX-ACCESS    read-only
+       STATUS        current
+       DESCRIPTION
+           "The missed packet number of Police." 
+       DEFVAL { 0 }
+       ::= { ruijieQosPoliceStatisEntry 7 }
+
+ruijieQosPoliceStatisMissBytes OBJECT-TYPE
+       SYNTAX        Counter64 
+       MAX-ACCESS    read-only
+       STATUS        current
+       DESCRIPTION
+           "The missed Bytes number of Police." 
+       DEFVAL { 0 }
+       ::= { ruijieQosPoliceStatisEntry 8 }
+
+ruijieQosPoliceStatisPassPackets OBJECT-TYPE
+       SYNTAX        Counter64 
+       MAX-ACCESS    read-only
+       STATUS        current
+       DESCRIPTION
+           "The passed packet number of Police matched packet." 
+       DEFVAL { 0 }
+       ::= { ruijieQosPoliceStatisEntry 9 }
+
+ruijieQosPoliceStatisPassBytes OBJECT-TYPE
+       SYNTAX        Counter64 
+       MAX-ACCESS    read-only
+       STATUS        current
+       DESCRIPTION
+           "The passed Bytes number of Police matched Bytes." 
+       DEFVAL { 0 }
+       ::= { ruijieQosPoliceStatisEntry 10 }
+
+ruijieQosPoliceStatisDropPackets OBJECT-TYPE
+       SYNTAX        Counter64 
+       MAX-ACCESS    read-only
+       STATUS        current
+       DESCRIPTION
+           "The dropped packet number of Police matched packet." 
+       DEFVAL { 0 }
+       ::= { ruijieQosPoliceStatisEntry 11 }
+
+ruijieQosPoliceStatisDropBytes OBJECT-TYPE
+       SYNTAX        Counter64 
+       MAX-ACCESS    read-only
+       STATUS        current
+       DESCRIPTION
+           "The dropped Bytes number of Police matched Bytes." 
+       DEFVAL { 0 }
+       ::= { ruijieQosPoliceStatisEntry 12 }
+       
+-- conformance information
+
+ruijieQoSMIBConformance OBJECT IDENTIFIER ::= { ruijieQoSMIB 3 }
+ruijieQoSMIBCompliances OBJECT IDENTIFIER ::= { ruijieQoSMIBConformance 1 }
+ruijieQoSMIBGroups      OBJECT IDENTIFIER ::= { ruijieQoSMIBConformance 2 }
+
+
+-- compliance statements
+
+ruijieQoSMIBCompliance MODULE-COMPLIANCE
+        STATUS  current
+        DESCRIPTION
+                "The compliance statement for entities which implement
+                the Ruijie QoS MIB"
+        MODULE  -- this module
+                MANDATORY-GROUPS { 
+                          ruijieQoSPriorityMIBGroup,
+                          ruijieQoSTrafficClassMIBGroup 
+                          }
+        ::= { ruijieQoSMIBCompliances 1 }
+
+-- units of conformance
+
+ruijieQoSPriorityMIBGroup OBJECT-GROUP
+        OBJECTS {
+                ruijieQoSGlobalStatus, 
+                ruijiePriorityTrafficClassNum,
+                ruijiePriorityClassNum,
+                ruijiePriorityDscpMaxValue,
+                
+                ruijieTrafficClassPriority,
+                ruijieTrafficClass,
+                ruijiePriorityToDscp,
+                
+                ruijieDscpClass,
+                ruijieDscpTrafficClassPriority,
+                                                 
+                ruijiePriorityTrafficClassOperMode,
+                ruijiePriorityBandWidth,
+                
+                ruijieIfPriorityIfIndex,
+                ruijieIfPriority,
+                ruijieIfPriTrafficClassOperMode,
+                ruijieIfPriorityBandwidth,
+                ruijieIfPriorityQosTrustMode,
+
+                ruijieIpPreClassPriority,
+                ruijieIpPreToDscp
+        }
+        STATUS  current
+        DESCRIPTION
+                "A collection of objects providing qos priority ability to a
+                Ruijie agent."
+        ::= { ruijieQoSMIBGroups 1 }        
+        
+ruijieQoSTrafficClassMIBGroup OBJECT-GROUP
+        OBJECTS {
+                ruijieQosClassMapName,
+                ruijieQosClassAclName,
+                ruijieQosClassMapEntryStatus,
+                
+                ruijieQosPoliceMapName,
+--                ruijieQosPoliceClassMapName,
+                ruijieQosPoliceMapEntryStatus,
+                
+                ruijieQoSPoliceCfgPoliceMapName,
+                ruijieQoSPoliceCfgClassMapName,
+                ruijieQoSPoliceMapConfMaxBandWidth,
+                ruijieQoSPoliceMapConfExceedAction,
+                ruijieQoSPoliceMapConfExceedDscp,
+                ruijieQoSPoliceMapConfNewDscp,
+                ruijieQoSPoliceMapCfgEntryStatus, 
+                ruijieQoSPoliceMapConfMaxHighBandWidth,               
+                
+                ruijieQosPoliceIfIndex,
+                ruijieIfInPoliceMapName,
+                ruijieIfOutPoliceMapName
+        }
+        STATUS  current
+        DESCRIPTION
+                "A collection of objects providing qos traffic classification ability to a
+                Ruijie agent."
+        ::= { ruijieQoSMIBGroups 2 }                
+END
+
+
