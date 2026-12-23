@@ -1,5 +1,5 @@
 --  =================================================================
--- Copyright (C) 2008 by  HUAWEI TECHNOLOGIES. All rights reserved
+-- Copyright (C) 2014 by  HUAWEI TECHNOLOGIES. All rights reserved
 -- 
 -- Description: VPN diagnostics MIB. 
 -- Reference:
@@ -20,10 +20,10 @@
                         InetAddressType, InetAddress                        
                                 FROM INET-ADDRESS-MIB                        
                         EnabledStatus                        
-                                FROM P-BRIDGE-MIB                                                   
-            OBJECT-GROUP            
+                                FROM P-BRIDGE-MIB   								
+            OBJECT-GROUP, MODULE-COMPLIANCE             
                 FROM SNMPv2-CONF            
-            mib-2, IpAddress, Integer32, OBJECT-TYPE, MODULE-IDENTITY 
+            mib-2, IpAddress, Integer32, Unsigned32, OBJECT-TYPE, MODULE-IDENTITY
                 FROM SNMPv2-SMI            
             MacAddress, RowStatus, DisplayString, TEXTUAL-CONVENTION            
                 FROM SNMPv2-TC ;
@@ -31,24 +31,33 @@
     
 --                     
         vpndiagnostics MODULE-IDENTITY 
-            LAST-UPDATED "200808061507Z"        -- August 06, 2008 at 15:07 GMT
+            LAST-UPDATED "201401181722Z"     
             ORGANIZATION 
-                "Huawei Technologies Co., Ltd."
+                "Huawei Technologies Co.,Ltd."
             CONTACT-INFO 
-                "R&D BeiJing, Huawei Technologies co.,Ltd.
-                Huawei Bld.,NO.3 Xinxi Rd., 
-                Shang-Di Information Industry Base,
-                Hai-Dian District Beijing P.R. China
-                Zip:100085 
-                Http://www.huawei.com                                       
-                E-mail:support@huawei.com"
+                "Huawei Industrial Base
+                  Bantian, Longgang
+                   Shenzhen 518129
+                   People's Republic of China
+                   Website: http://www.huawei.com
+                   Email: support@huawei.com
+                 "
             DESCRIPTION 
                 "HUAWEI service quality detect funcion."
+  
+            REVISION "201401181722Z"
+            DESCRIPTION 
+                "Modify type of hwVpnCfgPingPwId and hwVpnCfgPingResultPwId at 2014-01-18."                  
+            REVISION "201312160958Z"
+            DESCRIPTION 
+                "Modify type of hwVpnCfgPingPwId and hwVpnCfgPingResultPwId at 2013-12-16."                
+            REVISION "201307161600Z"
+            DESCRIPTION 
+                "Modify description of hwOamMacCountReset at 2013-7-16."
             REVISION "200806061600Z"
             DESCRIPTION 
                 "Inition at 2008-6-6."
-            ::= { hwDatacomm 172 }
-        
+            ::= { hwDatacomm 172 }        
     
 --
 -- Textual conventions
@@ -120,7 +129,7 @@
             DESCRIPTION
                 "Reset the count of hwOamMacPopulateCount and hwOamMacPurgeCount, the value  1 
                 means reset hwOamMacPopulateCount,the value is 2 means reset hwOamMacPurgeCount,
-                the value is 3 means reset hwOamMacPurgeRegCount ,the value is 4 means reset hwOamMacPopulateCount and hwOamMacPurgeCount,hwOamMacPurgeRegCount ."
+                the value is 3 means reset hwOamMacPurgeRegCount ,the value is 4 means reset hwOamMacPopulateCount and hwOamMacPurgeCount,hwOamMacPurgeRegCount , When read, it always returns value 4."
             ::= { populateBase 4 }
         
         
@@ -405,8 +414,18 @@
 --   ============================================================================   
 -- identify the group
 -- ============================================================================        
-        
-        hwOamMacGroup OBJECT IDENTIFIER ::= { macoper 5 }
+        macoperConformance OBJECT IDENTIFIER ::= { macoper 5 }
+        hwOamMacGroup OBJECT IDENTIFIER ::= { macoperConformance 1 }
+		
+		macoperCompliances OBJECT IDENTIFIER ::= { macoperConformance 2 }
+				
+		macoperCompliance MODULE-COMPLIANCE
+			STATUS current
+			DESCRIPTION 
+			    "Description."
+			MODULE -- this module
+			MANDATORY-GROUPS { hwPopuBaseGroup, hwOamMacOperGroup, hwOamMacListGroup, hwOamMacDisplayGroup }
+			::= { macoperCompliances 1 }				
         
         
         hwPopuBaseGroup OBJECT-GROUP
@@ -483,7 +502,7 @@
                                 hwVpnCfgPingVpnId
                                         OCTET STRING,
                                 hwVpnCfgPingPwId
-                                        Integer32,
+                                        Integer32,                                        
                                 hwVpnCfgPingTunnelUsed
                                         INTEGER,
                                 hwVpnCfgPingOperation
@@ -495,7 +514,9 @@
                                 hwVpnCfgPingSecondary
                                     INTEGER,
                                 hwVpnCfgPingIfName
-                                    DisplayString
+                                    DisplayString,
+                                hwVpnCfgPingPwIdNew
+                                        Unsigned32                                      
                          }
 
                 hwVpnCfgPingIndex OBJECT-TYPE
@@ -629,6 +650,15 @@
                             "This object indicates the name of the AC interface."
                         ::= { hwVpnCfgPingEntry 12 }
 
+                hwVpnCfgPingPwIdNew OBJECT-TYPE
+                        SYNTAX Unsigned32
+                        MAX-ACCESS read-create
+                        STATUS current
+                        DESCRIPTION
+                                "This object indicates PW-ID. This value is set for the parameter only when the VPLS is in Martini mode. Otherwise, the value is 0.
+                                 Because hwVpnCfgPingPwId ranges from -2147483647 to +2147483647, failing to cover the range from 2147483648 to 4294967295, this object 
+                                 ranging from 0 to 4294967295 is therefore added."
+                        ::= { hwVpnCfgPingEntry 13 }
                 
                 hwVpnCfgPingResultTable OBJECT-TYPE
                         SYNTAX SEQUENCE OF HwVpnCfgPingResultEntry
@@ -692,7 +722,9 @@
                                 hwVpnCfgPingResultVplsID
                                        OCTET STRING,
                                 hwVpnCfgPingResultRD
-                                       OCTET STRING
+                                       OCTET STRING,
+                                hwVpnCfgPingResultPwIdNew
+                                        Unsigned32                                       
                          }
 
                 hwVpnCfgPingResultLocation OBJECT-TYPE
@@ -831,7 +863,7 @@
                         MAX-ACCESS read-only
                         STATUS current
                         DESCRIPTION
-                                "PWID."
+                                "This object indicates PW-ID."
                         ::= { hwVpnCfgPingResultEntry 13 }
 
                 
@@ -918,17 +950,35 @@
                                 "This object indicates the route distinguisher."
                         ::= { hwVpnCfgPingResultEntry 21 }
 
-
+               hwVpnCfgPingResultPwIdNew OBJECT-TYPE
+                        SYNTAX Unsigned32
+                        MAX-ACCESS read-only
+                        STATUS current
+                        DESCRIPTION
+                                "This object indicates PW-ID. Because hwVpnCfgPingResultPwId ranges from -2147483647 to +2147483647, failing to cover the range from 2147483648 to 4294967295, 
+                                 this object ranging from 0 to 4294967295 is therefore added."
+                        ::= { hwVpnCfgPingResultEntry 22 }
                                                                     
                                                                                                                                                                                                      
+		hwVpnCfgPingConformance OBJECT IDENTIFIER ::= { hwVpnCfgPing 3 }                                                                                                                                                                                                     
                                                                     
-                hwVpnCfgPingGroups OBJECT IDENTIFIER ::= { hwVpnCfgPing 3 }
+                hwVpnCfgPingGroups OBJECT IDENTIFIER ::= { hwVpnCfgPingConformance 1 }
+				
+                hwVpnCfgPingCompliances OBJECT IDENTIFIER ::= { hwVpnCfgPingConformance 2 }
+				
+		hwVpnCfgPingCompliance MODULE-COMPLIANCE
+			STATUS current
+			DESCRIPTION 
+				"Description."
+			MODULE -- this module
+			MANDATORY-GROUPS { hwVpnCfgPingGroup, hwVpnCfgPingResultGroup, hwVpnCfgPingResultIRtGroup, hwVpnCfgPingResultERtGroup }
+			::= { hwVpnCfgPingCompliances 1 }  				
 
                 
                 hwVpnCfgPingGroup OBJECT-GROUP
                         OBJECTS { hwVpnCfgPingPeerIpType, hwVpnCfgPingPeerIp, hwVpnCfgPingVpnIdType, hwVpnCfgPingVpnId, hwVpnCfgPingPwId, 
                                 hwVpnCfgPingTunnelUsed, hwVpnCfgPingOperation, hwVpnCfgPingResultDetail, hwVpnCfgPingRowStatus, hwVpnCfgPingIfName, 
-                                hwVpnCfgPingSecondary }
+                                hwVpnCfgPingSecondary, hwVpnCfgPingPwIdNew }
                         STATUS current
                         DESCRIPTION 
                                 "hwVpnCfgPingGroup."
@@ -939,7 +989,7 @@
                         OBJECTS { hwVpnCfgPingResultVpnIdType, hwVpnCfgPingResultVpnId, hwVpnCfgPingResultDesc, hwVpnCfgPingResultVpnAdminStatus, hwVpnCfgPingResultOperStatus, 
                                 hwVpnCfgPingResultMtu, hwVpnCfgPingResultCeCount, hwVpnCfgPingResultActualIpType, hwVpnCfgPingResultActualIp, hwVpnCfgPingResultPeerIpType, 
                                 hwVpnCfgPingResultPeerIp, hwVpnCfgPingResultPwId, hwVpnCfgPingResultPeType, hwVpnCfgPingResultVcType, hwVpnCfgPingResultLabelIn, 
-                                hwVpnCfgPingResultLableOut, hwVpnCfgPingResultControlWord, hwVpnCfgPingResultPriOrSec, hwVpnCfgPingResultVplsID, hwVpnCfgPingResultRD}
+                                hwVpnCfgPingResultLableOut, hwVpnCfgPingResultControlWord, hwVpnCfgPingResultPriOrSec, hwVpnCfgPingResultVplsID, hwVpnCfgPingResultRD, hwVpnCfgPingResultPwIdNew}
                         STATUS current
                         DESCRIPTION 
                                 "hwVpnCfgPingResultGroup."
@@ -1048,12 +1098,7 @@
                         STATUS current
                         DESCRIPTION
                                 "This object indicates the export vpn target."
-                        ::= { hwVpnCfgPingResultERtEntry 2 }
-
-
-
-
-                
+                        ::= { hwVpnCfgPingResultERtEntry 2 }                
         
         END
 

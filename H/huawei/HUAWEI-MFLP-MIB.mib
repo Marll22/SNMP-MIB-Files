@@ -1,9 +1,9 @@
 -- ==================================================================
--- Copyright (C) 2007 by  HUAWEI TECHNOLOGIES. All rights reserved.
+-- Copyright (C) 2017 by  HUAWEI TECHNOLOGIES. All rights reserved.
 -- 
 -- Description:  HUAWEI mac flapping management MIB
 -- Reference:
--- Version: V1.0
+-- Version: V2.19
 -- History:
 -- ==================================================================
 
@@ -20,6 +20,8 @@ IMPORTS
         FROM SNMPv2-TC
     VlanId            
 	FROM Q-BRIDGE-MIB   
+    ifIndex, ifName, InterfaceIndex,InterfaceIndexOrZero,ifAdminStatus,ifOperStatus,ifDescr
+        FROM IF-MIB        
     EnabledStatus
         FROM P-BRIDGE-MIB
     NOTIFICATION-TYPE
@@ -30,19 +32,40 @@ IMPORTS
         FROM SNMPv2-SMI;                         
         
     hwMFlpMIB MODULE-IDENTITY 
-            LAST-UPDATED "200801021629Z"		
-            ORGANIZATION 
-                "Huawei Technologies co.,Ltd."
+            LAST-UPDATED "201704050000Z"
+            ORGANIZATION
+                  "Huawei Technologies Co.,Ltd."
             CONTACT-INFO 
-                "VRP Team Huawei Technologies co.,Ltd.
-                Huawei Bld.,NO.3 Xinxi Rd., 
-                Shang-Di Information Industry Base,
-                Hai-Dian District Beijing P.R. China
-                http://www.huawei.com
-                Zip:100085
-                "
+                  "Huawei Industrial Base
+                    Bantian, Longgang
+                     Shenzhen 518129
+                     People's Republic of China
+                     Website: http://www.huawei.com
+                     Email: support@huawei.com
+                   "
+            DESCRIPTION  "Add Objects to hwMflpBdLinkBlocked hwMflpBdLinkResumed."
+            REVISION     "201704050000Z"
+             DESCRIPTION 
+             "Add Objects to hwMflpTrapGroup."
+             REVISION     "201703030000Z"
             DESCRIPTION 
-                "Mac flapping management MIB."    
+            "Mac flapping management MIB."
+            REVISION     "201604270000Z"
+            DESCRIPTION  "Add Objects to hwMflpBdCfgTable."
+            REVISION     "201507170000Z"
+            DESCRIPTION  "Fix the errors."
+            REVISION     "201507140000Z"
+            DESCRIPTION  "Add Objects to hwMflpNewAlarm."
+            REVISION     "201412230000Z"
+            DESCRIPTION  "Add Objects to hwMflpLinkBlkedIfName."
+            REVISION     "201403150000Z"
+            DESCRIPTION  "Add Objects to hwMflpDefaultAlarm and hwMflpDefaultResume ."
+            REVISION     "201403150000Z"
+            DESCRIPTION  "Add Objects to hwMflpVsiAlarm."
+            REVISION     "201309070000Z"
+            DESCRIPTION  "Fix the errors checked by a tool."
+            REVISION    "200801020600Z"   
+            DESCRIPTION "V1.00, initial version."
     	::= { hwDatacomm 160 }        
 
   
@@ -106,7 +129,7 @@ IMPORTS
         
         hwMflpVlanId OBJECT-TYPE
                 SYNTAX VlanId
-                MAX-ACCESS not-accessible
+                MAX-ACCESS accessible-for-notify
                 STATUS current
                 DESCRIPTION
                         "The VLAN ID referring to the VLAN which is correlative to the hwMflpVlanCfg table."
@@ -265,12 +288,18 @@ IMPORTS
                         hwMflpVsiCfgRowstatus
                                 RowStatus,   
                         hwMflpVsiDetectMAC
-                                DisplayString                                        
+                                DisplayString,  
+			hwMflpLinkBlkedIfName
+                                DisplayString,
+                        hwMflpVsiCfgAcNameEx1
+                                DisplayString,
+                        hwMflpVsiCfgAcNameEx2
+                                DisplayString                                      
                  }
         
         hwMflpVsiName OBJECT-TYPE
                 SYNTAX OCTET STRING (SIZE (1..32))
-                MAX-ACCESS not-accessible
+                MAX-ACCESS accessible-for-notify
                 STATUS current
                 DESCRIPTION
                         "The VSI name referring to the VSI which is correlative to the hwMflpVsiCfg table."
@@ -320,7 +349,7 @@ IMPORTS
                 MAX-ACCESS read-create
                 STATUS current
                 DESCRIPTION
-                        "The blocked time of the interface.
+                        "The blocked time of the interface .
                         When the value of hwMflpAction is 1, value of hwMflpBlockTime should be 
                         between 10 and 65535."
                 ::= { hwMflpVsiCfgEntry 6 }  
@@ -398,6 +427,155 @@ IMPORTS
 		                "The detect MAC, only used for trap."
 		            ::= { hwMflpVsiCfgEntry 14 }    
 		                            
+        hwMflpLinkBlkedIfName OBJECT-TYPE
+                    SYNTAX      DisplayString
+                    MAX-ACCESS accessible-for-notify
+                    STATUS current
+                    DESCRIPTION
+                        "MAC-Flapping association, only used for trap."
+                    ::= { hwMflpVsiCfgEntry 15 }
+					
+        hwMflpVsiCfgAcNameEx1 OBJECT-TYPE
+                    SYNTAX      DisplayString
+                    MAX-ACCESS accessible-for-notify
+                    STATUS current
+                    DESCRIPTION
+                        "The AC interface name, only used for trap."
+                    ::= { hwMflpVsiCfgEntry 16 } 
+					
+        hwMflpVsiCfgAcNameEx2 OBJECT-TYPE
+                    SYNTAX      DisplayString
+                    MAX-ACCESS accessible-for-notify
+                    STATUS current
+                    DESCRIPTION
+                        "The AC interface name, only used for trap."
+                    ::= { hwMflpVsiCfgEntry 17 } 
+
+       hwMflpBdCfgTable OBJECT-TYPE
+                SYNTAX SEQUENCE OF HwMflpBdCfgEntry
+                MAX-ACCESS not-accessible
+                STATUS current
+                DESCRIPTION
+                        "The mac flapping table .The table that 
+                        contains the mac flapping information 
+                        currently operating in Bd mode on this device."
+                ::= { hwMflpObjects 3 }
+        
+        hwMflpBdCfgEntry OBJECT-TYPE
+                SYNTAX HwMflpBdCfgEntry
+                MAX-ACCESS not-accessible
+                STATUS current
+                DESCRIPTION
+                        "Entries of The mac flapping table in Bd mode."
+                INDEX { hwMflpBdIndex }
+                ::= { hwMflpBdCfgTable 1 }			
+				
+        HwMflpBdCfgEntry ::=
+                SEQUENCE { 
+                        hwMflpBdIndex
+                                Unsigned32,
+                        hwMflpBdCfgBlockTime
+                                Unsigned32,
+                        hwMflpBdCfgAcName
+                                DisplayString,
+                        hwMflpBdCfgAlarmReason
+                                DisplayString, 
+                        hwMflpBdDetectMAC
+                                DisplayString,    
+                        hwMflpBdCfgAcNameEx1
+                                DisplayString,
+                        hwMflpBdCfgAcNameEx2
+                                DisplayString,
+                        hwMflpBdCfgVsiName
+                                OCTET STRING,     
+                        hwMflpBdCfgIpAddr
+                                IpAddress,
+                        hwMflpBdCfgPwId
+                                Unsigned32				                          
+                 }				
+				
+        hwMflpBdIndex OBJECT-TYPE
+                SYNTAX Unsigned32 
+                MAX-ACCESS not-accessible
+                STATUS current
+                DESCRIPTION
+                        "The Bd ID referring to the BD which is correlative to the hwMflpBdCfg table."
+                ::= { hwMflpBdCfgEntry 1 }
+                            
+        hwMflpBdCfgBlockTime OBJECT-TYPE
+                SYNTAX Unsigned32 (0..65535)
+                MAX-ACCESS accessible-for-notify
+                STATUS current
+                DESCRIPTION
+                        "The blocked time of the interface in units of seconds.
+                        When the value of hwMflpAction is 1, value of hwMflpBlockTime should be 
+                        between 10 and 65535."
+                ::= { hwMflpBdCfgEntry 2 }  
+                
+        hwMflpBdCfgAcName OBJECT-TYPE
+                    SYNTAX      DisplayString
+                    MAX-ACCESS accessible-for-notify
+                    STATUS current
+                    DESCRIPTION
+                        "The AC interface name, only used for trap."
+                    ::= { hwMflpBdCfgEntry 3 } 
+                        
+        hwMflpBdCfgAlarmReason OBJECT-TYPE
+                    SYNTAX      DisplayString
+                    MAX-ACCESS accessible-for-notify
+                    STATUS current
+                    DESCRIPTION
+                        "The alarm reason, only used for trap."
+                    ::= { hwMflpBdCfgEntry 4 }                                                                                                        
+
+        hwMflpBdDetectMAC OBJECT-TYPE
+		            SYNTAX      DisplayString
+		            MAX-ACCESS accessible-for-notify
+		            STATUS current
+		            DESCRIPTION
+		                "The detect MAC, only used for trap."
+		            ::= { hwMflpBdCfgEntry 5 }    
+					
+        hwMflpBdCfgAcNameEx1 OBJECT-TYPE
+                    SYNTAX      DisplayString
+                    MAX-ACCESS accessible-for-notify
+                    STATUS current
+                    DESCRIPTION
+                        "The AC interface name, only used for trap."
+                    ::= { hwMflpBdCfgEntry 6 } 
+					
+        hwMflpBdCfgAcNameEx2 OBJECT-TYPE
+                    SYNTAX      DisplayString
+                    MAX-ACCESS accessible-for-notify
+                    STATUS current
+                    DESCRIPTION
+                        "The AC interface name, only used for trap."
+                    ::= { hwMflpBdCfgEntry 7 } 
+		    
+        hwMflpBdCfgVsiName OBJECT-TYPE
+                SYNTAX OCTET STRING (SIZE (1..32))
+                MAX-ACCESS accessible-for-notify
+                STATUS current
+                DESCRIPTION
+                        "The VSI name referring to the VSI which is correlative to the hwMflpBdCfgEntry table."
+                ::= { hwMflpBdCfgEntry 8 }	
+			    	    
+        hwMflpBdCfgIpAddr OBJECT-TYPE
+                    SYNTAX IpAddress
+                    MAX-ACCESS accessible-for-notify
+                    STATUS current
+                    DESCRIPTION
+                        "The peer IP address, only used for trap."
+                    ::= { hwMflpBdCfgEntry 9}  
+                    
+        hwMflpBdCfgPwId OBJECT-TYPE
+                    SYNTAX Unsigned32
+                    MAX-ACCESS accessible-for-notify
+                    STATUS current
+                    DESCRIPTION
+                        "The PW ID, only used for trap."
+                    ::= { hwMflpBdCfgEntry 10 }    
+					
         hwMflpGeneralObjects OBJECT IDENTIFIER ::= { hwMFlpMIB 2 }        
                 
         hwMflpTrapEnable OBJECT-TYPE
@@ -406,7 +584,32 @@ IMPORTS
                 STATUS current
                 DESCRIPTION
                     "This object indicates the enable sign of MFLP notification."
-                ::= { hwMflpGeneralObjects 1 }                
+                DEFVAL { disable }
+                ::= { hwMflpGeneralObjects 1 }   
+
+        hwMflpBdId OBJECT-TYPE
+                SYNTAX Unsigned32
+                MAX-ACCESS accessible-for-notify
+                STATUS current
+                DESCRIPTION
+                    "The BdId of mac flapping, only used for trap."
+                ::= { hwMflpGeneralObjects 2 } 	
+        hwMflpIfName OBJECT-TYPE
+                SYNTAX DisplayString
+                MAX-ACCESS accessible-for-notify
+                STATUS current
+                DESCRIPTION
+                    "The interface name of mac flapping, only used for trap."
+                ::= { hwMflpGeneralObjects 3 } 
+
+        hwMflpAlarmReason OBJECT-TYPE
+                SYNTAX DisplayString
+                MAX-ACCESS accessible-for-notify
+                STATUS current
+                DESCRIPTION
+                    "The alarm reason of mac flapping, only used for trap."
+                ::= { hwMflpGeneralObjects 4 } 	 
+
 
 --           
 -- MFLP MIB Trap Definitions
@@ -463,7 +666,7 @@ IMPORTS
             ::= { hwMflpMIBTraps 7 }     
             
         hwMflpVsiAlarm NOTIFICATION-TYPE
-            OBJECTS { hwMflpVsiCfgAlarmReason }
+            OBJECTS { hwMflpVsiCfgAlarmReason, hwMflpVsiDetectMAC, hwMflpVsiCfgAcName, hwMflpVsiCfgAcNameEx1, hwMflpVsiCfgAcNameEx2 }
             STATUS current
             DESCRIPTION 
                 "This notification indicates alarm only when loop existed in vsi."
@@ -497,18 +700,128 @@ IMPORTS
             DESCRIPTION 
                 "This notification indicates the Interface leaved from vlan  resumed."
             ::= { hwMflpMIBTraps 12 } 
-                            
--- -------------------------------------------------------------
+        hwMflpVlanLoopAlarm NOTIFICATION-TYPE
+            OBJECTS { hwMflpVlanId, hwMflpVlanCfgPreIfName, hwMflpVlanCfgIfName,hwMflpVlanCfgIfName, hwMflpVlanCfgAlarmReason }
+            STATUS current
+            DESCRIPTION 
+                "This notification indicates alarm only when loop existed in vlan."
+            ::= { hwMflpMIBTraps 13 }      
+            
+        hwMflpVlanLoopAlarmResume NOTIFICATION-TYPE
+            OBJECTS { hwMflpVlanId, hwMflpVlanCfgPreIfName, hwMflpVlanCfgIfName,hwMflpVlanCfgIfName, hwMflpVlanCfgAlarmReason }
+            STATUS current
+            DESCRIPTION 
+                "This notification indicates alarm only when loop existed in vlan."
+            ::= { hwMflpMIBTraps 14 }      
+        hwMflpDefaultAlarm NOTIFICATION-TYPE
+            OBJECTS { hwMflpVlanId, hwMflpVsiName }
+            STATUS current
+            DESCRIPTION 
+                "This notification indicates alarm only when loop existed."
+            ::= { hwMflpMIBTraps 15 }
+            
+        hwMflpDefaultResume NOTIFICATION-TYPE
+            OBJECTS { hwMflpVlanId, hwMflpVsiName }
+            STATUS current
+            DESCRIPTION 
+                "This notification indicates alarm only when loop resumed."
+            ::= { hwMflpMIBTraps 16 } 
+
+        hwMflpBdAlarm NOTIFICATION-TYPE
+            OBJECTS { hwMflpBdId, hwMflpIfName, hwMflpIfName, hwMflpIfName, hwMflpAlarmReason}
+            STATUS current
+            DESCRIPTION 
+                "This notification indicates alarm only when loop existed in bd."
+            ::= { hwMflpMIBTraps 17 } 
+        
+        hwMflpBdAlarmResume NOTIFICATION-TYPE
+            OBJECTS { hwMflpBdId, hwMflpIfName, hwMflpIfName, hwMflpIfName, hwMflpAlarmReason}
+            STATUS current
+            DESCRIPTION 
+                "This notification indicates alarm only when loop existed in bd."
+            ::= { hwMflpMIBTraps 18 } 
+
+        hwMflpBdPeriodicTrap NOTIFICATION-TYPE
+            OBJECTS { hwMflpBdId, hwMflpIfName, hwMflpIfName, hwMflpIfName, hwMflpAlarmReason}
+            STATUS current
+            DESCRIPTION 
+                "This notification only for bd mac flapping periodic send."
+            ::= { hwMflpMIBTraps 19 } 
+        
+        hwMflpVlanLoopPeriodicTrap NOTIFICATION-TYPE
+            OBJECTS { hwMflpVlanId, hwMflpVlanCfgPreIfName, hwMflpVlanCfgIfName,hwMflpVlanCfgIfName, hwMflpVlanCfgAlarmReason }
+            STATUS current
+            DESCRIPTION 
+                "This notification only for vlan mac flapping periodic send."
+            ::= { hwMflpMIBTraps 20 }  
+
+        hwMflpBdAcBlock NOTIFICATION-TYPE
+            OBJECTS { hwMflpBdCfgAcName, hwMflpBdCfgBlockTime, hwMflpBdCfgAlarmReason, hwMflpBdDetectMAC }
+            STATUS current
+            DESCRIPTION 
+                "This notification indicates the interface blocked."
+            ::= { hwMflpMIBTraps 21 }  
+            
+        hwMflpBdAcResume NOTIFICATION-TYPE
+            OBJECTS { hwMflpBdCfgAcName, hwMflpBdCfgBlockTime, hwMflpBdCfgAlarmReason }
+            STATUS current
+            DESCRIPTION 
+                "This notification indicates the interface resumed."
+            ::= { hwMflpMIBTraps 22 }      
+  
+        hwMflpBdPwBlock NOTIFICATION-TYPE
+            OBJECTS { hwMflpBdCfgVsiName, hwMflpBdCfgIpAddr, hwMflpBdCfgPwId, hwMflpBdCfgBlockTime, hwMflpBdCfgAlarmReason, hwMflpBdDetectMAC }
+            STATUS current
+            DESCRIPTION 
+                "This notification indicates the interface blocked."
+            ::= { hwMflpMIBTraps 23 }  
+            
+        hwMflpBdPwResume NOTIFICATION-TYPE
+            OBJECTS { hwMflpBdCfgVsiName, hwMflpBdCfgIpAddr, hwMflpBdCfgPwId, hwMflpBdCfgBlockTime, hwMflpBdCfgAlarmReason }
+            STATUS current
+            DESCRIPTION 
+                "This notification indicates the interface resumed."
+            ::= { hwMflpMIBTraps 24 }      
+
+        hwMflpBdAlarmOnly NOTIFICATION-TYPE
+            OBJECTS { hwMflpBdCfgAcName, hwMflpBdCfgAcNameEx1, hwMflpBdCfgAcNameEx2, hwMflpBdCfgAlarmReason, hwMflpBdDetectMAC}
+            STATUS current
+            DESCRIPTION 
+                "This notification indicates alarm only when loop existed in BD."
+            ::= { hwMflpMIBTraps 25 }  
+        hwMflpLinkBlocked NOTIFICATION-TYPE
+            OBJECTS { hwMflpVsiName, hwMflpVsiCfgAcName, hwMflpLinkBlkedIfName, hwMflpVsiCfgBlockTime}
+            STATUS current
+            DESCRIPTION 
+                "The main interface has been blocked due to MAC-Flapping association."
+            ::= { hwMflpMIBTraps 26 }
+        hwMflpLinkResumed NOTIFICATION-TYPE
+            OBJECTS { hwMflpVsiName, hwMflpVsiCfgAcName, hwMflpLinkBlkedIfName}
+            STATUS current
+            DESCRIPTION 
+                "The main interface has been unblocked due to MAC-Flapping association."
+            ::= { hwMflpMIBTraps 27 }			
+	hwMflpBdLinkBlocked NOTIFICATION-TYPE
+            OBJECTS { hwMflpBdCfgAcName, hwMflpLinkBlkedIfName, hwMflpBdCfgBlockTime }
+            STATUS current
+            DESCRIPTION 
+                "The main interface has been blocked due to MAC-Flapping association."
+            ::= { hwMflpMIBTraps 28 }
+
+	hwMflpBdLinkResumed NOTIFICATION-TYPE
+            OBJECTS { hwMflpBdCfgAcName, hwMflpLinkBlkedIfName }
+            STATUS current
+            DESCRIPTION 
+                "The main interface has been unblocked due to MAC-Flapping association."
+            ::= { hwMflpMIBTraps 29 }			
+	
 -- IEEE 802.1Q MIB - Conformance Information
--- -------------------------------------------------------------
 
 hwMflpConformance OBJECT IDENTIFIER ::= { hwMFlpMIB 4 }
 
 hwMflpCompliances OBJECT IDENTIFIER ::= { hwMflpConformance 1 }
 
--- -------------------------------------------------------------
 -- units of conformance
--- -------------------------------------------------------------
 
 hwMflpFullCompliance MODULE-COMPLIANCE
     STATUS current
@@ -555,7 +868,10 @@ hwMflpVsiCfgGroup OBJECT-GROUP
     		hwMflpVsiCfgIpAddr,		
     		hwMflpVsiCfgPwId,
 		hwMflpVsiCfgRowstatus,
-		hwMflpVsiDetectMAC
+		hwMflpVsiDetectMAC,
+		hwMflpLinkBlkedIfName,
+    		hwMflpVsiCfgAcNameEx1,
+    		hwMflpVsiCfgAcNameEx2
     }
     STATUS      current
     DESCRIPTION
@@ -564,7 +880,7 @@ hwMflpVsiCfgGroup OBJECT-GROUP
     ::= { hwMflpGroups 2 }   
     
 hwMflpTrapEnableGroup OBJECT-GROUP
-    OBJECTS { hwMflpTrapEnable }
+    OBJECTS { hwMflpTrapEnable,  hwMflpBdId, hwMflpIfName, hwMflpAlarmReason}
         STATUS current
         DESCRIPTION 
             "The Mflp trap enable group."
@@ -583,11 +899,48 @@ hwMflpTrapGroup NOTIFICATION-GROUP
 	hwMflpMacAddrAlarm,
 	hwMflpMacAddrResume,
 	hwMflpQuitVlanAlarm,
-        hwMflpQuitVlanResume
+        hwMflpQuitVlanResume,
+        hwMflpVlanLoopAlarm,
+        hwMflpVlanLoopAlarmResume,
+	hwMflpDefaultAlarm,
+	hwMflpDefaultResume,
+        hwMflpBdAlarm,
+        hwMflpBdAlarmResume,
+        hwMflpBdPeriodicTrap,
+        hwMflpVlanLoopPeriodicTrap,
+        hwMflpBdAcBlock, 
+        hwMflpBdAcResume, 
+        hwMflpBdPwBlock, 
+        hwMflpBdPwResume,
+        hwMflpBdAlarmOnly,
+	hwMflpLinkBlocked,
+        hwMflpLinkResumed,
+        hwMflpBdLinkBlocked,
+        hwMflpBdLinkResumed
         }
         STATUS current
         DESCRIPTION 
             "Mflp Trap Group."
         ::= { hwMflpGroups 4 }      
+  
+hwMflpBdCfgGroup OBJECT-GROUP
+    OBJECTS {
+		hwMflpBdCfgBlockTime,                   
+		hwMflpBdCfgAcName,
+		hwMflpBdCfgAlarmReason,
+		hwMflpBdDetectMAC,
+		hwMflpBdCfgAcNameEx1,
+		hwMflpBdCfgAcNameEx2,
+    		hwMflpBdCfgVsiName,
+    		hwMflpBdCfgIpAddr,
+    		hwMflpBdCfgPwId,		
+    		hwMflpVsiCfgPwId
+
+    }
+    STATUS      current
+    DESCRIPTION
+        "A collection of objects providing information about 
+        BD mac flapping table."
+    ::= { hwMflpGroups 5 }          
                 
 END
