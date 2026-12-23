@@ -1,9 +1,9 @@
 -- ================================================================
--- Copyright (C) 2006 by HUAWEI TECHNOLOGIES. All rights reserved
+-- Copyright (C) 2017 by HUAWEI TECHNOLOGIES. All rights reserved
 --
 -- Description:The mib file is for management of VRRP extension
 -- Reference:
--- Version: V1.0
+-- Version: V2.14
 -- History:
 -- 2006.6.20, publish
 -- ================================================================
@@ -12,15 +12,15 @@
         IMPORTS
                    hwDatacomm
                      FROM HUAWEI-MIB
-                   NOTIFICATION-GROUP            
+                   NOTIFICATION-GROUP, MODULE-COMPLIANCE, OBJECT-GROUP          
                      FROM SNMPv2-CONF 
-                   Integer32, Counter64, Counter32, OBJECT-TYPE, MODULE-IDENTITY, OBJECT-GROUP, NOTIFICATION-TYPE                  
+                   Integer32, Counter64, Counter32, OBJECT-TYPE, MODULE-IDENTITY, NOTIFICATION-TYPE                  
                      FROM SNMPv2-SMI
                    RowStatus, DisplayString, TimeStamp  
                      FROM SNMPv2-TC
-                   InterfaceIndex
+                   InterfaceIndex, ifIndex
                      FROM IF-MIB
-                   VrId,vrrpOperState,vrrpOperMasterIpAddr 
+                   VrId, vrrpOperState, vrrpOperMasterIpAddr, vrrpOperPrimaryIpAddr
                      FROM VRRP-MIB
                    EnabledStatus
                      FROM P-BRIDGE-MIB  
@@ -33,19 +33,33 @@
                      
                     
     hwVrrpExt MODULE-IDENTITY
-        LAST-UPDATED "201105100000Z"        -- 
+        LAST-UPDATED "201708170000Z"        
         ORGANIZATION
-            "Huawei Technologies Co., Ltd."
+            "Huawei Technologies Co.,Ltd."
         CONTACT-INFO
-            "R&D Beijing, Huawei Technologies co.,Ltd.
-            Huawei Bld.,NO.3 Xinxi Rd.,
-            Shang-Di Information Industry Base,
-            Hai-Dian District Beijing P.R. China
-            Zip:100085
-            Http://www.huawei.com                                      
-            E-mail:support@huawei.com"
+            "Huawei Industrial Base
+              Bantian, Longgang
+               Shenzhen 518129
+               People's Republic of China
+               Website: http://www.huawei.com
+               Email: support@huawei.com
+             "
         DESCRIPTION
             "It supplies for VRRP tracking function."
+        REVISION "201708170000Z"
+            DESCRIPTION 
+               "Change the hwVrrpExtStateChangeReasonString Description."
+        REVISION "201509100000Z"
+            DESCRIPTION 
+               "Add the hwVrrpExtTrapExpectStateChange trap and hwVrrpExtTrapExpectStateResume trap."
+
+        REVISION "201507020000Z"
+            DESCRIPTION 
+               "Add the table of fast-vrrp."
+
+        REVISION "201308310000Z"
+            DESCRIPTION 
+               "Fix the errors checked by a tool."
         ::= { hwDatacomm 127 }
 
     hwVrrpExtGlobal      OBJECT IDENTIFIER ::= { hwVrrpExt 1 }
@@ -103,6 +117,7 @@ But for the VRRP v3 version,this time value is truncated to 40950 milliseconds w
     DESCRIPTION
         "Current protocol verison for VRRP on the specified device.The default value is v2(2) ,
          and the other value for this element is v3(3)."
+    DEFVAL { 2 }
     ::= { hwVrrpExtGlobal 5 }    
     
     hwVrrpExtSendV3AdverPktMode OBJECT-TYPE
@@ -118,6 +133,7 @@ But for the VRRP v3 version,this time value is truncated to 40950 milliseconds w
         "This value specifies the mode of sending advertisement packet for VRRP v3.It has three 
          configurable value: VRRP_PROTO_V3_SEND_V2_ONLY(1), VRRP_PROTO_V3_SEND_V3_ONLY(2) and
          VRRP_PROTO_V3_SEND_V3V2_BOTH(3)."
+    DEFVAL { 2 }
     ::= { hwVrrpExtGlobal 6 }    
      
     hwVrrpExtStateChangeReasonString OBJECT-TYPE 
@@ -125,8 +141,7 @@ But for the VRRP v3 version,this time value is truncated to 40950 milliseconds w
         MAX-ACCESS   accessible-for-notify
         STATUS       current
         DESCRIPTION
-            "Reasons of VRRP state transition.
-            Used by hwVrrpExtTrapMasterDown trap and vrrpTrapNewMaster trap."
+            "Reason of VRRP state transition."
         ::= { hwVrrpExtGlobal 7 }
 
 
@@ -745,6 +760,8 @@ But for the VRRP v3 version,this time value is truncated to 40950 milliseconds w
                                         Integer32, 
                                 hwVrrpCfgMsecAdvInterval   
                                         Integer32,
+				hwVrrpExpectState
+					INTEGER,	
                                 hwVrrpCfgFastResumeFlag     
                                         INTEGER,                                                   
                                 hwVrrpCfgOperRowStatus
@@ -785,6 +802,18 @@ But for the VRRP v3 version,this time value is truncated to 40950 milliseconds w
                                  otherwise it should be set or got in VRRP-MIB.
                                  when the advertise interval is equal to or larger than 1 second, this value will be 0."
                         ::= { hwVrrpCfgEntry 4 }
+			
+		 hwVrrpExpectState OBJECT-TYPE 
+       	 		SYNTAX        INTEGER {
+         		backup(2),
+        		master(3)
+     			} 
+		        MAX-ACCESS   accessible-for-notify
+		        STATUS       current
+		        DESCRIPTION
+		            "Expected state of VRRP.
+		            Used by hwVrrpExtTrapExpectStateChange trap and hwVrrpExtTrapExpectStateResume trap."
+		        ::= { hwVrrpCfgEntry 5 }	
 
                  hwVrrpCfgFastResumeFlag OBJECT-TYPE
                         SYNTAX     INTEGER
@@ -910,16 +939,78 @@ But for the VRRP v3 version,this time value is truncated to 40950 milliseconds w
                has transitioned from 'Master' to other state. The other state 
                can be noactive(0), initialize(1) and backup(2)."                          
                ::= { hwVrrpExtNotifications 1 }
-
-                                                            
+               
+               
+            hwVrrpExtTrapNonMaster NOTIFICATION-TYPE  
+            OBJECTS      {vrrpOperPrimaryIpAddr,  
+                        sysName, 
+                        ifName, 
+                        vrrpOperState,
+                        hwVrrpExtStateChangeReasonString
+                     }
+            STATUS       current
+            DESCRIPTION                                                                                                                                  
+               "The NonMaster trap indicates that the state of vrrp         
+               has transitioned between Backup and Initialize state."                          
+               ::= { hwVrrpExtNotifications 2 }
+            
+            hwVrrpExtTrapExpectStateChange NOTIFICATION-TYPE  
+            OBJECTS      {ifName,
+                        hwVrrpExpectState,
+                        hwVrrpExtStateChangeReasonString
+                     }
+            STATUS       current
+            DESCRIPTION                                                                                                                                  
+               "The ExpectStateChange trap indicates that the state of vrrp         
+               is inconsistant with the expected state."                          
+               ::= { hwVrrpExtNotifications 3 }
+               
+            hwVrrpExtTrapExpectStateResume NOTIFICATION-TYPE  
+            OBJECTS      {ifName, 
+	    		hwVrrpExpectState,
+                        hwVrrpExtStateChangeReasonString
+                     }
+            STATUS       current
+            DESCRIPTION                                                                                                                                  
+               "The ExpectStateResume trap indicates that the state of vrrp         
+               is consistant with the expected state."                          
+               ::= { hwVrrpExtNotifications 4 }
+                  
             vrrpExtConformance     OBJECT IDENTIFIER ::= { hwVrrpExt 3 }   
                         
                 hwvrrpExtCompliances OBJECT IDENTIFIER ::= { vrrpExtConformance 1 }
                 
-                hwvrrpExtGroups OBJECT IDENTIFIER ::= { hwvrrpExtCompliances 1 }     
+                hwvrrpExtGroups OBJECT IDENTIFIER ::= { hwvrrpExtCompliances 1 } 
+                
+		hwvrrpExtCompliance MODULE-COMPLIANCE
+		    STATUS current
+		    DESCRIPTION
+		       "The core compliance statement for all VRRP implementations."
+		    MODULE -- this module
+		    MANDATORY-GROUPS  {
+		        hwvrrpExtGlobalGroup,
+		        hwvrrpExtTrackInterGroup,
+		        hwvrrpExtTrackBFDGroup,
+		        hwAdminVrrpCfgGroup,
+		        hwAdminVrrpMemberGroup,
+		        hwVrrpStatResetGroup,
+		        hwAdminVrrpTrackIfGroup,
+		        hwVrrpTrackEfmGroup,
+		        hwVrrpTriggerRouteGroup,
+		        hwVrrpCfgGroup,
+		        hwVrrpStatExtGroup		            		            		            		            
+		    }
+		    ::= { hwvrrpExtCompliances 2 }                    
                                 
                 hwvrrpExtGlobalGroup OBJECT-GROUP
-                        OBJECTS { hwVrrpExtFreeArpInterval, hwVrrpExtVIPPingCtr, hwVrrpExtSsTimer, hwVrrpExtLearnAdvIntervalFlag, hwVrrpExtStateChangeReasonString}
+                        OBJECTS { hwVrrpExtFreeArpInterval, 
+                                  hwVrrpExtVIPPingCtr, 
+                                  hwVrrpExtSsTimer, 
+                                  hwVrrpExtLearnAdvIntervalFlag, 
+                                  hwVrrpExtStateChangeReasonString, 
+                                  hwVrrpExtSendV3AdverPktMode,
+                                  hwVrrpExtProtocolVersion
+                                }
                         STATUS current
                         DESCRIPTION 
                                 "The VRRP global attributes."
@@ -971,27 +1062,27 @@ But for the VRRP v3 version,this time value is truncated to 40950 milliseconds w
                         ::= { hwvrrpExtGroups 8 }   
                          
         hwVrrpTriggerRouteGroup OBJECT-GROUP
-                        OBJECTS {hwVrrpTriggerRouteIfIndex} 
+                        OBJECTS {hwVrrpTriggerRouteMode,hwVrrpTriggerRouteOperRowStatus } 
                         STATUS current
                         DESCRIPTION 
                                 "The VrrpTriggerRoute attributes."
                         ::= { hwvrrpExtGroups 9 } 
                         
         hwVrrpCfgGroup OBJECT-GROUP
-                        OBJECTS {hwVrrpCfgIfIndex} 
+                        OBJECTS {hwVrrpCfgLinkBfdDownNumber,hwVrrpCfgMsecAdvInterval,hwVrrpCfgFastResumeFlag,hwVrrpCfgOperRowStatus } 
                         STATUS current
                         DESCRIPTION 
                                 "The VrrpCfg attributes."
                         ::= { hwvrrpExtGroups 10 }     
                                                                                                                                                                                                                                                                    
        hwVrrpStatExtGroup OBJECT-GROUP
-                        OBJECTS {hwVrrpStatExtIfIndex, hwVrrpStatExtVRID} 
+                        OBJECTS {hwVrrpStatExtBecomeBackup, hwVrrpStatExtBecomeInit,hwVrrpStatExtBecomeInit,hwVrrpStatExtCreateTime,hwVrrpStatExtLastChangeTime } 
                         STATUS current
                         DESCRIPTION 
                                 "The VrrpStatExt attributes."
                         ::= { hwvrrpExtGroups 11 }   
        hwVrrpExtNotificationGroup NOTIFICATION-GROUP
-                        NOTIFICATIONS {hwVrrpExtTrapMasterDown}
+                        NOTIFICATIONS {hwVrrpExtTrapMasterDown, hwVrrpExtTrapNonMaster, hwVrrpExtTrapExpectStateChange, hwVrrpExtTrapExpectStateResume}
                         STATUS current
                         DESCRIPTION
                         "The VRRP MIB Notification Group."
@@ -1243,4 +1334,72 @@ hwVrrpTrackNQATable OBJECT-TYPE
                         DESCRIPTION
                                 "The row status variable. "
                         ::= { hwVrrpTrackRouteEntry 7 }  
+                        
+    -- *******************************************************************
+    --  FAST-VRRP Operations Table
+    -- *******************************************************************
+
+    hwVrrpFastTable OBJECT-TYPE
+        SYNTAX       SEQUENCE OF HWVrrpFastEntry
+        MAX-ACCESS   not-accessible
+        STATUS       current
+        DESCRIPTION
+            "Operations table for a Fast-VRRP router which consists of a
+             sequence (i.e., one or more conceptual rows) of
+             'hwVrrpFastEntry' items."
+        ::= { vrrpExtOperations 14 }
+    
+    hwVrrpFastEntry OBJECT-TYPE
+        SYNTAX       HWVrrpFastEntry
+        MAX-ACCESS   not-accessible
+        STATUS       current
+        DESCRIPTION
+            "An entry in the hwVrrpFastTable containing the operational
+             characteristics of a virtual router. On a VRRP router,
+             a given virtual router is identified by a combination
+             of the IF index and VRID."
+    
+        INDEX    { ifIndex, hwVrrpFastVrId }
+        ::= { hwVrrpFastTable 1 }
+    
+    HWVrrpFastEntry ::=
+        SEQUENCE {
+            hwVrrpFastVrId
+                VrId,
+            hwVrrpFastState
+                INTEGER
+    }
+    
+    hwVrrpFastVrId OBJECT-TYPE
+        SYNTAX       VrId
+        MAX-ACCESS   not-accessible
+        STATUS       current
+        DESCRIPTION
+            "This object contains the Virtual Router Identifier (VRID)."
+        ::= { hwVrrpFastEntry 1 }
+    
+    hwVrrpFastState OBJECT-TYPE
+     SYNTAX       INTEGER {
+         initialize(1),
+         backup(2),
+         master(3)
+     }
+     MAX-ACCESS   read-only
+     STATUS       current
+
+     DESCRIPTION
+         "The current state of the virtual router. This object has
+         three defined values:
+    
+              - `initialize', which indicates that all the
+                virtual router is waiting for a startup event.
+    
+              - `backup', which indicates the virtual router is
+                monitoring the availability of the master router.
+    
+              - `master', which indicates that the virtual router
+                is forwarding packets for IP addresses that are
+                associated with this router."
+        ::= { hwVrrpFastEntry 2 }
+
 END

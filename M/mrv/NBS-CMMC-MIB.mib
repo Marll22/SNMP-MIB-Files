@@ -2,16 +2,25 @@
 NBS-CMMC-MIB  DEFINITIONS ::= BEGIN
 
 IMPORTS
-    enterprises,
     Unsigned32, Counter32, TimeTicks, IpAddress,
     OBJECT-TYPE, MODULE-IDENTITY, OBJECT-IDENTITY, NOTIFICATION-TYPE
         FROM SNMPv2-SMI
     DisplayString
         FROM SNMPv2-TC
+    InterfaceIndex
+        FROM IF-MIB
+    nbs
+        FROM NBS-MIB
+    InetAddress, InetAddressType
+        FROM INET-ADDRESS-MIB
+
+    NbsCmmcEnumChassisType, NbsCmmcEnumSlotOperationType,
+    NbsCmmcEnumSlotType, NbsCmmcEnumPortConnector
+        FROM NBS-CMMCENUM-MIB
     ;
 
 nbsCmmcMib  MODULE-IDENTITY
-    LAST-UPDATED  "201008251300Z"
+    LAST-UPDATED  "201505050000Z"  -- May 5, 2015
     ORGANIZATION  "NBS"
     CONTACT-INFO
       "For technical support, please contact your service channel"
@@ -20,21 +29,6 @@ nbsCmmcMib  MODULE-IDENTITY
       "MIB for representing NBS CMMC information"
 
     ::= { nbs 200 }
-
--- *******************************************************************
--- NBS-CMMC-MIB local defines
--- *******************************************************************
-
-InterfaceIndex ::= INTEGER
-
--- *******************************************************************
--- NBS-CMMC-MIB Object Identifier Definition
--- *******************************************************************
-nbs OBJECT-IDENTITY
-    STATUS      current
-    DESCRIPTION
-      "NBS object identifier definition"
-    ::= { enterprises 629 }
 
 -- *******************************************************************
 -- NBS-CMMC-MIB Objects Identifier Definition
@@ -413,9 +407,12 @@ nbsCmmcSysDiscoveryHostEntry      OBJECT-TYPE
         ::= { nbsCmmcSysDiscoveryHostTable 1 }
 
 NbsCmmcSysDiscoveryHostEntry ::= SEQUENCE {
-        nbsCmmcSysDiscoveryHostMACAddress  OCTET STRING,
-        nbsCmmcSysDiscoveryHostDistance    INTEGER,
-        nbsCmmcSysDiscoveryHostIPAddress   IpAddress
+        nbsCmmcSysDiscoveryHostMACAddress    OCTET STRING,
+        nbsCmmcSysDiscoveryHostDistance      INTEGER,
+        nbsCmmcSysDiscoveryHostIPAddress     IpAddress,
+        nbsCmmcSysDiscoveryHostAddressType   InetAddressType,
+        nbsCmmcSysDiscoveryHostAddress       InetAddress,
+        nbsCmmcSysDiscoveryHostSourceIfIndex InterfaceIndex
 }
 
 nbsCmmcSysDiscoveryHostMACAddress OBJECT-TYPE
@@ -443,6 +440,33 @@ nbsCmmcSysDiscoveryHostIPAddress OBJECT-TYPE
             "IP address of discovered host"
         DEFVAL { '00000000'h }
         ::= { nbsCmmcSysDiscoveryHostEntry 3 }
+
+nbsCmmcSysDiscoveryHostAddressType OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "IP address type, select IPv4 or IPv6"
+        ::= { nbsCmmcSysDiscoveryHostEntry 4 }
+
+nbsCmmcSysDiscoveryHostAddress OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "IPv4 or IPv6 IP address of discovered host, this replaces nbsCmmcSysDiscoveryHostIPAddress"
+        ::= { nbsCmmcSysDiscoveryHostEntry 5 }
+
+nbsCmmcSysDiscoveryHostSourceIfIndex OBJECT-TYPE
+        SYNTAX      InterfaceIndex
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Interface index that the discovered host was found by.
+
+             0 for the local host."
+
+        ::= { nbsCmmcSysDiscoveryHostEntry 6 }
 
 nbsCmmcSysLastSetFailure  OBJECT-TYPE
         SYNTAX      DisplayString(SIZE(0..255))
@@ -474,7 +498,17 @@ nbsCmmcSysTimeProtocol   OBJECT-TYPE
         STATUS      current
         DESCRIPTION
             "Time Protocol (RFC 868) allows the managed device to
-             synchronize its clock with a Time Server."
+             synchronize its clock with a Time Server.
+
+             When read, the agent will report notSupported(1) if this
+             object is not supported.
+
+             When set to enabled(3), it will cause the agent to contact
+             the nbsCmmcSysTimeServer (if valid) via rdate to obtain
+             the current time.
+
+             disabled(2) is a deprecated, legacy value. Setting this
+             value will cause a SET error."
         DEFVAL { disabled }
         ::= { nbsCmmcSystemGrp 17 }
 
@@ -485,6 +519,23 @@ nbsCmmcSysTimeServer    OBJECT-TYPE
         DESCRIPTION
                 "The IP Address of the Time Server."
         ::= { nbsCmmcSystemGrp 18 }
+
+nbsCmmcSysTimeServAddressType    OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+                "The Address Type of the Time Server."
+        DEFVAL { unknown }
+        ::= { nbsCmmcSystemGrp 33 }
+
+nbsCmmcSysTimeServAddress    OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+                "The IPv4 or IPv6 Address of the Time Server. This entry replaces nbsCmmcSysTimeServer"
+        ::= { nbsCmmcSystemGrp 34 }
 
 --
 -- the Firmware table
@@ -517,7 +568,8 @@ NbsCmmcSysFirmwareEntry ::= SEQUENCE {
         nbsCmmcSysFirmwareDate        DisplayString,
         nbsCmmcSysFirmwareType        INTEGER,
         nbsCmmcSysFirmwareIDCs        DisplayString,
-        nbsCmmcSysFirmwareCksum       Unsigned32
+        nbsCmmcSysFirmwareCksum       Unsigned32,
+        nbsCmmcSysFirmwareMd5         OCTET STRING
 }
 
 nbsCmmcSysFirmwareIndex OBJECT-TYPE
@@ -627,6 +679,16 @@ nbsCmmcSysFirmwareCksum  OBJECT-TYPE
 
              Not supported value: 0"
         ::= { nbsCmmcSysFirmwareEntry 10 }
+
+nbsCmmcSysFirmwareMd5  OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE(16))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The MD5 checksum of this firmware image. Used to verify
+             the integrity of this package file."
+        ::= { nbsCmmcSysFirmwareEntry 11 }
+
 --
 -- end Firmware table
 --
@@ -714,17 +776,17 @@ nbsCmmcSysSnmpV3  OBJECT-TYPE
         DEFVAL { enabled }
         ::= { nbsCmmcSystemGrp 23 }
 
-nbsCmmcSysLmp  OBJECT-TYPE
+nbsCmmcSysStp  OBJECT-TYPE
         SYNTAX      INTEGER  {
                 notSupported(1),
-                disabled(2),  -- LMP is disabled
-                enabled (3)   -- LMP is enabled
+                disabled(2),  -- STP is disabled
+                enabled (3)   -- STP is enabled
         }
         MAX-ACCESS  read-write
         STATUS      current
         DESCRIPTION
-                "This object enables or disables LMP protocol handling."
-        DEFVAL { disabled }
+                "This object enables or disables STP protocol handling."
+        DEFVAL { enabled }
         ::= { nbsCmmcSystemGrp 24 }
 
 nbsCmmcSysLockTypes OBJECT-TYPE
@@ -814,6 +876,43 @@ nbsCmmcSysCountersState   OBJECT-TYPE
              status counting(2)."
         DEFVAL { counting }
         ::= { nbsCmmcSystemGrp 28 }
+
+nbsCmmcSysSerialBaudRateAdmin     OBJECT-TYPE
+        SYNTAX      INTEGER{
+                b9600   (1),     -- baud rate is   9600
+                b19200  (2),     -- baud rate is  19200
+                b38400  (3),     -- baud rate is  38400
+                b115200 (4)      -- baud rate is 115200
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+             "The Serial Console Baud Rate when not in SLIP Mode.
+              Setting this object will change the serial console baud
+              rate in the BootROM configuration. It will not take
+              effect until cold or upgrade restart. Setting this object
+              has no effect on startup-config or the running
+              configuration."
+
+        DEFVAL { b38400 }
+        ::= { nbsCmmcSystemGrp 31 }
+
+nbsCmmcSysSerialBaudRateOper     OBJECT-TYPE
+        SYNTAX      INTEGER{
+                b9600   (1),     -- baud rate is   9600
+                b19200  (2),     -- baud rate is  19200
+                b38400  (3),     -- baud rate is  38400
+                b115200 (4)      -- baud rate is 115200
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The current operational Serial Console Baud Rate when not
+              in SLIP Mode."
+
+        DEFVAL { b38400 }
+        ::= { nbsCmmcSystemGrp 32 }
+
 
 --
 -- the Proto table (SystemGrp 1001-1002)
@@ -984,7 +1083,7 @@ nbsCmmcSysLoaderEntry      OBJECT-TYPE
         ::= { nbsCmmcSysLoaderTable 1 }
 
 NbsCmmcSysLoaderEntry ::= SEQUENCE {
-        nbsCmmcSysLoaderIndex       InterfaceIndex,
+        nbsCmmcSysLoaderIndex       INTEGER,
         nbsCmmcSysLoaderFileId      INTEGER,
         nbsCmmcSysLoaderProgress    INTEGER,
         nbsCmmcSysLoaderStatus      INTEGER,
@@ -994,7 +1093,7 @@ NbsCmmcSysLoaderEntry ::= SEQUENCE {
 }
 
 nbsCmmcSysLoaderIndex OBJECT-TYPE
-        SYNTAX      InterfaceIndex (100000..9999999)
+        SYNTAX      INTEGER
         MAX-ACCESS  read-only
         STATUS      current
         DESCRIPTION
@@ -1440,7 +1539,7 @@ nbsCmmcSysBcastAddr    OBJECT-TYPE
 nbsCmmcSysObIpAddr    OBJECT-TYPE
         SYNTAX      IpAddress
         MAX-ACCESS  read-write
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
                 "The SNMP Agent Administrative value of the IP Address
                  for the out-band access.
@@ -1462,7 +1561,7 @@ nbsCmmcSysObIpAddr    OBJECT-TYPE
 nbsCmmcSysObNetMask    OBJECT-TYPE
         SYNTAX      IpAddress
         MAX-ACCESS  read-write
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
                 "The SNMP Agent Administrative value of the subnet mask
                  for the out-band access.
@@ -1482,7 +1581,7 @@ nbsCmmcSysObNetMask    OBJECT-TYPE
 nbsCmmcSysObBcastAddr           OBJECT-TYPE
         SYNTAX      IpAddress
         MAX-ACCESS  read-write
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
              "The SNMP Agent Administrative value of the IP Broadcast
               Address for the in-band access.
@@ -1572,7 +1671,7 @@ nbsCmmcSysSerialSlipBaudRate     OBJECT-TYPE
                 b38400 (3)      -- baud rate is 38400
         }
         MAX-ACCESS  read-write
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
              "The Serial Line Baud Rate when in SLIP Mode.
               This value is stored in the system NVRAM as well as in
@@ -1596,7 +1695,7 @@ nbsCmmcSysArpAgingTime  OBJECT-TYPE
 nbsCmmcSysMaxTelnetSessions  OBJECT-TYPE
         SYNTAX      INTEGER
         MAX-ACCESS  read-only
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
              "The maximum number of entries in nbsCmmcSysTelnetTable."
 
@@ -1605,7 +1704,7 @@ nbsCmmcSysMaxTelnetSessions  OBJECT-TYPE
 nbsCmmcSysTelnetTable  OBJECT-TYPE
         SYNTAX      SEQUENCE OF NbsCmmcSysTelnetEntry
         MAX-ACCESS  not-accessible
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
                 "A table describing the Telnet Sessions"
 
@@ -1614,7 +1713,7 @@ nbsCmmcSysTelnetTable  OBJECT-TYPE
 nbsCmmcSysTelnetEntry  OBJECT-TYPE
         SYNTAX      NbsCmmcSysTelnetEntry
         MAX-ACCESS  not-accessible
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
                 "Contains the information describing a
                  Telnet Session"
@@ -1631,13 +1730,17 @@ NbsCmmcSysTelnetEntry ::= SEQUENCE {
         nbsCmmcSysTelnetLocal               IpAddress,
         nbsCmmcSysTelnetLocalPort           INTEGER,
         nbsCmmcSysTelnetSessionId           INTEGER,
-        nbsCmmcSysTelnetConnectTime         DisplayString
+        nbsCmmcSysTelnetConnectTime         DisplayString,
+        nbsCmmcSysTelnetHostAddressType     InetAddressType,
+        nbsCmmcSysTelnetHostAddress         InetAddress,
+        nbsCmmcSysTelnetLocalAddressType    InetAddressType,
+        nbsCmmcSysTelnetLocalAddress        InetAddress
 }
 
 nbsCmmcSysTelnetSessionIndex     OBJECT-TYPE
         SYNTAX      INTEGER
         MAX-ACCESS  read-only
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
                 "The index in the Telnet Table for this entry."
 
@@ -1649,7 +1752,7 @@ nbsCmmcSysTelnetSessionStat     OBJECT-TYPE
                 disconnect  (2) -- no TELNET session is in process
         }
         MAX-ACCESS  read-only
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
               "This object indicates if there is any TELNET session in
                progress."
@@ -1659,7 +1762,7 @@ nbsCmmcSysTelnetSessionStat     OBJECT-TYPE
 nbsCmmcSysTelnetHost    OBJECT-TYPE
         SYNTAX      IpAddress
         MAX-ACCESS  read-only
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
              "This object indicates the remote IP host that connected
               to the local device. It is 0.0.0.0 if there is no active
@@ -1670,7 +1773,7 @@ nbsCmmcSysTelnetHost    OBJECT-TYPE
 nbsCmmcSysTelnetHostPort    OBJECT-TYPE
         SYNTAX      INTEGER
         MAX-ACCESS  read-only
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
                 "This object indicates the port number of the remote IP
                  host."
@@ -1680,7 +1783,7 @@ nbsCmmcSysTelnetHostPort    OBJECT-TYPE
 nbsCmmcSysTelnetLocal    OBJECT-TYPE
         SYNTAX      IpAddress
         MAX-ACCESS  read-only
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
              "This object indicates the IP address of the local device.
               It is 0.0.0.0 if there is no active Telnet session"
@@ -1690,7 +1793,7 @@ nbsCmmcSysTelnetLocal    OBJECT-TYPE
 nbsCmmcSysTelnetLocalPort    OBJECT-TYPE
         SYNTAX      INTEGER
         MAX-ACCESS  read-only
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
                 "This object indicates the local port number."
 
@@ -1699,7 +1802,7 @@ nbsCmmcSysTelnetLocalPort    OBJECT-TYPE
 nbsCmmcSysTelnetSessionId     OBJECT-TYPE
         SYNTAX      INTEGER
         MAX-ACCESS  read-only
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
                 "The internal session identifier for this entry."
 
@@ -1708,11 +1811,45 @@ nbsCmmcSysTelnetSessionId     OBJECT-TYPE
 nbsCmmcSysTelnetConnectTime    OBJECT-TYPE
         SYNTAX      DisplayString(SIZE(0..255))
         MAX-ACCESS  read-only
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
                 "This object indicates the length of time connected."
 
         ::= { nbsCmmcSysTelnetEntry 8 }
+
+nbsCmmcSysTelnetHostAddressType    OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-only
+        STATUS      deprecated
+        DESCRIPTION
+                "This object indicates the remote host address type."
+        ::= { nbsCmmcSysTelnetEntry 9 }
+
+nbsCmmcSysTelnetHostAddress    OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-only
+        STATUS      deprecated
+        DESCRIPTION
+                "This object indicates the remote host address, IPv4
+                or IPv6. This field supercedes nbsCmmcSysTelnetHost"
+        ::= { nbsCmmcSysTelnetEntry 10 }
+
+nbsCmmcSysTelnetLocalAddressType    OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-only
+        STATUS      deprecated
+        DESCRIPTION
+                "This object indicates the local host address type."
+        ::= { nbsCmmcSysTelnetEntry 11 }
+
+nbsCmmcSysTelnetLocalAddress    OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-only
+        STATUS      deprecated
+        DESCRIPTION
+                "This object indicates the local host address, IPv4
+                or IPv6. This field supercedes nbsCmmcSysTelnetLocal"
+        ::= { nbsCmmcSysTelnetEntry 12 }
 
 --
 -- Ping Sessions Description
@@ -1721,7 +1858,7 @@ nbsCmmcSysTelnetConnectTime    OBJECT-TYPE
 nbsCmmcSysMaxPingSessions  OBJECT-TYPE
         SYNTAX      INTEGER
         MAX-ACCESS  read-only
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
                 "The maximum number of Ping Sessions allowed in this
                  system."
@@ -1731,7 +1868,7 @@ nbsCmmcSysMaxPingSessions  OBJECT-TYPE
 nbsCmmcSysPingTable  OBJECT-TYPE
         SYNTAX      SEQUENCE OF NbsCmmcSysPingEntry
         MAX-ACCESS  not-accessible
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
                 "A table describing the Ping Sessions"
 
@@ -1740,7 +1877,7 @@ nbsCmmcSysPingTable  OBJECT-TYPE
 nbsCmmcSysPingEntry  OBJECT-TYPE
         SYNTAX      NbsCmmcSysPingEntry
         MAX-ACCESS  not-accessible
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
                 "Contains the information describing a Ping Session"
 
@@ -1755,14 +1892,15 @@ NbsCmmcSysPingEntry ::= SEQUENCE {
         nbsCmmcSysPingNumber        Counter32,
         nbsCmmcSysPingOwner         INTEGER,
         nbsCmmcSysPingRequests      Counter32,
-        nbsCmmcSysPingResponses     Counter32
-
+        nbsCmmcSysPingResponses     Counter32,
+        nbsCmmcSysPingAddressType   InetAddressType,
+        nbsCmmcSysPingAddress       InetAddress
 }
 
 nbsCmmcSysPingSessionIndex  OBJECT-TYPE
         SYNTAX      INTEGER
         MAX-ACCESS  read-only
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
                 "Index in the Ping Session Table."
 
@@ -1774,7 +1912,7 @@ nbsCmmcSysPingSessionStat       OBJECT-TYPE
                 runPing    (2)
         }
         MAX-ACCESS  read-write
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
                 "This object controls the activity of the PING process
                  progress.
@@ -1793,7 +1931,7 @@ nbsCmmcSysPingSessionStat       OBJECT-TYPE
 nbsCmmcSysPingAddr OBJECT-TYPE
         SYNTAX      IpAddress
         MAX-ACCESS  read-write
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
                 "The IP Address to which the NM device will ping.
                  Setting this variable initiates the ping sequence.
@@ -1804,7 +1942,7 @@ nbsCmmcSysPingAddr OBJECT-TYPE
 nbsCmmcSysPingNumber OBJECT-TYPE
         SYNTAX      Counter32
         MAX-ACCESS  read-write
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
                 "The number of ICMP echo packets (pings) to be sent.
                 The default value is 1."
@@ -1819,7 +1957,7 @@ nbsCmmcSysPingOwner OBJECT-TYPE
                 webManager    (4)
         }
         MAX-ACCESS  read-only
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
                 "If a Ping Process is active, then the value of this
                  object shows who activated it: the Administrative
@@ -1830,7 +1968,7 @@ nbsCmmcSysPingOwner OBJECT-TYPE
 nbsCmmcSysPingRequests OBJECT-TYPE
         SYNTAX      Counter32
         MAX-ACCESS  read-only
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
                 "The number of ICMP echo request (pings) sent."
 
@@ -1839,11 +1977,33 @@ nbsCmmcSysPingRequests OBJECT-TYPE
 nbsCmmcSysPingResponses OBJECT-TYPE
         SYNTAX      Counter32
         MAX-ACCESS  read-only
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
                 "The number of ICMP echo response packets received."
 
         ::= { nbsCmmcSysPingEntry 7 }
+
+nbsCmmcSysPingAddressType OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-write
+        STATUS      deprecated
+        DESCRIPTION
+                "The IP Address to which the NM device will ping.
+                 Setting this variable initiates the ping sequence.
+                 The default value is the loopback address 127.0.0.1."
+        DEFVAL { unknown }
+        ::= { nbsCmmcSysPingEntry 8 }
+
+nbsCmmcSysPingAddress OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-write
+        STATUS      deprecated
+        DESCRIPTION
+                "The IP Address to which the NM device will ping.
+                 Setting this variable initiates the ping sequence.
+                 The default value is the loopback address 127.0.0.1.
+                 Supercedes the field nbsCmmcSysPingAddr"
+        ::= { nbsCmmcSysPingEntry 9 }
 
 nbsCmmcSysTelnetServer OBJECT-TYPE
         SYNTAX      INTEGER {
@@ -1975,6 +2135,26 @@ nbsCmmcSysSshPort    OBJECT-TYPE
         DEFVAL { 22 }
         ::= { nbsCmmcIpCfg 29 }
 
+nbsCmmcSysScpServer OBJECT-TYPE
+        SYNTAX      INTEGER {
+                notSupported (1),
+                disabled     (2),
+                enabled      (3)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The Secure Copy Protocol (SCP) server ships disabled by
+             default on the NM2.  This feature shares nbsCmmcSysSshPort
+             with SSH, and will not work unless nbsCmmcSysSshServer is
+             enabled(3).
+
+             Not supported means that the scp server status cannot
+             be changed from SNMP."
+        DEFVAL { disabled }
+        ::= { nbsCmmcIpCfg 30 }
+
+
 --
 -- SNMP Configuration Parameters
 --
@@ -2043,19 +2223,21 @@ nbsCmmcSysTrapEntry      OBJECT-TYPE
             The object nbsCmmcSysTrapTblEntStatus, when written is used
             to create or delete an entry/row in nbsCmmcSysTrapTable. To
             create a new entry a SET PDU with the
-            nbsCmmcSysTrapTblEntIpAddr, nbsCmmcSysTrapTblEntComm and
+            nbsCmmcSysTrapTblEntRecipient, nbsCmmcSysTrapTblEntComm and
             nbsCmmcSysTrapTblEntStatus objects is required."
         INDEX { nbsCmmcSysTrapTblEntIndex }
 
         ::= { nbsCmmcSysTrapTable 1 }
 
 NbsCmmcSysTrapEntry ::= SEQUENCE {
-        nbsCmmcSysTrapTblEntIndex     INTEGER,
-        nbsCmmcSysTrapTblEntStatus    INTEGER,
-        nbsCmmcSysTrapTblEntIpAddr    IpAddress,
-        nbsCmmcSysTrapTblEntComm      DisplayString,
-        nbsCmmcSysTrapTblEntLevel     INTEGER,
-        nbsCmmcSysTrapTblEntPort      INTEGER
+        nbsCmmcSysTrapTblEntIndex       INTEGER,
+        nbsCmmcSysTrapTblEntStatus      INTEGER,
+        nbsCmmcSysTrapTblEntIpAddr      IpAddress,
+        nbsCmmcSysTrapTblEntComm        DisplayString,
+        nbsCmmcSysTrapTblEntLevel       INTEGER,
+        nbsCmmcSysTrapTblEntPort        INTEGER,
+        nbsCmmcSysTrapTblEntAddressType InetAddressType,
+        nbsCmmcSysTrapTblEntRecipient   InetAddress
 }
 
 nbsCmmcSysTrapTblEntIndex   OBJECT-TYPE
@@ -2101,8 +2283,9 @@ nbsCmmcSysTrapTblEntIpAddr  OBJECT-TYPE
         MAX-ACCESS  read-write
         STATUS      current
         DESCRIPTION
-                "IP Address of a manager that is to receive the SNMP
-                 agent generated traps"
+                "IPv4 Address of a manager that is to receive the SNMP
+                 agent traps. This field is now read-only and is superseded
+                 CmmcSysTrapTblEntRecipient"
 
         ::= { nbsCmmcSysTrapEntry 3 }
 
@@ -2150,6 +2333,26 @@ nbsCmmcSysTrapTblEntPort    OBJECT-TYPE
         DEFVAL { 162 }
 
         ::= { nbsCmmcSysTrapEntry 6 }
+
+nbsCmmcSysTrapTblEntAddressType OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+                "The address type of nbsCmmcSysTrapTblEntRecipient.
+                 Currently ipv4 and ipv6 are supported."
+        DEFVAL { unknown }
+        ::= { nbsCmmcSysTrapEntry 7 }
+
+nbsCmmcSysTrapTblEntRecipient    OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+                "IP Address (IPv4 or IPv6) or hostname of a manager that is to
+                 receive the SNMP agent generated traps; supersedes
+                 nbsCmmcSysTrapTblEntIpAddr"
+        ::= { nbsCmmcSysTrapEntry 8 }
 
 --
 -- Specific traps configuration
@@ -2242,7 +2445,7 @@ nbsCmmcSysSnmpPortOper    OBJECT-TYPE
 --
 -- Objects for the TFTP client/server configuration.
 --
--- Implementation of the nbsCmmcTftpGrpis mandatory.
+-- Implementation of the nbsCmmcTftpGrp is mandatory.
 --
 -- ********************************************************************
 
@@ -2305,7 +2508,9 @@ NbsCmmcTftpSessEntry ::= SEQUENCE {
         nbsCmmcTftpSessAction       INTEGER,
         nbsCmmcTftpSessFileName     DisplayString,
         nbsCmmcTftpSessFileSize     INTEGER,
-        nbsCmmcTftpSessProgress     INTEGER
+        nbsCmmcTftpSessProgress     INTEGER,
+        nbsCmmcTftpSessAddressType  InetAddressType,
+        nbsCmmcTftpSessAddress      InetAddress
 }
 
 nbsCmmcTftpSessIndex OBJECT-TYPE
@@ -2322,7 +2527,8 @@ nbsCmmcTftpSessStatus OBJECT-TYPE
           create         (2), -- TFTP session is in creation/activation
           underCreation  (3), -- TFTP session is in creation/activation
           active         (4), -- TFTP session is active
-          transferEnded  (5)  -- TFTP session has ended - results ready
+          transferEnded  (5), -- TFTP session has ended - results ready
+          failed         (6)  -- TFTP session failed
         }
         MAX-ACCESS  read-only
         STATUS      current
@@ -2431,6 +2637,54 @@ nbsCmmcTftpSessProgress OBJECT-TYPE
         DEFVAL { -1 }
         ::= { nbsCmmcTftpSessEntry 8 }
 
+nbsCmmcTftpSessAddressType  OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+          "This is the IP Address Type of the TFTP Host (Server/Client)
+           serving the TFTP session as a source/destination."
+        DEFVAL { unknown }
+        ::= { nbsCmmcTftpSessEntry 9 }
+
+nbsCmmcTftpSessAddress  OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+          "This is the IPv4 or IPv6 Address of the TFTP Host (Server/Client)
+           serving the TFTP session as a source/destination. Setting the
+           nbsCmmcTftpSessAddress value will change also the
+           the default of all the instances of nbsCmmcTftpSessAddress that
+           were not specifically initialized by a SET operation. This supercedes
+           nbsCmmcTftpSessHostIp."
+        ::= { nbsCmmcTftpSessEntry 10 }
+
+
+nbsCmmcSysTftpHostAddressType    OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+          "Address type of nbsCmmcSysTftpHostAddress."
+        DEFVAL { unknown }
+        ::= { nbsCmmcTftpGrp 4 }
+
+
+nbsCmmcSysTftpHostAddress    OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+          "Supercedes the previous value of nbsCmmcSysTftpHostIP;
+           this is the IP Address of the TFTP Server/Client serving
+           the actual TFTP transfer. A TFTP transfer may mean a
+           software/microcode/parameter/etc.. download/upload process,
+           initiated by the SNMP agent, for one of the modules,
+           including, but not only, the System Control Card.
+           It is unknown, if the TFTP host is undefined."
+
+        ::= { nbsCmmcTftpGrp 5 }
 --
 -- ******************************************************************
 --
@@ -2468,7 +2722,7 @@ nbsCmmcChassisEntry      OBJECT-TYPE
 
 NbsCmmcChassisEntry ::= SEQUENCE {
     nbsCmmcChassisIndex                 INTEGER,
-    nbsCmmcChassisType                  INTEGER,
+    nbsCmmcChassisType                  NbsCmmcEnumChassisType,
     nbsCmmcChassisModel                 DisplayString,
     nbsCmmcChassisObjectId              OBJECT IDENTIFIER,
     nbsCmmcChassisNumberOfSlots         INTEGER,
@@ -2516,7 +2770,9 @@ NbsCmmcChassisEntry ::= SEQUENCE {
     nbsCmmcChassisLoader                INTEGER,
     nbsCmmcChassisSerialNum             DisplayString,
     nbsCmmcChassisFace                  OCTET STRING,
-    nbsCmmcChassisCountersState         INTEGER
+    nbsCmmcChassisCountersState         INTEGER,
+    nbsCmmcChassisPowerStatus           INTEGER,
+    nbsCmmcChassisIfIndex               InterfaceIndex
 }
 
 nbsCmmcChassisIndex OBJECT-TYPE
@@ -2528,29 +2784,7 @@ nbsCmmcChassisIndex OBJECT-TYPE
     ::= {nbsCmmcChassisEntry  1 }
 
 nbsCmmcChassisType OBJECT-TYPE
-    SYNTAX      INTEGER{
-        other       (1),
-        bu16        (2),
-        bu4         (3),
-        bu1         (4),
-        bu5         (5),
-        bu3         (6),
-        bu2         (7),
-        fCpe        (8),
-        bmc         (9),
-        virtual16  (10),
-        bu21       (11),
-        bu42       (12),
-        virtual1   (13),
-        virtual2   (14),
-        virtual3   (15),
-        virtual4   (16),
-        bu22       (17),
-        bu82       (18),
-        bu3v       (19),
-        virtual3v  (20),
-        bu12       (21) -- 1U high PMC - 1 blade in front, two NM slots in back
-    }
+    SYNTAX      NbsCmmcEnumChassisType
     MAX-ACCESS  read-only
     STATUS      current
     DESCRIPTION
@@ -2959,7 +3193,7 @@ nbsCmmcChassisEnablePortDiagsTraps OBJECT-TYPE
         MAX-ACCESS  read-write
         STATUS      current
         DESCRIPTION
-                "When off(2), suppresses any traps related to SFP port
+                "When off(2), suppresses any traps related to digital
                  diagnostics being outside of safe levels."
         DEFVAL { on }
         ::= {nbsCmmcChassisEntry  35}
@@ -3072,6 +3306,11 @@ nbsCmmcChassisNVAreaBanks   OBJECT-TYPE
             "The maximum number of executable images that can be stored
              locally on this chassis.
 
+             This number does not count any memory banks that are in
+             a modular subcomponent of this chassis. Please refer to
+             nbsPartProgNVAreaStart and nbsPartProgNVAreaBanks for that
+             information.
+
              Not supported value: 0"
         DEFVAL { 0 }
         ::= { nbsCmmcChassisEntry 42 }
@@ -3156,7 +3395,7 @@ nbsCmmcChassisNVAreaOper OBJECT-TYPE
              0 indicates the current active image is NOT in the NVAreaTable.
 
              Not supported value: -1"
-        DEFVAL { 0 }
+        DEFVAL { -1 }
         ::= { nbsCmmcChassisEntry 46 }
 
 nbsCmmcChassisLoader OBJECT-TYPE
@@ -3229,6 +3468,34 @@ nbsCmmcChassisCountersState OBJECT-TYPE
         DEFVAL { counting }
         ::= { nbsCmmcChassisEntry 50 }
 
+nbsCmmcChassisPowerStatus OBJECT-TYPE
+    SYNTAX      INTEGER{
+        notSupported    (1),
+        sufficient      (2),
+        insufficient    (3)
+    }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Indicates if the total power in the chassis is sufficient or insufficient.
+         Insufficient means that the chassis won't work in a correct mode."
+    ::= { nbsCmmcChassisEntry  51 }
+
+nbsCmmcChassisIfIndex OBJECT-TYPE
+    SYNTAX      InterfaceIndex
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Mib2-like ifIndex of this chassis"
+    ::= { nbsCmmcChassisEntry  52 }
+
+
+--
+--
+--  nbsCmmcChassisGrp Scalars
+--
+--
+
 nbsCmmcChassisCount OBJECT-TYPE
         SYNTAX      INTEGER
         MAX-ACCESS  read-only
@@ -3268,12 +3535,12 @@ nbsCmmcSlotEntry      OBJECT-TYPE
 NbsCmmcSlotEntry ::= SEQUENCE {
         nbsCmmcSlotChassisIndex     INTEGER,
         nbsCmmcSlotIndex            INTEGER,
-        nbsCmmcSlotType             INTEGER,
+        nbsCmmcSlotType             NbsCmmcEnumSlotType,
         nbsCmmcSlotModel            DisplayString,
         nbsCmmcSlotObjectId         OBJECT IDENTIFIER,
         nbsCmmcSlotNumberOfPorts    INTEGER,
         nbsCmmcSlotHardwareRevision DisplayString,
-        nbsCmmcSlotOperationType    INTEGER,
+        nbsCmmcSlotOperationType    NbsCmmcEnumSlotOperationType,
         nbsCmmcSlotReset            INTEGER,
         nbsCmmcSlotName             DisplayString,
         nbsCmmcSlotModuleType       INTEGER,
@@ -3286,7 +3553,7 @@ NbsCmmcSlotEntry ::= SEQUENCE {
         nbsCmmcSlotBroadcastAddr    IpAddress,
         nbsCmmcSlotDefGateway       IpAddress,
         nbsCmmcSlotHoming           INTEGER,
-        nbsCmmcSlotRedundancy       INTEGER,
+        nbsCmmcSlotRedundancyAdmin  INTEGER,
         nbsCmmcSlotDescr            DisplayString,
         nbsCmmcSlotUpgradable       INTEGER,
         nbsCmmcSlotCrossConnect     INTEGER,
@@ -3301,7 +3568,9 @@ NbsCmmcSlotEntry ::= SEQUENCE {
         nbsCmmcSlotToggleRate       INTEGER,
         nbsCmmcSlotTemperature      INTEGER,
         nbsCmmcSlotCountersState    INTEGER,
-        nbsCmmcSlotRedundancyOper   INTEGER
+        nbsCmmcSlotRedundancyOper   INTEGER,
+        nbsCmmcSlotIfIndex          InterfaceIndex,
+        nbsCmmcSlotModuleStatus     INTEGER
 }
 
 nbsCmmcSlotChassisIndex OBJECT-TYPE
@@ -3321,23 +3590,11 @@ nbsCmmcSlotIndex OBJECT-TYPE
         ::= { nbsCmmcSlotEntry 2 }
 
 nbsCmmcSlotType OBJECT-TYPE
-        SYNTAX      INTEGER
+        SYNTAX      NbsCmmcEnumSlotType
         MAX-ACCESS  read-only
         STATUS      current
         DESCRIPTION
-                "The type of card in the slot.
-
-                 If the slot is empty and the chassis' color is black,
-                 this should be 0 or 1.
-
-                 If the slot is empty and the chassis' color is beige
-                 or gray, this should be 2.
-
-                 If a module is installed that the Agent does not
-                 support, this value should be 3.
-
-                 Values greater than 3 are used to indicate both the
-                 front panel and the functionality of the module."
+                "The front panel of card in the slot."
         ::= { nbsCmmcSlotEntry 3 }
 
 nbsCmmcSlotModel    OBJECT-TYPE
@@ -3374,46 +3631,7 @@ nbsCmmcSlotHardwareRevision OBJECT-TYPE
     ::= { nbsCmmcSlotEntry 7 }
 
 nbsCmmcSlotOperationType OBJECT-TYPE
-        SYNTAX      INTEGER{
-            other              (1),
-            management         (2),
-            converter          (3),
-            repeater           (4),
-            switch             (5),
-            splitterCombiner   (6),
-            fastRepeater       (7),
-            gigabitRepeater    (8),
-            monitor            (9),
-            opticSwitch        (10),
-            remote             (11),
-            redundant          (12),
-            centralOffice      (13),
-            customerPremise    (14),
-            multiplexer        (15),
-            deprecated16       (16), -- was opticalAmplifierBooster
-            deprecated17       (17), -- was opticalAmplifierInline
-            deprecated18       (18), -- was opticalAmplifierPreamp
-            optAmpBoosterAGC   (19),
-            optAmpBoosterAPC   (20),
-            optAmpInlineAGC    (21),
-            optAmpInlineAPC    (22),
-            optAmpPreampAGC    (23),
-            optAmpPreampAPC    (24),
-            coDualActive       (25), -- for dual-homed CO
-            coDualInactive     (26), -- for dual-homed CO
-            physLayerSwitch    (27),
-            packetMux          (28),
-            optAmpVariableGain (29),
-            optAmpMidstageAGC  (30),
-            optAmpMidstageAPC  (31),
-            multiCO1g          (32),
-            multiCO10g         (33),
-            addDropMux         (34),
-            multicast          (35),
-            optAttenuator      (36),
-            repeater40G        (37),
-            multiplexer4x10G   (38)
-        }
+        SYNTAX      NbsCmmcEnumSlotOperationType
         MAX-ACCESS  read-write
         STATUS      current
         DESCRIPTION
@@ -3587,7 +3805,7 @@ nbsCmmcSlotHoming    OBJECT-TYPE
         DEFVAL { singleCO }
         ::= { nbsCmmcSlotEntry 20 }
 
-nbsCmmcSlotRedundancy    OBJECT-TYPE
+nbsCmmcSlotRedundancyAdmin OBJECT-TYPE
         SYNTAX      INTEGER {
                 notSupported  (1),
                 disabled      (2),
@@ -3598,8 +3816,8 @@ nbsCmmcSlotRedundancy    OBJECT-TYPE
         DESCRIPTION
           "This object is used to disable redundancy on certain cards
            that support the 802.3ah standard, but if supported, the
-           preferred method is to use the object nbsCmmcPortEnable to
-           administratively disable redundant ports that shouldn't
+           preferred method is to use the object nbsCmmcPortEnableAdmin
+           to administratively disable redundant ports that shouldn't
            become active.
 
            This object may also be used to change the operating mode of
@@ -3691,6 +3909,12 @@ nbsCmmcSlotNVAreaBanks   OBJECT-TYPE
             "The maximum number of executable images that can be stored
              locally on this module.
 
+             This number does not count any memory banks that are in
+             a modular subcomponent of this card. Please refer to
+             nbsPartProgNVAreaStart and nbsPartProgNVAreaBanks for that
+             information.
+
+
              Not supported value: 0"
         DEFVAL { 0 }
         ::= { nbsCmmcSlotEntry 26 }
@@ -3775,7 +3999,7 @@ nbsCmmcSlotNVAreaOper OBJECT-TYPE
              0 indicates the current active image is NOT in the NVAreaTable.
 
              Not supported value: -1"
-        DEFVAL { 0 }
+        DEFVAL { -1 }
         ::= { nbsCmmcSlotEntry 30 }
 
 nbsCmmcSlotLoader OBJECT-TYPE
@@ -3855,8 +4079,36 @@ nbsCmmcSlotRedundancyOper    OBJECT-TYPE
         DEFVAL { disabled }
         ::= { nbsCmmcSlotEntry 36 }
 
+nbsCmmcSlotIfIndex OBJECT-TYPE
+        SYNTAX      InterfaceIndex
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+           "Mib2-like ifIndex of this slot"
+        ::= { nbsCmmcSlotEntry  37 }
 
+nbsCmmcSlotModuleStatus     OBJECT-TYPE
+        SYNTAX      INTEGER {
+                notSupported  (1),
+                empty         (2),
+                notReady      (3),
+                ready         (4)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+           "Slots that have no card installed should be reported as
+            empty(2).
 
+            Slots where a card has been physically inserted should be
+            reported as notReady(3) while the card is loading or
+            warming up, and installed(4) once the card is fully
+            operational.
+
+            When this object is unavailable the Agent will report
+            the status notSupported (1)."
+        DEFVAL { empty }
+        ::= { nbsCmmcSlotEntry 38 }
 
 -- *******************************************************************
 
@@ -4063,7 +4315,7 @@ NbsCmmcPortEntry ::= SEQUENCE {
     nbsCmmcPortTxActivity         INTEGER,
     nbsCmmcPortCollisionActivity  INTEGER,
     nbsCmmcPortLoopback           INTEGER,
-    nbsCmmcPortEnable             INTEGER,
+    nbsCmmcPortEnableAdmin        INTEGER,
     nbsCmmcPortSelectLink         INTEGER,
     nbsCmmcPortLIN                INTEGER,
     nbsCmmcPortAging              INTEGER,
@@ -4085,7 +4337,7 @@ NbsCmmcPortEntry ::= SEQUENCE {
     nbsCmmcPortBiasAmps           INTEGER,
     nbsCmmcPortSupplyVolts        INTEGER,
     nbsCmmcPortMedium             INTEGER,
-    nbsCmmcPortConnector          INTEGER,
+    nbsCmmcPortConnector          NbsCmmcEnumPortConnector,
     nbsCmmcPortWavelength         INTEGER,
     nbsCmmcPortDigitalDiags       INTEGER,
     nbsCmmcPortZoneIdAdmin        INTEGER,
@@ -4141,7 +4393,15 @@ NbsCmmcPortEntry ::= SEQUENCE {
     nbsCmmcPortAmpGainMinimum     INTEGER,
     nbsCmmcPortAmpGainMaximum     INTEGER,
     nbsCmmcPortAmpGainStepSize    INTEGER,
-    nbsCmmcPortSniffer            INTEGER
+    nbsCmmcPortSniffer            INTEGER,
+    nbsCmmcPortExternalLink1      InterfaceIndex,
+    nbsCmmcPortExternalLink2      InterfaceIndex,
+    nbsCmmcPortNVAreaBanks        INTEGER,
+    nbsCmmcPortFirmwareCaps       OCTET STRING,
+    nbsCmmcPortFirmwareLoad       OCTET STRING,
+    nbsCmmcPortNVAreaAdmin        INTEGER,
+    nbsCmmcPortNVAreaOper         INTEGER,
+    nbsCmmcPortLoader             INTEGER
 }
 
 nbsCmmcPortChassisIndex OBJECT-TYPE
@@ -4176,7 +4436,16 @@ nbsCmmcPortType OBJECT-TYPE
         MAX-ACCESS  read-only
         STATUS      current
         DESCRIPTION
-                "The physical type of port.  Valid port types are > 1."
+                "The physical type of port.  Valid port types are > 1.
+                 The mib representation of pluggable port types are
+                 documented in nbsSffMsaIdentifier from NBS-SFF-MIB,
+                 and have the following PortTypes here:
+                   sfp    125,
+                   gbic   147,
+                   xfp    197,
+                   qsfp   219,
+                   cxp    220,
+                   cfp    221"
         ::= { nbsCmmcPortEntry 4 }
 
 nbsCmmcPortObjectId  OBJECT-TYPE
@@ -4252,7 +4521,8 @@ nbsCmmcPortSpeed OBJECT-TYPE
         MAX-ACCESS  read-write
         STATUS      current
         DESCRIPTION
-                "The line speed of the port."
+                "The line speed of the port.  This object is superseded
+                 by nbsCmmcPortProtoAdmin and nbsCmmcPortProtoOper."
         ::= { nbsCmmcPortEntry 9 }
 
 nbsCmmcPortRxActivity OBJECT-TYPE
@@ -4304,7 +4574,7 @@ nbsCmmcPortLoopback OBJECT-TYPE
         DEFVAL { off }
         ::= { nbsCmmcPortEntry 13 }
 
-nbsCmmcPortEnable OBJECT-TYPE
+nbsCmmcPortEnableAdmin OBJECT-TYPE
         SYNTAX      INTEGER {
                 notSupported    (1),
                 disable         (2),
@@ -4512,18 +4782,22 @@ nbsCmmcPortRMChassis OBJECT-TYPE
         MAX-ACCESS  read-write
         STATUS      current
         DESCRIPTION
-          "This object indicates network topology.
+          "The nbsCmmcPortRMChassis, nbsCmmcPortRMSlot, and
+           nbsCmmcPortRMPort objects indicate which remote port is
+           externally cabled to this port.  This nbsCmmcPortRMChassis
+           object indicates the remote port's nbsCmmcPortChassisIndex.
 
-           For ports with no remote peer, including ports on non-RM
-           cards, this value is 0.
+           If no remote port is known, the nbsCmmcPortRMChassis,
+           nbsCmmcPortRMSlot, and nbsCmmcPortRMPort objects
+           should each have the value 0.
 
-           For ports on Central Office RM cards [managed by a local
-           NM Agent], this value will refer to a fictitious chassis for
-           indexing remote [Customer Premise] RM cards.
+           If a physical link is discovered by the agent, the
+           nbsCmmcPortRMChassis, nbsCmmcPortRMSlot, and
+           nbsCmmcPortRMPort objects are each set automatically.
 
-           For ports on Customer Premise RM cards [managed by a remote
-           peer], this value is the nbsCmmcPortChassisIndex of the host
-           [Central Office] port."
+           If the connection is not discovered automatically,
+           users may enter the connection by manually setting the
+           three nbsCmmcPortRM objects"
         DEFVAL { 0 }
         ::= { nbsCmmcPortEntry 25 }
 
@@ -4532,18 +4806,22 @@ nbsCmmcPortRMSlot OBJECT-TYPE
         MAX-ACCESS  read-write
         STATUS      current
         DESCRIPTION
-          "This object indicates network topology.
+          "The nbsCmmcPortRMChassis, nbsCmmcPortRMSlot, and
+           nbsCmmcPortRMPort objects indicate which remote port is
+           externally cabled to this port.  This nbsCmmcPortRMSlot
+           object indicates the remote port's nbsCmmcPortSlotIndex.
 
-           For ports with no remote peer, including ports on non-RM
-           cards, this value is 0.
+           If no remote port is known, the nbsCmmcPortRMChassis,
+           nbsCmmcPortRMSlot, and nbsCmmcPortRMPort objects
+           should each have the value 0.
 
-           For ports on Central Office RM cards [managed by a local
-           NM Agent], this value  is the nbsCmmcPortSlotIndex
-           assigned to the remote [Customer Premise] card.
+           If a physical link is discovered by the agent, the
+           nbsCmmcPortRMChassis, nbsCmmcPortRMSlot, and
+           nbsCmmcPortRMPort objects are each set automatically.
 
-           For ports on Customer Premise RM cards [managed by a remote
-           peer], this value is the nbsCmmcPortSlotIndex of the host
-           [Central Office] port."
+           If the connection is not discovered automatically,
+           users may enter the connection by manually setting the
+           three nbsCmmcPortRM objects"
         DEFVAL { 0 }
         ::= { nbsCmmcPortEntry 26 }
 
@@ -4552,19 +4830,22 @@ nbsCmmcPortRMPort OBJECT-TYPE
         MAX-ACCESS  read-write
         STATUS      current
         DESCRIPTION
-          "This object indicates network topology.
+          "The nbsCmmcPortRMChassis, nbsCmmcPortRMSlot, and
+           nbsCmmcPortRMPort objects indicate which remote port is
+           externally cabled to this port.  This nbsCmmcPortRMPort
+           object indicates the remote port's nbsCmmcPortIndex.
 
-           For ports with no remote peer, including ports on non-RM
-           cards, this value is 0.
+           If no remote port is known, the nbsCmmcPortRMChassis,
+           nbsCmmcPortRMSlot, and nbsCmmcPortRMPort objects
+           should each have the value 0.
 
-           For ports on Central Office RM cards [managed by a local
-           NM Agent], this value  is the nbsCmmcPortIndex of the
-           port on the remote [Customer Premise] card that hosts [is
-           connected to] this port.
+           If a physical link is discovered by the agent, the
+           nbsCmmcPortRMChassis, nbsCmmcPortRMSlot, and
+           nbsCmmcPortRMPort objects are each set automatically.
 
-           For ports on Customer Premise RM cards [managed by a remote
-           peer], this value is the nbsCmmcPortIndex of the host
-           [Central Office] port."
+           If the connection is not discovered automatically,
+           users may enter the connection by manually setting the
+           three nbsCmmcPortRM objects"
         DEFVAL { 0 }
         ::= { nbsCmmcPortEntry 27 }
 
@@ -4665,40 +4946,7 @@ nbsCmmcPortMedium OBJECT-TYPE
         ::= { nbsCmmcPortEntry 35 }
 
 nbsCmmcPortConnector OBJECT-TYPE
-        SYNTAX      INTEGER {
-          unknown         (1), -- notSupported
-          removed         (2), -- notPresent
-          foDSC           (3),
-          foSC            (4),
-          cuRj45          (5),
-          foLC            (6), -- dual-fiber LC
-          coaxF           (7),
-          coaxBNC         (8),
-          coax2BNC        (9), -- Fibre Channel BNC/TNC
-          cuRj45wLEDs    (10),
-          cuRj11         (11),
-          cuDb9          (12), -- Fibre Channel style 1 copper connector
-          cuHssdc        (13), -- Fibre Channel style 2 copper connector
-          coaxHeader     (14),
-          foFiberJack    (15),
-          foMtRj         (16),
-          foMu           (17),
-          sg             (18),
-          foPigtail      (19),
-          cuPigtail      (20),
-          smb            (21),
-          firewireA      (22),
-          firewireB      (23),
-          cuRj48         (24),
-          fo1LC          (25), -- single-fiber LC
-          fo2ST          (26),
-          sataDevicePlug (27),
-          sataHostPlug   (28),
-          miniCoax       (29),
-          mpo            (30),  -- Multifiber Push On
-          miniSAS4x      (31),
-          cxp            (32)
-        }
+        SYNTAX      NbsCmmcEnumPortConnector
         MAX-ACCESS  read-only
         STATUS      current
         DESCRIPTION
@@ -5473,7 +5721,7 @@ nbsCmmcPortAmpOutputPwrAdmin OBJECT-TYPE
         ::= { nbsCmmcPortEntry 71 }
 
 nbsCmmcPortProtoCapabilities OBJECT-TYPE
-        SYNTAX      OCTET STRING(SIZE(0..10))
+        SYNTAX      OCTET STRING(SIZE(0..20))
         MAX-ACCESS  read-only
         STATUS      current
         DESCRIPTION
@@ -5619,11 +5867,11 @@ nbsCmmcPortCableLen OBJECT-TYPE
              If a port does not use this feature, this object should
              be notSupported (1).
 
-             T-carrier ports should specify a max cable length between
+             T1 T-carrier ports should specify a max cable length between
              0 to 655 feet using values len133 (2) through len655 (6).
 
-             E-carrier ports should use either the value shortHaul (7)
-             or longHaul (8)."
+             T3 T-carrier, E1/E3 E-carrier and STS-1 SONET ports should use
+             either the value shortHaul (7) or longHaul (8)."
         DEFVAL { notSupported }
         ::= { nbsCmmcPortEntry 77 }
 
@@ -5702,7 +5950,7 @@ nbsCmmcPortTransmitUnmapped OBJECT-TYPE
 
            Setting the value enabled(3) will cause this port to
            transmit even if unmappped, unless this entire port is
-           disabled via the nbsCmmcPortEnable object.
+           disabled via the nbsCmmcPortEnableAdmin object.
 
            The agent will report this object as notSupported(1) if the
            feature is unavailable for this port."
@@ -5788,8 +6036,8 @@ nbsCmmcPortEnableOper  OBJECT-TYPE
         STATUS      current
         DESCRIPTION
           "Actual current operational status of the port.  This object is
-           related to the nbsCmmcPortEnable object, where users specify the
-           administrative operational status desired.
+           related to the nbsCmmcPortEnableAdmin object, where users
+           specify the administrative operational status desired.
 
            The value notSupported (1) indicates that the port has no ability to
            disable the transceiver.
@@ -5907,6 +6155,145 @@ nbsCmmcPortSniffer OBJECT-TYPE
         DEFVAL { off }
         ::= { nbsCmmcPortEntry 92 }
 
+nbsCmmcPortExternalLink1 OBJECT-TYPE
+        SYNTAX      InterfaceIndex
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+          "Equivalent to the nbsCmmcPortRMChassis, nbsCmmcPortRMSlot,
+           and nbsCmmcPortRMPort triplet.
+
+           Set to 0 to indicate this port has no associated intra-node or inter-node
+           endpoint."
+
+        ::= { nbsCmmcPortEntry 93 }
+
+nbsCmmcPortExternalLink2 OBJECT-TYPE
+        SYNTAX      InterfaceIndex
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+          "For y-cable implementations - set by the user to indicate
+           the second intra-node endpoint of a y-cable.
+
+           Set to 0 to indicate this port has no associated intra-node or inter-node
+           y-cable endpoint."
+
+        ::= { nbsCmmcPortEntry 94 }
+
+nbsCmmcPortNVAreaBanks   OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The maximum number of executable images that can be stored
+             locally on this module.
+
+             This number does not count any memory banks that are in
+             a modular subcomponent of this card. Please refer to
+             nbsPartProgNVAreaStart and nbsPartProgNVAreaBanks for that
+             information.
+
+
+             Not supported value: 0"
+        DEFVAL { 0 }
+        ::= { nbsCmmcPortEntry 95 }
+
+nbsCmmcPortFirmwareCaps OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE(0..8))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "This bitmask indicates which executable images this module can
+             support.  This object is mandatory for all modules.
+
+             Bit 0 is reserved.
+
+             Subsequent bits refer to the nbsCmmcSysFirmwareTable.  Bit 1
+             corresponds to the first table entry, Bit 2 to the second entry,
+             and so on.  A bit is set (1) if that image is appropriate for this
+             module, cleared (0) if unavailable.
+
+             OCTET STRING bitmasks count the leftmost bit (MSB) as 0.
+
+             A zero length OCTET STRING indicates that the
+             nbsCmmcSysFirmwareTable is not supported by this agent."
+        ::= { nbsCmmcPortEntry 96 }
+
+nbsCmmcPortFirmwareLoad OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE(0..8))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "This bitmask indicates which executable images this module
+             has stored in its own NV area.  This object is mandatory for
+             all modules.
+
+             OCTET STRING bitmasks count the leftmost bit (MSB) as 0.  Bit 0
+             indicates whether an executable image is loading.
+
+             Subsequent bits refer to the nbsCmmcSysFirmwareTable.  Bit 1
+             corresponds to the first table entry, Bit 2 to the second entry,
+             and so on.  A bit is set (1) if that image is stored on this
+             module, cleared (0) if not.
+
+             Clearing bits has no effect. To erase an NV area, use the
+             nbsCmmcSysNVAreaTable.
+
+             Users may transfer a file to an NV area by setting the appropriate
+             file's bit and the loading (MSB) bit to one (1).  Adding a file
+             requires that the NM start a file transfer to this module, which
+             is a lengthy operation. If a transfer session is already active
+             (nbsCmmcSlotLoader is non-zero), writes to this object will be
+             rejected.
+
+             A zero length OCTET STRING indicates that the
+             nbsCmmcSysFirmwareTable is not supported by this agent."
+        ::= { nbsCmmcPortEntry 97 }
+
+nbsCmmcPortNVAreaAdmin OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "A SET on this object will force the corresponding
+             nbsCmmcSysNvAreaStatus to primary, set this module's other
+             memory banks to backup, and immediately load and execute
+             the firmware image contained in the specified memory bank.
+
+             A GET on this object will indicate the memory bank of this
+             module that is currently designated as primary.
+
+             Not supported value: -1"
+        DEFVAL { 0 }
+        ::= { nbsCmmcPortEntry 98 }
+
+nbsCmmcPortNVAreaOper OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The nbsCmmcSysNVAreaBank of nbsCmmcSysNVAreaTable corresponding
+             to the current operationally active firmware image.
+
+             0 indicates the current active image is NOT in the NVAreaTable.
+
+             Not supported value: -1"
+        DEFVAL { -1 }
+        ::= { nbsCmmcPortEntry 99 }
+
+nbsCmmcPortLoader OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The nbsCmmcSysLoaderIndex of nbsCmmcSysLoaderTable
+             corresponding to the current loading session.
+
+             0 indicates no loading session is active."
+        DEFVAL { 0 }
+        ::= { nbsCmmcPortEntry 100 }
+
 -- ************************************************************
 -- Objects in the SMTP (Simple Mail Transfer Protocol) group
 
@@ -5922,7 +6309,7 @@ nbsCmmcPortSniffer OBJECT-TYPE
 nbsCmmcSmtpDomainName OBJECT-TYPE
         SYNTAX      DisplayString(SIZE(0..50))
         MAX-ACCESS  read-write
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION   "This entry contains the device's domain name.
                        For example myDomain.com. It is used to identify
                        the sender's domain."
@@ -5932,7 +6319,7 @@ nbsCmmcSmtpDomainName OBJECT-TYPE
 nbsCmmcSmtpServerAddress OBJECT-TYPE
         SYNTAX      IpAddress
         MAX-ACCESS  read-write
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION   "Entry containing SMTP server's IP address."
 
         ::= { nbsCmmcSmtpGrp 2 }
@@ -5940,7 +6327,7 @@ nbsCmmcSmtpServerAddress OBJECT-TYPE
 nbsCmmcSmtpRcvrLevel OBJECT-TYPE
         SYNTAX      INTEGER
         MAX-ACCESS  read-only
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
          "Event severity level threshold for this  SMTP receiver.
           If the event severity level is at least nbsCmmcSmtpRcvrLevel.
@@ -5953,7 +6340,7 @@ nbsCmmcSmtpRcvrLevel OBJECT-TYPE
 nbsCmmcSmtpRcvrNum  OBJECT-TYPE
         SYNTAX      INTEGER
         MAX-ACCESS  read-only
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION   "Maximum number of SMTP receivers in nbsCmmcSmtpRcvrTable."
 
         ::= { nbsCmmcSmtpGrp 4 }
@@ -5961,7 +6348,7 @@ nbsCmmcSmtpRcvrNum  OBJECT-TYPE
 nbsCmmcSmtpRcvrTable      OBJECT-TYPE
         SYNTAX      SEQUENCE OF NbsCmmcSmtpRcvrEntry
         MAX-ACCESS  not-accessible
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION   "A list of SMTP receivers entries."
 
         ::= { nbsCmmcSmtpGrp 5 }
@@ -5969,7 +6356,7 @@ nbsCmmcSmtpRcvrTable      OBJECT-TYPE
 nbsCmmcSmtpRcvrEntry OBJECT-TYPE
         SYNTAX      NbsCmmcSmtpRcvrEntry
         MAX-ACCESS  not-accessible
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
              "Entry containing SMTP information for a particular
               receiver entry."
@@ -5986,7 +6373,7 @@ NbsCmmcSmtpRcvrEntry ::= SEQUENCE {
 nbsCmmcSmtpRcvrIndex  OBJECT-TYPE
         SYNTAX      INTEGER
         MAX-ACCESS  read-only
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
                 "The Email Recipient Index"
 
@@ -5995,7 +6382,7 @@ nbsCmmcSmtpRcvrIndex  OBJECT-TYPE
 nbsCmmcSmtpRcvrEmailAddress OBJECT-TYPE
         SYNTAX      DisplayString(SIZE(0..50))
         MAX-ACCESS  read-write
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
                  "Entry containing SMTP receiver's domain name (email address).
                   The default is the device's domain name, if set."
@@ -6008,7 +6395,7 @@ nbsCmmcSmtpRcvrStatus    OBJECT-TYPE
                       valid   (2)    -- entry is valid   (add)
         }
         MAX-ACCESS  read-write
-        STATUS      current
+        STATUS      deprecated
         DESCRIPTION
              "To add a new entry to the nbsCmmcSmtpRcvrTable, set this
               object to valid(2) for an IP address which is not
@@ -6094,8 +6481,8 @@ nbsCmmcSysLogTrapLevel OBJECT-TYPE
                       fatal      (2),
                       error      (3),
                       warning    (4),
-                      deprecated5(5),
-                      deprecated6(6),
+                      info       (5),
+                      memo       (6),
                       alarm      (7)
         }
         MAX-ACCESS  read-write
@@ -6699,6 +7086,23 @@ nbsCmmcTrapErrorInfo  OBJECT-TYPE
         DEFVAL { "Ethernet." }
         ::= { nbsCmmcTrapGrp 7 }
 
+nbsCmmcSlotModelLocked  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..50))
+        MAX-ACCESS  accessible-for-notify
+        STATUS      current
+        DESCRIPTION
+                "The model of the slot's saved configuration."
+        ::= { nbsCmmcTrapGrp 10 }
+
+nbsCmmcSlotModelInserted  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..50))
+        MAX-ACCESS  accessible-for-notify
+        STATUS      current
+        DESCRIPTION
+                "The model of the newly inserted module."
+        ::= { nbsCmmcTrapGrp 11 }
+
+
 
 -- ********************************************************************
 -- nbsCmmcTraps
@@ -6730,11 +7134,13 @@ nbsCmmcTrapDeviceRebooted  NOTIFICATION-TYPE
         ::= { nbsCmmcTraps0 3 }
 
 nbsCmmcTrapDeviceOnline  NOTIFICATION-TYPE
-        OBJECTS   { nbsCmmcTrapLastMessage }
+        OBJECTS   { nbsCmmcTrapLastMessage, nbsCmmcChassisIndex,
+                    nbsCmmcSlotIndex }
         STATUS      current
         DESCRIPTION
                 "Sent when device detects restoration of network
-                 communications.
+                 communications. ChassisIndex and SlotIndex indicate
+                 the location of the NM issuing the trap
 
                  This Notification should be of Severity WARNING."
         ::= { nbsCmmcTraps0 4 }
@@ -6936,7 +7342,6 @@ nbsCmmcTrapPortLoopbackOff  NOTIFICATION-TYPE
                  This Notification should be of Severity WARNING."
         ::= { nbsCmmcTraps0 22 }
 
---nbsCmmcTrapPortMaximumExceeded is not issued by accompanying SNMP agent
 nbsCmmcTrapPortMaximumExceeded  NOTIFICATION-TYPE
         OBJECTS   { nbsCmmcTrapLastMessage, nbsCmmcChassisIndex,
                       nbsCmmcSlotIndex, nbsCmmcPortIndex,
@@ -7126,7 +7531,6 @@ nbsCmmcTrapPortVoltsTooHigh  NOTIFICATION-TYPE
                  This Notification should be of Severity ERROR."
         ::= { nbsCmmcTraps0 35 }
 
---nbsCmmcTrapSwitchover is not issued by accompanying SNMP agent
 nbsCmmcTrapSwitchover  NOTIFICATION-TYPE
         OBJECTS   { nbsCmmcTrapLastMessage, nbsCmmcChassisIndex,
                       nbsCmmcSlotIndex, nbsCmmcPortIndex, nbsCmmcTrapPortIndex,
@@ -7275,7 +7679,6 @@ nbsCmmcTrapCpeFound  NOTIFICATION-TYPE
                 nbsCmmcChassisEnableModuleSpecificTraps."
         ::= { nbsCmmcTraps0 44 }
 
---nbsCmmcTrapPortReflectionDetected is not issued by accompanying SNMP agent 
 nbsCmmcTrapPortReflectionDetected  NOTIFICATION-TYPE
         OBJECTS   { nbsCmmcTrapLastMessage, nbsCmmcChassisIndex,
                       nbsCmmcSlotIndex, nbsCmmcPortIndex,
@@ -7289,7 +7692,6 @@ nbsCmmcTrapPortReflectionDetected  NOTIFICATION-TYPE
                 This Notification should be of Severity WARNING."
         ::= { nbsCmmcTraps0 45 }
 
---nbsCmmcTrapPortReflectionCeased is not issued by accompanying SNMP agent
 nbsCmmcTrapPortReflectionCeased  NOTIFICATION-TYPE
         OBJECTS   { nbsCmmcTrapLastMessage, nbsCmmcChassisIndex,
                       nbsCmmcSlotIndex, nbsCmmcPortIndex,
@@ -7442,5 +7844,110 @@ nbsCmmcTrapPortErrorsStopped  NOTIFICATION-TYPE
                 This Notification should be of Severity WARNING."
         ::= { nbsCmmcTraps0 56 }
 
-END
+nbsCmmcTrapChassisInsufficientPower  NOTIFICATION-TYPE
+        OBJECTS   { nbsCmmcTrapLastMessage, nbsCmmcChassisIndex,
+                    nbsCmmcChassisName }
+        STATUS      current
+        DESCRIPTION
+                "Sent when power on chassis changed to insufficient.
 
+                 This Notification should be of Severity ERROR."
+        ::= { nbsCmmcTraps0 57 }
+
+nbsCmmcTrapChassisSufficientPower  NOTIFICATION-TYPE
+        OBJECTS   { nbsCmmcTrapLastMessage, nbsCmmcChassisIndex,
+                    nbsCmmcChassisName }
+        STATUS      current
+        DESCRIPTION
+                "Sent when power on chassis changed to sufficient.
+
+                 This Notification should be of Severity ERROR."
+        ::= { nbsCmmcTraps0 58 }
+
+nbsCmmcTrapSlotModuleLocked  NOTIFICATION-TYPE
+        OBJECTS   { nbsCmmcTrapLastMessage, nbsCmmcChassisIndex,
+                    nbsCmmcSlotIndex, nbsCmmcChassisName,
+                    nbsCmmcSlotName, nbsCmmcSlotModelLocked,
+                    nbsCmmcSlotModelInserted }
+        STATUS      current
+        DESCRIPTION
+                "Sent when nbsCmmcSysLockTypes is enabled(3) and a card
+                 incompatible with a slot's locked configuration is
+                 inserted.
+
+                 This Notification should be of Severity ERROR."
+        ::= { nbsCmmcTraps0 59 }
+
+nbsCmmcTrapSelectLinkChanged  NOTIFICATION-TYPE
+        OBJECTS   { nbsCmmcTrapLastMessage, nbsCmmcChassisIndex,
+                    nbsCmmcSlotIndex, nbsCmmcPortIndex,
+                    nbsCmmcChassisName, nbsCmmcSlotName, nbsCmmcPortName,
+                    nbsCmmcPortSelectLink }
+        STATUS      current
+        DESCRIPTION
+               "Sent when a redundant port in a self-healing card
+                switches between active and standby.  The last varbind,
+                nbsCmmcPortSelectLink, indicates this port's new state.
+
+                This notification should come in a pair -- one trap for
+                the new active port, another for the new standby port.
+
+                This Notification should be of Severity WARNING."
+       ::= { nbsCmmcTraps0 60 }
+
+nbsCmmcTrapPowerSupplyRemoved  NOTIFICATION-TYPE
+        OBJECTS   { nbsCmmcTrapLastMessage, nbsCmmcChassisIndex,
+                     nbsCmmcTrapPowerSupplyId, nbsCmmcChassisName }
+        STATUS      current
+        DESCRIPTION
+                "Event triggered by physical removal of a power supply.
+
+                 This Notification should be of Severity ERROR."
+        ::= { nbsCmmcTraps0 66 }
+
+nbsCmmcTrapPowerSupplyInserted  NOTIFICATION-TYPE
+        OBJECTS   { nbsCmmcTrapLastMessage, nbsCmmcChassisIndex,
+                     nbsCmmcTrapPowerSupplyId, nbsCmmcChassisName }
+        STATUS      current
+        DESCRIPTION
+                "Triggered by physical insertion of a power supply.
+
+                 This Notification should be of Severity ERROR."
+        ::= { nbsCmmcTraps0 67 }
+
+nbsCmmcTrapFanRemoved NOTIFICATION-TYPE
+        OBJECTS   { nbsCmmcTrapLastMessage, nbsCmmcChassisIndex,
+                     nbsCmmcTrapFanId, nbsCmmcChassisName }
+        STATUS      current
+        DESCRIPTION
+                "Triggered by physical removal of fan assembly.
+
+                 This Notification should be of Severity WARNING."
+        ::= { nbsCmmcTraps0 68 }
+
+nbsCmmcTrapFanInserted  NOTIFICATION-TYPE
+        OBJECTS   { nbsCmmcTrapLastMessage, nbsCmmcChassisIndex,
+                     nbsCmmcTrapFanId, nbsCmmcChassisName }
+        STATUS      current
+        DESCRIPTION
+                "Triggered by physical insertion of fan assembly.
+
+                 This Notification should be of Severity WARNING."
+        ::= { nbsCmmcTraps0 69 }
+
+nbsCmmcTrapModuleStatusChanged  NOTIFICATION-TYPE
+        OBJECTS   { nbsCmmcTrapLastMessage, nbsCmmcChassisIndex,
+                     nbsCmmcSlotIndex, nbsCmmcSlotName,
+                     nbsCmmcSlotModuleStatus }
+        STATUS      current
+        DESCRIPTION
+                "Triggered when nbsCmmcSlotModuleStatus changes.
+
+                 If a module is unplugged and nbsCmmcSlotModuleStatus
+                 transitions directly to empty(2), a trap will not be
+                 generated.
+
+                 This Notification should be of Severity WARNING."
+        ::= { nbsCmmcTraps0 70 }
+
+END

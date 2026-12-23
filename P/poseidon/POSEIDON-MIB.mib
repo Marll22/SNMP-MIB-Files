@@ -1,9 +1,13 @@
---	POSEIDON-MIB 2.03
+--	POSEIDON-MIB 2.06
 --		History:
+--	2.07	7. 10.2009 Marek Koci    - sensorUnitString added, traps renamed
+--	2.06	10. 9.2009 Marek Koci    - universal 1-wire sensor supported
+--	2.05	11. 9.2008 Marek Koci    - new sensor units added
+--	2.04	14. 9.2007 Dusan Ferbas  - outMode added, node rename to reflect new behaviour for outputs
 --	2.03	20. 4.2007 Dusan Ferbas  - inpAlarmState added, also to inpChange trap
 --	2.02	 5. 9.2006 Rosta Hlebak  - unit type and sensor ID, temp -> sens, trap variable list changed
---	2.01	18. 4.2005 Jiri Sindelar - enterprise number changed from 17739 (DF Soft) to 21796 (HW group s.r.o)
---									 - output name & type added
+--	2.01	18. 4.2005 Jiri Sindelar - enterprise changed from 17739 (Embedded Technologies s.r.o.) to 21796 (HW group s.r.o)
+--					 - output name & type added
 --	1.05	 5. 5.2004 Dusan Ferbas  - MIB name changed to Poseidon, input and output variables into tables, their names settable
 --	1.04	 2. 1.2004 Dusan Ferbas  - alarm table added
 --	1.03	21.11.2003 Dusan Ferbas  - Modified
@@ -11,28 +15,31 @@
 --
 --
 --
---  This is a MIB file for Poseidon products family, environment sensors & Digital I/O over IP with using XML, SNMP, Modbus/TCP 
+--  This is a MIB file for Poseidon product family - environment sensors & digital I/O over IP via XML, SNMP, Modbus/TCP 
 --  Availabe sensors: Temperature, Humidity, Voltage, Current, Power comsuption (110/230V) Industrial standards 
 --
 --  ---------------------  Poseidon Family ----------------------
 --
---  Poseidon model 3262:     2 sensors
---  Poseidon model 3265:     5 sensors 
---  Poseidon model 3266:     3 sensors, 4 Inputs
---  Poseidon model 3268:     4 sensors, 4 Inputs, 2 Outputs
---  Poseidon model 1250:    40 sensors, 3 Inputs, 2 Outputs
-
+--  Poseidon model 3262:     6 sensors
+--  Poseidon model 3265:     5 sensors,  GSM
+--  Poseidon model 3266:     3 sensors,  4 Inputs
+--  Poseidon model 3268:     4 sensors,  4 Inputs, 2 Outputs
+--  Poseidon model 1250:    42 sensors,  3 Inputs, 2 Outputs, GSM
+--  Poseidon model 2250:    42 sensors,  3 Inputs, 2 Outputs, GSM
+--  Poseidon model 2261:    42 sensors,  3 Inputs, 2 Outputs
+--  Poseidon model 3468:     4 sensors,  4 Inputs, 2 Outputs
+--  Poseidon model Sitemon: 12 sensors, 16 Inputs, 4 Outputs
+--  Poseidon model 4001:    16 sensors,  8 Inputs, 4 Outputs, GSM
+--  Poseidon model 4002:    16 sensors,  6 Inputs, 2 Outputs, GSM
 
 POSEIDON-MIB DEFINITIONS ::= BEGIN
 IMPORTS
 	OBJECT-TYPE
 		FROM RFC-1212
-	TimeTicks, Gauge, enterprises
+	Gauge, enterprises
 		FROM RFC1155-SMI
-	Gauge32 FROM SNMPv2-SMI
-	DisplayString
-		FROM RFC1213-MIB
-	TRAP-TYPE FROM RFC-1215;
+	DisplayString, sysName
+		FROM RFC1213-MIB;
 
 
 --
@@ -42,14 +49,22 @@ IMPORTS
 PositiveInteger ::= INTEGER (1..2147483647)	-- 0x7FFF FFFF
 
 OnOff ::= INTEGER {
-		off (1),
-		on (2)
+		off (0),
+		on (1)
 	}
 
 OutputType ::= INTEGER {
-	onOff (0),
- 	rts (1),
- 	dtr (2)
+		onOff (0),
+		rts (1),
+		dtr (2)
+	}
+
+OutputMode ::= INTEGER {
+		manual (0),
+		autoAlarm (1),
+		autoTriggerEq (2),
+		autoTriggerHi (3),
+		autoTriggerLo (4)
 	}
 
 UnitType ::= INTEGER {
@@ -58,10 +73,14 @@ UnitType ::= INTEGER {
 		kelvin (2),
 		percent(3),
 		volt (4),
-		miliamper (5),
-		nounit (6),
+		miliAmper (5),
+		noUnit (6),
 		pulse (7),
-		switch (8)
+		switch (8),
+		dewPoint (9),
+		absoluteHumidity (10),
+		pressure (11),
+		universal (12)
 	}
 
 InputAlarmSetup ::= INTEGER {
@@ -71,8 +90,8 @@ InputAlarmSetup ::= INTEGER {
 	}
 
 InputAlarmState ::= INTEGER {
-		normal (1),
-		alarm (2)
+		normal (0),
+		alarm (1)
 	}
 
 SensorState ::= INTEGER {
@@ -88,6 +107,7 @@ SensorName ::= DisplayString (SIZE (0..15))
 
 SensorValue ::= INTEGER
 SensorString ::= DisplayString (SIZE (0..10))
+SensorUnitString ::= DisplayString (SIZE (0..4))
 
 SensorFlags ::= INTEGER	-- will hold info that this sensor has alarm (trap) enabled
 			-- and/or sets output pin (thermostat functionality)
@@ -108,6 +128,7 @@ poseidon	OBJECT IDENTIFIER ::= { charonII 3 }
 
 -- Application Nodes
 
+info	OBJECT IDENTIFIER ::= { poseidon 70 }
 setup	OBJECT IDENTIFIER ::= { poseidon 99 }
 
 inpTable OBJECT-TYPE
@@ -130,7 +151,7 @@ inpEntry OBJECT-TYPE
 
 InpEntry ::= SEQUENCE {
 	inpIndex	PositiveInteger,
-	inpState	OnOff,
+	inpValue	OnOff,
 	inpName		IOName,
 	inpAlarmSetup	InputAlarmSetup,
 	inpAlarmState	InputAlarmState
@@ -144,12 +165,12 @@ inpIndex OBJECT-TYPE
 		"The binary input index."
 	::= { inpEntry 1 }
 
-inpState OBJECT-TYPE
+inpValue OBJECT-TYPE
 	SYNTAX	OnOff
 	ACCESS	read-only
 	STATUS	current
 	DESCRIPTION
-		"The binary input state."
+		"The binary input value."
 	::= { inpEntry 2 }
 
 inpName OBJECT-TYPE
@@ -166,7 +187,7 @@ inpAlarmSetup OBJECT-TYPE
 	STATUS	current
 	DESCRIPTION
 		"You can enable alarm for this binary input.
-		Alarm can be inactive or active for ON/OFF state."
+		Alarm can be inactive or active for On/Off state."
 	::= { inpEntry 4 }
 
 inpAlarmState OBJECT-TYPE
@@ -198,9 +219,10 @@ outEntry OBJECT-TYPE
 
 OutEntry ::= SEQUENCE {
 	outIndex	PositiveInteger,
-	outState	OnOff,
+	outValue	OnOff,
 	outName		IOName,
-	outType		OutputType
+	outType		OutputType,
+	outMode		OutputMode
 }
 
 outIndex OBJECT-TYPE
@@ -211,12 +233,12 @@ outIndex OBJECT-TYPE
 		"The binary output index."
 	::= { outEntry 1 }
 
-outState OBJECT-TYPE
+outValue OBJECT-TYPE
 	SYNTAX	OnOff
 	ACCESS	read-write
 	STATUS	current
 	DESCRIPTION
-		"The binary output state. 0 off(open), 1 on(close), 2 off if any alarm, 3 on if any alarm"
+		"The binary output value. 0 off(open), 1 on(close)"
 	::= { outEntry 2 }
 
 outName OBJECT-TYPE
@@ -232,8 +254,17 @@ outType OBJECT-TYPE
 	ACCESS	read-only
 	STATUS	current
 	DESCRIPTION
-		"The binary output type. 0 relay (off, on), 1 rts (-10,+10v), 2 dtr (0,10v)"
+		"The binary output type. 0 relay (off, on), 1 rts (-10,+10V), 2 dtr (0,10V)"
 	::= { outEntry 4 }
+
+outMode OBJECT-TYPE
+	SYNTAX	OutputMode
+	ACCESS	read-write
+	STATUS	current
+	DESCRIPTION
+		"The binary output mode. 0 manual, 1 autoAlarm,
+		2 autoTriggerEq, 3 autoTriggerHi, 4 autoTriggerLo"
+	::= { outEntry 5 }
 
 
 -- Table has to be last in a branch to satisfy snmp walk engine implementation
@@ -262,9 +293,10 @@ SensEntry ::= SEQUENCE {
 	sensState		SensorState,
 	sensString		SensorString,
 	sensValue		SensorValue,
-	sensValueRaw	SensorValue,
+	sensValueRaw		SensorValue,
 	sensID			SensorID,
-	sensUnit		UnitType
+	sensUnit		UnitType,
+	sensUnitString		SensorUnitString
 }
 
 sensIndex OBJECT-TYPE
@@ -282,7 +314,6 @@ sensName OBJECT-TYPE
 	DESCRIPTION
 		"The sensor name."
 	::= { sensEntry 2 }
-
 
 sensState OBJECT-TYPE
 	SYNTAX	SensorState
@@ -327,7 +358,6 @@ sensID OBJECT-TYPE
 		"The sensor ID."
 	::= { sensEntry 8 }
 
-
 sensUnit OBJECT-TYPE
 	SYNTAX	UnitType
 	ACCESS	read-only
@@ -335,6 +365,14 @@ sensUnit OBJECT-TYPE
 	DESCRIPTION
 		"The sensor unit."
 	::= { sensEntry 9 }
+
+sensUnitString OBJECT-TYPE
+	SYNTAX	SensorUnitString
+	ACCESS	read-only
+	STATUS	current
+	DESCRIPTION
+		"The string representation of sensor unit."
+	::= { sensEntry 10 }
 
 
 -- The Alarm group.
@@ -449,6 +487,17 @@ tsAlarmTime OBJECT-TYPE
 	::= { tsAlarmEntry 5 }
 
 
+-- Application Info
+
+infoAddressMAC OBJECT-TYPE
+	SYNTAX	DisplayString (SIZE (0..17))
+	ACCESS	read-only
+	STATUS	current
+	DESCRIPTION
+		"MAC address in text form.
+		It is here to distinguish devices in trap messages."
+	::= { info 1 }
+
 -- Application Setup
 
 sensSetup	OBJECT IDENTIFIER ::= { setup 1 }
@@ -484,7 +533,7 @@ sensSetupEntry OBJECT-TYPE
 SensSetupEntry ::= SEQUENCE {
 	sensSetupIndex	PositiveInteger,
 	sensSetupName	SensorName,
-	sensFlags		SensorFlags,
+	sensFlags	SensorFlags,
 	sensLimitMin	SensorValue,
 	sensLimitMax	SensorValue,
 	sensHysteresis	SensorValue
@@ -547,23 +596,25 @@ sensHysteresis OBJECT-TYPE
 
 -- Trap Definitions ------------------------------------------------------------
 
-inpChange	TRAP-TYPE
+inpAlarmStateChanged TRAP-TYPE
 	ENTERPRISE	poseidon
-	VARIABLES	{ inpName, inpState, inpAlarmState }
+	VARIABLES	{ sysName, infoAddressMAC, inpName, inpValue, inpAlarmState }
 	DESCRIPTION
-		"Input changed."
+		"Input state entered/left alarm condition.
+		This trap always follows tsTrapAlarmStart/tsTrapAlarmEnd."
 	::= 1
 
-sensStateChanged	TRAP-TYPE
+sensAlarmStateChanged TRAP-TYPE
 	ENTERPRISE	poseidon
-	VARIABLES	{ sensName, sensID, sensState, sensValue, sensUnit }
+	VARIABLES	{ sysName, infoAddressMAC, sensName, sensID, sensState, sensValue, sensUnit }
 	DESCRIPTION
-		"Sensor n changed its state."
+		"Nth sensor state entered/left alarm condition.
+		This trap always follows tsTrapAlarmStart/tsTrapAlarmEnd."
 	::= 2
 
-tsTrapNewAlarm	TRAP-TYPE
+tsTrapAlarmStart TRAP-TYPE
 	ENTERPRISE	poseidon
-	VARIABLES	{ tsAlarmId, tsAlarmDescr }
+	VARIABLES	{ sysName, infoAddressMAC, tsAlarmId, tsAlarmDescr }
 	DESCRIPTION
 		"This trap is sent each time an alarm is inserted
 		into to the alarm table.  It is sent on the insertion
@@ -572,7 +623,7 @@ tsTrapNewAlarm	TRAP-TYPE
 
 tsTrapAlarmEnd TRAP-TYPE
 	ENTERPRISE	poseidon
-	VARIABLES	{ tsAlarmId, tsAlarmDescr }
+	VARIABLES	{ sysName, infoAddressMAC, tsAlarmId, tsAlarmDescr }
 	DESCRIPTION
 		"This trap is sent each time an alarm is removed
 		from the alarm table.  It is sent on the removal
@@ -581,3 +632,4 @@ tsTrapAlarmEnd TRAP-TYPE
 
 
 END
+

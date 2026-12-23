@@ -1,10 +1,11 @@
+-- Copyright (C) 2018 by HUAWEI TECHNOLOGIES. All rights reserved.
 -- Description: HUAWEI Private Extended Interface MIB
 -- Reference:
--- Version: V1.0
+-- Version: V2.21
 -- History:
--- Version: V1.1
+-- Version: V2.0
 -- History:
---              Yang Jishang,2009-05-04, Add one table for CDP compliance.       
+--              Yang Jishang,2009-05-04, Add one table for Mdn compliance.       
 -- ==================================================================
 -- ==================================================================
 -- 
@@ -28,30 +29,69 @@ HUAWEI-LLDP-MIB DEFINITIONS ::= BEGIN
         FROM IF-MIB
 
     lldpPortConfigPortNum,lldpLocSysCapSupported,lldpLocSysCapEnabled,
-    LldpPortNumber,LldpPortId
+    LldpPortNumber,LldpPortId,lldpRemEntry,LldpManAddress,LldpManAddrIfSubtype,
+    lldpRemTimeMark,lldpRemLocalPortNum,lldpRemIndex,LldpChassisId,LldpSystemCapabilitiesMap
       	FROM LLDP-MIB  
-
+    
+    AddressFamilyNumbers
+        FROM IANA-ADDRESS-FAMILY-NUMBERS-MIB
+        
     hwDatacomm
         FROM HUAWEI-MIB;
  
     hwLldpMIB MODULE-IDENTITY
-        LAST-UPDATED "200611240000Z"          -- November 24, 2006 at 00:00 GMT
+        LAST-UPDATED "201808300000Z"
 
         ORGANIZATION 
-            "Huawei Technologies co., Ltd."
+            "Huawei Technologies Co.,Ltd."
         CONTACT-INFO 
-            "VRP Team Huawei Technologies co., Ltd.
-            Huawei Bld., NO.3 Xinxi Rd., 
-            Shang-Di Information Industry Base,
-            Hai-Dian District Beijing P.R. China
-            http://www.huawei.com
-        Zip:100085
-            "
+            "Huawei Industrial Base
+              Bantian, Longgang
+               Shenzhen 518129
+               People's Republic of China
+               Website: http://www.huawei.com
+               Email: support@huawei.com
+             "
         DESCRIPTION
             "This file is an extension of LLDP-MIB. It provides such functions of 
            globally enabling or disabling the LLDP protocol, enabling the global
            alarm, clearing statistics on ports and configuring network management 
            IP addresses and some alarms."
+        REVISION "201808300000Z"
+        DESCRIPTION "add trap hwLldpInterfaceParaChange"
+
+        REVISION  "201804070000Z"
+        DESCRIPTION "add hwLldpRemManAddrTable"
+
+        REVISION  "201803270000Z"
+        DESCRIPTION "modify decription of hwLldpNotificationEnable"
+
+        REVISION  "201708172019Z"
+        DESCRIPTION "modify decription of hwLldpMdnRemTable"
+
+        REVISION  "201707200000Z"
+        DESCRIPTION "add trap hwLldpDdpTrapObjects"
+
+        REVISION "201707130000Z"
+        DESCRIPTION "edit hwLldpEnable  description"
+
+        REVISION "201705220000Z"
+        DESCRIPTION "add hwLldpDdpFilterType"
+
+        REVISION "201612240000Z"
+        DESCRIPTION "add hwLldpRemNetworkIdTable"
+
+        REVISION "201605160000Z"
+        DESCRIPTION "add trap hwLldpInterfaceRemTablesChange"
+	
+        REVISION  "201503311730Z"
+        DESCRIPTION "add trap hwLldpRateExcessive"
+        
+        REVISION  "201503101558Z"
+        DESCRIPTION "modify hwLldpCounterReset" 
+        
+
+
             ::= { hwDatacomm 134 }  
          
       -- Textual Convention
@@ -87,6 +127,50 @@ HUAWEI-LLDP-MIB DEFINITIONS ::= BEGIN
 
   hwLldpConfiguration  OBJECT IDENTIFIER ::= { hwLldpObjects 1}      
   hwLldpRemoteSystemData  OBJECT IDENTIFIER ::= { hwLldpObjects 2} 
+  hwLldpInterfaceRemData  OBJECT IDENTIFIER ::= { hwLldpObjects 3} 
+  hwLldpTrapObjects OBJECT IDENTIFIER ::= { hwLldpObjects 51 }
+  hwLldpDdpFilterType OBJECT IDENTIFIER ::= { hwLldpObjects 53 }
+
+  hwLldpDdpFilterTypeTable OBJECT-TYPE
+	SYNTAX SEQUENCE OF HwLldpDdpFilterTypeEntry
+	MAX-ACCESS not-accessible
+	STATUS current
+	DESCRIPTION
+		"Description."
+			::= { hwLldpDdpFilterType 1 }
+
+  hwLldpDdpFilterTypeEntry OBJECT-TYPE
+	SYNTAX HwLldpDdpFilterTypeEntry
+	MAX-ACCESS not-accessible
+	STATUS current
+	DESCRIPTION
+		"Description."
+	INDEX { hwLldpDdpIfIndex }
+			::= { hwLldpDdpFilterTypeTable 1 }
+
+		
+  HwLldpDdpFilterTypeEntry ::=
+	SEQUENCE { 
+		hwLldpDdpIfIndex
+			Integer32,
+		hwLldpDdpSetFilterType
+			Integer32
+			 }
+  hwLldpDdpIfIndex OBJECT-TYPE
+		SYNTAX Integer32
+			MAX-ACCESS not-accessible
+			STATUS current
+			DESCRIPTION
+				"Description."
+			::= { hwLldpDdpFilterTypeEntry 1 }
+
+  hwLldpDdpSetFilterType OBJECT-TYPE
+			SYNTAX Integer32 (0..2)
+			MAX-ACCESS read-write
+			STATUS current
+			DESCRIPTION
+				"Description."
+			::= { hwLldpDdpFilterTypeEntry 2 }
 
   hwLldpEnable OBJECT-TYPE 
 	SYNTAX EnabledStatus
@@ -94,8 +178,7 @@ HUAWEI-LLDP-MIB DEFINITIONS ::= BEGIN
 	STATUS current
 	DESCRIPTION
 		"Globally enable or disable the LLDP configuration. If the hwLldpEnable 
-        is 1, LLDP is enabled. If the hwLldpEnable is 2, LLDP is disabled. 
-        By default, LLDP is disabled."   
+        is 1, LLDP is enabled. If the hwLldpEnable is 2, LLDP is disabled. "   
 	::= { hwLldpConfiguration 1 }   
 
   hwLldpLocManIPAddr OBJECT-TYPE 
@@ -120,7 +203,7 @@ HUAWEI-LLDP-MIB DEFINITIONS ::= BEGIN
 		MAX-ACCESS read-write
 		STATUS current
 		DESCRIPTION
-			"Clears the statistics of packets received and sent on all ports."   
+			"Clears the statistics of neighbours received and sent for trap informations."   
 		::= { hwLldpConfiguration 3 } 
 		
 	hwLldpNotificationEnable OBJECT-TYPE 
@@ -130,8 +213,7 @@ HUAWEI-LLDP-MIB DEFINITIONS ::= BEGIN
 		DESCRIPTION
 			"The global alarming that is used to control alarms on all ports.
              If it is 1, the global alarming is enabled. If it is 2, the global
-             alarming is disabled.
-			By default, the global alarming is enabled."     
+             alarming is disabled."     
 		::= { hwLldpConfiguration 4 } 
 
    hwLldpPortConfigTable  OBJECT-TYPE
@@ -203,7 +285,7 @@ HUAWEI-LLDP-MIB DEFINITIONS ::= BEGIN
         SYNTAX INTEGER
             {
             lldp(1),
-            cdp(2),
+            mdn(2),
             unknown(255)
             }
     	MAX-ACCESS read-only
@@ -212,48 +294,44 @@ HUAWEI-LLDP-MIB DEFINITIONS ::= BEGIN
    				"Protocol type of the remote neighbour."     
    		::= {hwLldpRemProtoTypeEntry 1}
    		
-   hwCdpRemTable  OBJECT-TYPE
-        SYNTAX SEQUENCE OF HwCdpRemEntry
+   hwLldpMdnRemTable  OBJECT-TYPE
+        SYNTAX SEQUENCE OF HwLldpMdnRemEntry
         MAX-ACCESS not-accessible
         STATUS current
         DESCRIPTION 
-	 	 	"CDP remote neighbour table."
+       "Remote MDN neighbor query table."
         ::= { hwLldpRemoteSystemData  2 }
 
-   hwCdpRemEntry OBJECT-TYPE
-        SYNTAX HwCdpRemEntry
+   hwLldpMdnRemEntry OBJECT-TYPE
+        SYNTAX HwLldpMdnRemEntry
 		MAX-ACCESS not-accessible
         STATUS current
         DESCRIPTION 
-           	"Entries of the CDP remote neighbour table."
+           	"Entries of the MacAddress discovery neighbour remote table."
  	    INDEX {
-	    hwCdpRemLocalPortNum,
-	    hwCdpRemIndex
+	    hwLldpMdnRemLocalPortNum,
+	    hwLldpMdnRemIndex
 	    }
-        ::= { hwCdpRemTable 1}  
+        ::= { hwLldpMdnRemTable 1}  
    
-   HwCdpRemEntry ::=
+   HwLldpMdnRemEntry ::=
     	SEQUENCE  {    
-   hwCdpRemLocalPortNum LldpPortNumber,
-   hwCdpRemIndex Integer32,  
-   hwCdpRemLocalPortId LldpPortId,
-   hwCdpRemDeviceId DisplayString,
-   hwCdpRemPortId DisplayString,
-   hwCdpRemVersion DisplayString,
-   hwCdpRemPlatform DisplayString,
-   hwCdpRemMacAddr MacAddress
+   hwLldpMdnRemLocalPortNum LldpPortNumber,
+   hwLldpMdnRemIndex Integer32,  
+   hwLldpMdnRemLocalPortId LldpPortId,  
+   hwLldpMdnRemMacAddr MacAddress
    }
     				 
-   hwCdpRemLocalPortNum  OBJECT-TYPE
+   hwLldpMdnRemLocalPortNum  OBJECT-TYPE
       SYNTAX LldpPortNumber
     	MAX-ACCESS not-accessible
     	STATUS current
    		DESCRIPTION 
    				"The index value used to identify the local port associated with 
    				this entry."     
-   		::= {hwCdpRemEntry 1}  
-   				
-   hwCdpRemIndex  OBJECT-TYPE
+   		::= {hwLldpMdnRemEntry 1} 
+   		   		
+   hwLldpMdnRemIndex  OBJECT-TYPE
       SYNTAX Integer32
     	MAX-ACCESS not-accessible
     	STATUS current
@@ -261,58 +339,372 @@ HUAWEI-LLDP-MIB DEFINITIONS ::= BEGIN
    				"This object represents an arbitrary local integer value used to 
    				identify a particular connection instance, unique only for the 
    				indicated remote system."     
-   		::= {hwCdpRemEntry 2}   
+   		::= {hwLldpMdnRemEntry 2}   
    		
-   hwCdpRemLocalPortId  OBJECT-TYPE
+   hwLldpMdnRemLocalPortId  OBJECT-TYPE
       SYNTAX LldpPortId
     	MAX-ACCESS read-only
     	STATUS current
    		DESCRIPTION 
 		        "The string value used to identify the port component
 		        associated with a given port in the local system."   
-   		::= {hwCdpRemEntry 3} 
-   		  		
-   hwCdpRemDeviceId  OBJECT-TYPE
-      SYNTAX DisplayString
-    	MAX-ACCESS read-only
-    	STATUS current
-   		DESCRIPTION 
-   				"The Device-ID string as reported in the most recent CDP message."     
-   		::= {hwCdpRemEntry 4} 
-   		
-   hwCdpRemPortId  OBJECT-TYPE
-      SYNTAX DisplayString
-    	MAX-ACCESS read-only
-    	STATUS current
-   		DESCRIPTION 
-   				"The Port-ID string as reported in the most recent CDP message."     
-   		::= {hwCdpRemEntry 5}  
-   		
-   hwCdpRemVersion  OBJECT-TYPE
-      SYNTAX DisplayString
-    	MAX-ACCESS read-only
-    	STATUS current
-   		DESCRIPTION 
-   				"The Version string as reported in the most recent CDP message."     
-   		::= {hwCdpRemEntry 6} 
-   		
-   hwCdpRemPlatform  OBJECT-TYPE
-      SYNTAX DisplayString
-    	MAX-ACCESS read-only
-    	STATUS current
-   		DESCRIPTION 
-   				"The Device's Hardware Platform as reported in the most recent 
-   				CDP message."     
-   		::= {hwCdpRemEntry 7} 
-   		
-   hwCdpRemMacAddr  OBJECT-TYPE
+   		::= {hwLldpMdnRemEntry 3} 
+   		     		
+   hwLldpMdnRemMacAddr  OBJECT-TYPE
       SYNTAX MacAddress
     	MAX-ACCESS read-only
     	STATUS current
    		DESCRIPTION 
-   				"The Port's MacAddress as reported in the most recent CDP packet."     
-   		::= {hwCdpRemEntry 8}   		   		    		  		  		   		   		
-   
+   				"The MacAddress of LLDP MacAddress discovery neighbor."     
+   		::= {hwLldpMdnRemEntry 8}  
+    --hwLldpRemManAddrTable : Management addresses of the remote system
+    --
+    hwLldpRemManAddrTable OBJECT-TYPE
+    SYNTAX SEQUENCE OF HwLldpRemManAddrEntry
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION
+        "This table contains one or more rows per management address
+        information on the remote system learned on a particular port
+        contained in the local chassis known to this agent."
+    ::= { hwLldpRemoteSystemData 4 } 
+    
+    hwLldpRemManAddrEntry OBJECT-TYPE
+    SYNTAX HwLldpRemManAddrEntry
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION
+        "Management address information about a particular chassis
+        component. There may be multiple management addresses
+        configured on the remote system identified by a particular
+        lldpRemIndex whose information is received on
+        lldpRemLocalPortNum of the local system. Each management
+        address should have distinct 'management address
+        type' (hwLldpRemManAddrSubtype) and 'management address'
+        (hwLldpRemManAddr.)
+        Entries may be created and deleted in this table by the
+        agent."
+    INDEX { lldpRemTimeMark,
+    lldpRemLocalPortNum,
+    lldpRemIndex,
+    hwLldpRemManAddrSubtype,
+    hwLldpRemManAddr
+    }
+    ::= { hwLldpRemManAddrTable 1 }   
+    
+    HwLldpRemManAddrEntry ::= SEQUENCE {
+    hwLldpRemManAddrSubtype AddressFamilyNumbers,
+    hwLldpRemManAddr LldpManAddress,
+    hwLldpRemManAddrIfSubtype LldpManAddrIfSubtype,
+    hwLldpRemManAddrIfId Integer32,
+    hwLldpRemManAddrOID OBJECT IDENTIFIER
+    }                       
+    
+    hwLldpRemManAddrSubtype OBJECT-TYPE
+    SYNTAX AddressFamilyNumbers
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "The type of management address identifier encoding used in
+        the associated 'lldpRemManagmentAddr' object."
+    REFERENCE
+        "IEEE Std 802.1AB-2005 9.5.9.3"
+    ::= { hwLldpRemManAddrEntry 1 }    
+    
+    hwLldpRemManAddr OBJECT-TYPE
+    SYNTAX LldpManAddress
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "The string value used to identify the management address
+        component associated with the remote system. The purpose
+        of this address is to contact the management entity."
+    REFERENCE
+        "IEEE Std 802.1AB-2005 9.5.9.4"
+    ::= { hwLldpRemManAddrEntry 2 }     
+    
+    hwLldpRemManAddrIfSubtype OBJECT-TYPE
+    SYNTAX LldpManAddrIfSubtype
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "The enumeration value that identifies the interface numbering
+        method used for defining the interface number, associated
+        with the remote system."
+    REFERENCE
+        "IEEE Std 802.1AB-2005 9.5.9.5"
+    ::= { hwLldpRemManAddrEntry 3 }    
+    
+    hwLldpRemManAddrIfId OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "The integer value used to identify the interface number
+        regarding the management address component associated with
+        the remote system."
+    REFERENCE
+        "IEEE Std 802.1AB-2005 9.5.9.6"
+    ::= { hwLldpRemManAddrEntry 4 }   
+    
+    hwLldpRemManAddrOID OBJECT-TYPE
+    SYNTAX OBJECT IDENTIFIER
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION
+        "The OID value used to identify the type of hardware component
+        or protocol entity associated with the management address
+        advertised by the remote system agent."
+    REFERENCE
+        "IEEE Std 802.1AB-2005 9.5.9.8"
+    ::= { hwLldpRemManAddrEntry 5 }     
+   hwLldpRemNetworkIdTable  OBJECT-TYPE
+        SYNTAX SEQUENCE OF HwLldpRemNetworkIdEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "LLDP remote neighbour network id table."
+        ::= { hwLldpRemoteSystemData  3 }	
+   	
+	hwLldpRemNetworkIdEntry OBJECT-TYPE
+        SYNTAX HwLldpRemNetworkIdEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+           "Entries of the LLDP remote neighbour network id table."
+        AUGMENTS  {   lldpRemEntry  }
+        ::= { hwLldpRemNetworkIdTable 1}
+		
+    HwLldpRemNetworkIdEntry ::=
+            SEQUENCE  {				  
+                      hwLldpRemNetworkId OCTET STRING
+                      }
+	
+    hwLldpRemNetworkId  OBJECT-TYPE
+        SYNTAX OCTET STRING
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Network id of the remote neighbour."
+        ::= {hwLldpRemNetworkIdEntry 1}
+	
+   hwLldpInterfaceRemTable  OBJECT-TYPE
+      SYNTAX SEQUENCE OF HwLldpInterfaceRemEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION 
+	 	 	"The LLDP remote table."
+        ::= { hwLldpInterfaceRemData  1 }
+		
+   hwLldpInterfaceRemEntry OBJECT-TYPE
+      SYNTAX HwLldpInterfaceRemEntry
+		MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION 
+           	"Entries of the LLDP remote table."
+ 	    INDEX {
+	        hwLldpRemTablesChangeIfIndex
+	    }
+        ::= { hwLldpInterfaceRemTable 1}  
+		
+  HwLldpInterfaceRemEntry ::=
+	  SEQUENCE  { 
+			   hwLldpRemTablesChangeIfIndex InterfaceIndex,
+			   hwLldpRemTablesChangeType INTEGER,  
+			   hwLldpInterfaceRemAdds Integer32,  
+			   hwLldpInterfaceRemDeletes Integer32
+			   }
+
+   hwLldpRemTablesChangeIfIndex OBJECT-TYPE 
+	  SYNTAX InterfaceIndex
+	    MAX-ACCESS not-accessible
+	    STATUS current
+	    DESCRIPTION
+		      "The LLDP neighbors of this interface was changed."   
+	    ::= { hwLldpInterfaceRemEntry 1 }  
+		
+   hwLldpRemTablesChangeType OBJECT-TYPE 
+	  SYNTAX INTEGER {
+        added(1),
+        deleted(2)
+        }    
+	    MAX-ACCESS accessible-for-notify
+	    STATUS current
+	    DESCRIPTION
+		      "The change type of LLDP remote tables."   
+	    ::= { hwLldpInterfaceRemEntry 2 }  
+
+   hwLldpInterfaceRemAdds OBJECT-TYPE 
+	  SYNTAX Integer32
+	    MAX-ACCESS accessible-for-notify
+	    STATUS current
+	    DESCRIPTION
+		      "The number of LLDP neighbors inserted."   
+	    ::= { hwLldpInterfaceRemEntry 3 }
+
+   hwLldpInterfaceRemDeletes OBJECT-TYPE 
+	  SYNTAX Integer32
+	    MAX-ACCESS accessible-for-notify
+	    STATUS current
+	    DESCRIPTION
+		      "The number of LLDP neighbors deleted."   
+	    ::= { hwLldpInterfaceRemEntry 4 }
+
+  hwLldpDdpTrapObjects OBJECT IDENTIFIER ::= { hwLldpObjects 52 }	 
+  hwLldpDdpTrapLocalSN OBJECT-TYPE
+		SYNTAX OCTET STRING
+		MAX-ACCESS accessible-for-notify
+		STATUS current
+		DESCRIPTION
+			"Description."
+		::= { hwLldpDdpTrapObjects 1 }	
+  hwLldpDdpTrapLocalIfindex OBJECT-TYPE
+		SYNTAX Integer32
+		MAX-ACCESS accessible-for-notify
+		STATUS current
+		DESCRIPTION
+			"Description."
+		::= { hwLldpDdpTrapObjects 2 }
+  hwLldpDdpTrapLocalIP OBJECT-TYPE
+		SYNTAX IpAddress
+		MAX-ACCESS accessible-for-notify
+		STATUS current
+		DESCRIPTION
+			"Description."
+		::= { hwLldpDdpTrapObjects 3 }
+  hwLldpDdpTrapLocalMAC OBJECT-TYPE
+		SYNTAX MacAddress
+		MAX-ACCESS accessible-for-notify
+		STATUS current
+		DESCRIPTION
+			"Description."
+		::= { hwLldpDdpTrapObjects 4 }
+  hwLldpDdpTrapNbrSN OBJECT-TYPE
+		SYNTAX OCTET STRING
+		MAX-ACCESS accessible-for-notify
+		STATUS current
+		DESCRIPTION
+			"Description."
+		::= { hwLldpDdpTrapObjects 5 }
+hwLldpDdpTrapNbrIfindex OBJECT-TYPE
+		SYNTAX Integer32
+		MAX-ACCESS accessible-for-notify
+		STATUS current
+		DESCRIPTION
+			"Description."
+		::= { hwLldpDdpTrapObjects 6 }
+	hwLldpDdpTrapNbrIP OBJECT-TYPE
+		SYNTAX IpAddress
+		MAX-ACCESS accessible-for-notify
+		STATUS current
+		DESCRIPTION
+			"Description."
+		::= { hwLldpDdpTrapObjects 7 }
+	hwLldpDdpTrapNbrMAC OBJECT-TYPE
+		SYNTAX MacAddress
+		MAX-ACCESS accessible-for-notify
+		STATUS current
+		DESCRIPTION
+			"Description."
+		::= { hwLldpDdpTrapObjects 8 }
+
+   	-- define trap VB
+	  hwLldpTrapIfName OBJECT-TYPE
+			SYNTAX OCTET STRING (SIZE (0..64))
+			MAX-ACCESS accessible-for-notify
+			STATUS current
+			DESCRIPTION
+				"Lldp trap message interface name."
+			::= { hwLldpTrapObjects 1 } 		   		    		  		  		   		   		
+                                
+    --- define paramet trap   
+    hwLldpTrapParaObjects OBJECT IDENTIFIER ::= { hwLldpObjects 54 }	 
+    hwLldpParaTrapLocPortId OBJECT-TYPE
+			SYNTAX LldpPortId
+			MAX-ACCESS accessible-for-notify
+			STATUS current
+			DESCRIPTION
+				"Lldp trap interface name."
+		::= { hwLldpTrapParaObjects 1 }	
+    hwLldpParaTrapPeerPortId OBJECT-TYPE
+		SYNTAX LldpPortId
+		MAX-ACCESS accessible-for-notify
+		STATUS current
+		DESCRIPTION
+			"Description."
+		::= { hwLldpTrapParaObjects 2 }	
+    hwLldpParaTrapLocStatus OBJECT-TYPE
+		SYNTAX EnabledStatus
+		MAX-ACCESS accessible-for-notify
+		STATUS current
+		DESCRIPTION
+			"Description."
+		::= { hwLldpTrapParaObjects 3 }	
+    hwLldpParaTrapLocChassisId OBJECT-TYPE
+		SYNTAX LldpChassisId
+		MAX-ACCESS accessible-for-notify
+		STATUS current
+		DESCRIPTION
+			"Description."
+		::= { hwLldpTrapParaObjects 4 }	
+    hwLldpParaTrapLocTTL OBJECT-TYPE
+    		SYNTAX Integer32
+		MAX-ACCESS accessible-for-notify
+		STATUS current		
+		DESCRIPTION
+			"Description."
+		::= { hwLldpTrapParaObjects 5 }	
+    hwLldpParaTrapLocMngIp OBJECT-TYPE
+		SYNTAX LldpManAddress
+		MAX-ACCESS accessible-for-notify
+		STATUS current
+		DESCRIPTION
+			"Description."
+		::= { hwLldpTrapParaObjects 6 }	
+    hwLldpParaTrapPeerChassisId OBJECT-TYPE
+		SYNTAX LldpChassisId
+		MAX-ACCESS accessible-for-notify
+		STATUS current
+		DESCRIPTION
+			"Description."
+		::= { hwLldpTrapParaObjects 7 }	
+    hwLldpParaTrapPeerPortDesc OBJECT-TYPE
+		SYNTAX OCTET STRING
+		MAX-ACCESS accessible-for-notify
+		STATUS current
+		DESCRIPTION
+			"Description."
+		::= { hwLldpTrapParaObjects 8 }	
+    hwLldpParaTrapPeerSysName OBJECT-TYPE
+		SYNTAX OCTET STRING
+		MAX-ACCESS accessible-for-notify
+		STATUS current
+		DESCRIPTION
+			"Description."
+		::= { hwLldpTrapParaObjects 9 }	
+    hwLldpParaTrapPeerSysDesc OBJECT-TYPE
+		SYNTAX OCTET STRING
+		MAX-ACCESS accessible-for-notify
+		STATUS current
+		DESCRIPTION
+			"Description."
+		::= { hwLldpTrapParaObjects 10 }	
+    hwLldpParaTrapPeerSysCap OBJECT-TYPE
+		SYNTAX LldpSystemCapabilitiesMap
+		MAX-ACCESS accessible-for-notify
+		STATUS current
+		DESCRIPTION
+			"Description."
+		::= { hwLldpTrapParaObjects 11 }	
+    hwLldpParaTrapPeerMngIp OBJECT-TYPE
+		SYNTAX LldpManAddress
+		MAX-ACCESS accessible-for-notify
+		STATUS current
+		DESCRIPTION
+			"Description."
+		::= { hwLldpTrapParaObjects 12 }
+		                         
+                                
   	hwLldpEnabled  NOTIFICATION-TYPE
   	STATUS current	
 	DESCRIPTION 
@@ -348,13 +740,50 @@ HUAWEI-LLDP-MIB DEFINITIONS ::= BEGIN
       	"Alarm on the change of management IP address of a local device."
 	::= { hwLldpTraps 5} 
 	
-  hwCdpRemTableChange  NOTIFICATION-TYPE
+  hwLldpMdnRemTablesChange  NOTIFICATION-TYPE
 	STATUS current	
 	DESCRIPTION 
-      	"Notify the NMS that the CDP neighbor is changed."
+      	"Notify the NMS that the MacAddress discovery neighbor is changed."
 	::= { hwLldpTraps 6}	 
+	
+	hwLldpRateExcessive  NOTIFICATION-TYPE
+	OBJECTS { hwLldpTrapIfName }
+	STATUS current	
+	DESCRIPTION 
+      	"Notify the NMS that the received PDU rate has exceeded the threshold."
+	::= { hwLldpTraps 7}
+	
+  hwLldpInterfaceRemTablesChange  NOTIFICATION-TYPE
+	OBJECTS {
+    hwLldpRemTablesChangeType,
+    hwLldpInterfaceRemAdds,
+    hwLldpInterfaceRemDeletes
+    }
+	STATUS current	
+	DESCRIPTION 
+      	"Notify the NMS that the LLDP neighbor information of the interface was changed."
+	::= { hwLldpTraps 8}
+ 
+  hwLldpDdpNotifyDeviceAuthenTrap NOTIFICATION-TYPE
+		OBJECTS { hwLldpDdpTrapLocalSN, hwLldpDdpTrapLocalIfindex, hwLldpDdpTrapLocalIP, hwLldpDdpTrapLocalMAC, hwLldpDdpTrapNbrSN, 
+			hwLldpDdpTrapNbrIfindex, hwLldpDdpTrapNbrIP, hwLldpDdpTrapNbrMAC }
+		STATUS current
+		DESCRIPTION 
+			"Description."
+		::= { hwLldpTraps 9 }	
+            
+                   
+  hwLldpInterfaceParaChange  NOTIFICATION-TYPE
+	OBJECTS {
+	hwLldpParaTrapLocPortId, hwLldpParaTrapPeerPortId, hwLldpParaTrapLocStatus, hwLldpParaTrapLocChassisId, hwLldpParaTrapLocTTL,
+	hwLldpParaTrapLocMngIp, hwLldpParaTrapPeerChassisId, hwLldpParaTrapPeerPortDesc, hwLldpParaTrapPeerSysName, hwLldpParaTrapPeerSysDesc,
+    hwLldpParaTrapPeerSysCap, hwLldpParaTrapPeerMngIp }
+	STATUS current	
+	DESCRIPTION 
+      	"Notify the NMS that the LLDP parament of the interface was changed."
+	::= { hwLldpTraps 10}
 		
-    --
+  --
 	-- ***********************************************************
 	--
 	-- HAUWEILLDPMIBCONFORMANCE
@@ -384,8 +813,8 @@ HUAWEI-LLDP-MIB DEFINITIONS ::= BEGIN
 	OBJECTS {  
 	hwLldpEnable,
 	hwLldpLocManIPAddr,
-	hwLldpNotificationEnable
-	}
+	hwLldpNotificationEnable,
+	hwLldpDdpSetFilterType }
 	STATUS current
 	DESCRIPTION
 		"The collection of objects which are used to configure the
@@ -425,7 +854,10 @@ HUAWEI-LLDP-MIB DEFINITIONS ::= BEGIN
 	hwLldpLocSysCapSupportedChange,
 	hwLldpLocSysCapEnabledChange,
 	hwLldpLocManIPAddrChange,
-	hwCdpRemTableChange	
+	hwLldpMdnRemTablesChange,
+	hwLldpRateExcessive,
+	hwLldpInterfaceRemTablesChange,
+	hwLldpInterfaceParaChange
 	}
 	STATUS current
 	DESCRIPTION
@@ -435,26 +867,47 @@ HUAWEI-LLDP-MIB DEFINITIONS ::= BEGIN
 		and have the capability of receiving LLDP frames."
 	::= { hwLldpGroups 4 }  
 
-    hwCdpRemGroup OBJECT-GROUP
+    hwLldpMdnRemGroup OBJECT-GROUP
 	OBJECTS {  
-	hwCdpRemLocalPortNum,
-	hwCdpRemIndex,  
-	hwCdpRemLocalPortId,	
-	hwCdpRemDeviceId,
-	hwCdpRemPortId,
-	hwCdpRemVersion,
-	hwCdpRemPlatform,
-	hwCdpRemMacAddr
+	hwLldpMdnRemLocalPortId,	
+	hwLldpMdnRemMacAddr
 	}
 	STATUS current
 	DESCRIPTION
         "The collection of objects which are used to represent
-        CDP Remote Systems Information. The objects represent the
-        information associated with the basic TLV set. Please note
-        that even the agent doesn't implement some of the optional
-        TLVs, it shall recognize all the optional TLV information
-        that the remote system may advertise.
-        This group is mandatory for agents which implement the CDP
-        and have the capability of receiving CDP frames."
-	::= { hwLldpGroups 5 }  	
+        LLDP MacAddress discovery neighbor remote systems information. 
+        The objects represent the information associated with the basic 
+        TLV set. Please note that even the agent doesn't implement some 
+        of the optional TLVs, it shall recognize all the optional TLV 
+        information that the remote system may advertise."
+	::= { hwLldpGroups 5 }
+	
+	hwLldpTrapObjectsGroup OBJECT-GROUP
+			OBJECTS { hwLldpTrapIfName }
+			STATUS current
+			DESCRIPTION 
+				"The collection of objects used as trap parameters."
+			::= { hwLldpGroups 6 }
+			
+	hwLldpInterfaceRemGroup OBJECT-GROUP
+			OBJECTS {  
+			hwLldpRemTablesChangeType,  
+			hwLldpInterfaceRemAdds,	
+			hwLldpInterfaceRemDeletes
+			 }
+			STATUS current
+			DESCRIPTION 
+				"The LLDP remote table."
+			::= { hwLldpGroups 7 }
+
+                 hwLldpRemNetworkIdGroup OBJECT-GROUP
+			OBJECTS {  
+			hwLldpRemNetworkId
+			 }
+			STATUS current
+			DESCRIPTION 
+				"The LLDP remote networkId table."
+			::= { hwLldpGroups 8 }
+			  	
+			  	
 END
