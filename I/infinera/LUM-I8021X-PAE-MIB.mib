@@ -1,0 +1,1947 @@
+
+LUM-I8021X-PAE-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+    MODULE-IDENTITY,
+    OBJECT-TYPE,
+    Gauge32,
+    Counter32,
+    Counter64,
+    Unsigned32,
+    Integer32,
+    IpAddress
+        FROM SNMPv2-SMI
+    MacAddress,
+    TEXTUAL-CONVENTION,
+    TruthValue,
+    RowPointer,
+    DateAndTime,
+    TimeStamp,
+    TimeInterval,
+    RowStatus,
+    DisplayString
+        FROM SNMPv2-TC
+    MODULE-COMPLIANCE,
+    OBJECT-GROUP
+        FROM SNMPv2-CONF
+    SnmpAdminString
+        FROM SNMP-FRAMEWORK-MIB
+    InterfaceIndex
+        FROM IF-MIB
+    SecySCI
+        FROM IEEE8021-SECY-MIB
+    MgmtNameString, FaultStatus, PortNumber, CommandString, Unsigned32WithNA
+        FROM LUM-TC
+    lum8021XPaeMIB, lumModules
+        FROM LUM-REG;
+
+lum8021XPaeMIBModule MODULE-IDENTITY
+    LAST-UPDATED
+        "202008310000Z" -- August 31st 2020
+    ORGANIZATION
+        "Infinera Corporation"
+    CONTACT-INFO
+        "techsupport@infinera.com"
+    DESCRIPTION
+        "The MIB module for managing the Port Access Entity (PAE)
+        functions of IEEE 802.1X (Revision of 802.1X-2004).
+        The PAE functions managed are summarized in Figure 12-3 of
+        IEEE 802.1X and include EAPOL PACP support for authentication
+        (EAP Supplicant and/or Authenticator), MACsec Key Agreement
+        (MKA), EAPOL, and transmission and reception of network
+        announcements.
+
+        The following acronyms and definitions are used in this MIB.
+
+        AN : Association Number, a number that is concatenated with a
+            MACsec Secure Channel Identifier to identify a Secure
+            Association (SA).
+
+        Announcer : EAPOL-Announcement transmission functionality.
+
+        Authenticator : An entity that facilitates authentication of
+            other entities attached to the same LAN.
+
+        CA : secure Connectivity Association: A security relationship,
+            established and maintained by key agreement protocols, that
+            comprises a fully connected subset of the service access
+            points in stations attached to a single LAN that are to be
+            supported by MACsec.
+
+        CAK : secure Connectivity Association Key, a secret key
+            possessed by members of a given CA.
+
+        CKN : secure Connectivity Association Key Name (CKN), a text
+            that identifies a CAK.
+
+        Common Port : An instance of the MAC Internal Sublayer Service
+            used by the SecY or PAC to provide transmission and
+            reception of frames for both the Controlled and
+            Uncontrolled Ports.
+
+        Controlled Port : The access point used to provide the secure
+            MAC Service to a client of a PAC or SecY.
+
+        CP state machine : Controlled Port state machine is capable of
+            controlling a SecY or a PAC.  The CP supports
+            interoperability with unauthenticated systems that are not
+            port-based network access control capable, or that lack
+            MKA.  When the access controlled port is supported by a
+            SecY, the CP is capable of controlling the SecY so as to
+            provide unsecured connectivity to systems that implement a
+            PAC.
+
+        EAP : Extensible Authentication Protocol, RFC3748.
+
+        EAPOL : EAP over LANs.
+
+        KaY : Key Agreement Entity, a PAE entity responsible for MKA.
+
+        Key Server : Elected by MKA, to transport a succession of SAKs,
+            for use by MACsec, to the other member(s) of a CA.
+
+        KMD : Key Management Domain, a string identifying systems that
+             share cached CAKs.
+
+        Listener : The role is to receive the network announcement
+            parameters in the authentication process.
+
+        Logon Process : The Logon Process is responsible for the
+            managing the use of authentication credentials, for
+            initiating use of the PAEs Supplicant and or Authenticator
+            functionality, for deriving CAK, CKN tuples from PAE
+            results, for maintaining PSKs (Pre-Sharing Keys), and for
+            managing MKA instances.  In the absence of successful
+            authentication, key agreement, or support for MAC Security,
+            the Logon Process determines whether the CP state machine
+            should provide unauthenticated connectivity or
+            authenticated but unsecured connectivity.
+
+        MKA : MACsec Key Agreement protocol allows PAEs, each
+            associated with a port that is an authenticated member of a
+            secure connectivity association (CA) or a potential CA, to
+            discover other PAEs attached to the same LAN, to confirm
+            mutual possession of a CAK and hence to prove a past mutual
+            authentication, to agree the secret keys (SAKs) used by
+            MACsec for symmetric shared key cryptography, and to ensure
+            that the data protected by MACsec has not been delayed.
+
+        MKPDU : MACsec Key Agreement Protocol Data Unit.
+
+        MPDU : MAC Protocol Data Unit.
+
+        NID : Network Identity, a UTF-8 string identifying an network
+             or network service.
+
+        PAE : Port Access Entity, the protocol entity associated with a
+             Port.  It can support the protocol functionality
+             associated with the Authenticator, the Supplicant, or
+             both.
+
+        PAC : Port Access Controller, a protocol-less shim that
+             provides control over frame transmission and reception by
+             clients attached to its Controlled Port, and uses the MAC
+             Service provided by a Common Port.  The access control
+             decision is made by the PAE, typically taking into
+             account the success or failure of mutual authentication
+             and authorization of the PAEs peer(s), and is
+             communicated by the PAE using the LMI to set the PACs
+             Controlled Port enabled/disable.  Two different interfaces
+             'Controlled Port' and 'Uncontrolled Port', are associated
+             with a PAC, and that for each instance of a PAC, two
+             ifTable rows (one for each interface) run on top of an
+             ifTable row representing the 'Common Port' interface,
+             such as a row with ifType = 'ethernetCsmacd(6)'.
+
+             For example :
+            -----------------------------------------------------------
+            |                            |                            |
+            |   Controlled Port          |   Uncontrolled Port        |
+            |      Interface             |      Interface             |
+            |    (ifEntry = j)           |     (ifEntry = k)          |
+            | (ifType =                  | (ifType =                  |
+            |  macSecControlledIF(231))  |  macSecUncontrolledIF(232))|
+            |                            |                            |
+            |---------------------------------------------------------|
+            |                                                         |
+            |                    Physical Interface                   |
+            |                      (ifEntry = i)                      |
+            |                (ifType = ethernetCsmacd(6))             |
+            |_________________________________________________________|
+                        i, j, k are ifIndex to indicate
+                       an interface stack in the ifTable.
+                        Figure : PAC Interface Stack
+
+             The 'Controlled Port' is the service point to provide one
+             instance of the secure MAC service in a PAC.  The
+             'Uncontrolled Port' is the service point to provide one
+             instance of the insecure MAC service in a PAC.
+
+        PACP : Port Access Controller Protocol.
+
+        Port Identifier : A 16-bit number that is unique within the
+            scope of the address of the port.
+
+        Real Port : Indicates the PAE is for a real port.  A port that
+            is not created on demand by the mechanisms specified in
+            this standard, but that can transmit and receive frames for
+            one or more virtual ports.
+
+        SC : Secure Channel, a security relationship used to provide
+            security guarantees for frames transmitted from one member
+            of a CA to the others.  An SC is supported by a sequence of
+            SAs thus allowing the periodic use of fresh keys without
+            terminating the relationship.
+
+        SA : Secure Association, a security relationship that provides
+            security guarantees for frames transmitted from one member
+            of a CA to the others. Each SA is supported by a single
+            secret key, or a single set of keys where the cryptographic
+            operations used to protect one frame require more than one
+            key.
+
+        SAK : Secure Association key, the secret key used by an SA.
+
+        SCI : Secure Channel Identifier, a globally unique identifier
+            for a secure channel, comprising a globally unique MAC
+            Address and a Port Identifier, unique within the system
+            allocated that address.
+
+        secured connectivity : Data transfer between two or 'Controlled
+            Ports' that is protected by MACsec.
+
+        SecY : MAC Security Entity, the entity that operates the MAC
+            Security protocol within a system.
+
+        Supplicant : An entity at one end of a point-to-point LAN
+            segment that seeks to be authenticated by an Authenticator
+            attached to the other end of that link.
+
+        Suspension: Temporary suspension of MKA operation to facilitate
+            in-service control plane software upgrades without
+            disrupting existing secure connectivity.
+
+        Uncontrolled Port : The access point used to provide the
+            insecure MAC Service to a client of a SecY or PAC.
+
+        Virtual Port : Indicates the PAE is for a virtual port.  A MAC
+            Service or Internal Sublayer service access point that is
+            created on demand.  Virtual ports can be used to provide
+            separate secure connectivity associations over the same
+            LAN.
+
+"
+    REVISION
+        "202008310000Z" -- August 31st 2020
+    DESCRIPTION
+        "Updated general table. (R35.0)"
+    REVISION
+        "202003230000Z" -- March 23rd 2020
+    DESCRIPTION
+        "The initial revision of this module. (R34.1)"
+    ::= { lumModules 82 }
+
+-- ----------------------------------------------------
+-- Conformance area, containing groups and complicance
+-- specifications.
+-- ----------------------------------------------------
+
+lum8021XPaeMIBObjects  OBJECT IDENTIFIER
+    ::= { lum8021XPaeMIB 1 }
+
+lum8021XPaeMIBConformance  OBJECT IDENTIFIER
+    ::= { lum8021XPaeMIB 2 }
+
+-- ------------------------------------------------------------------ --
+-- Management Objects in the IEEE 802.1X MIB
+-- ------------------------------------------------------------------ --
+
+lum8021XPaeGeneral  OBJECT IDENTIFIER
+    ::= { lum8021XPaeMIBObjects 1 }
+
+lum8021XPaeSys  OBJECT IDENTIFIER
+    ::= { lum8021XPaeMIBObjects 2 }
+
+lum8021XPaePort   OBJECT IDENTIFIER
+    ::= { lum8021XPaeMIBObjects 3 }
+
+lum8021XPacPort   OBJECT IDENTIFIER
+    ::= { lum8021XPaeMIBObjects 4 }
+
+lum8021XPaeAuthenticator  OBJECT IDENTIFIER
+    ::= { lum8021XPaeMIBObjects 5 }
+
+lum8021XPaeEapol  OBJECT IDENTIFIER
+    ::= { lum8021XPaeMIBObjects 6 }
+
+lum8021XAuthenticationService OBJECT IDENTIFIER
+    ::= { lum8021XPaeMIBObjects 7 }
+
+lum8021XAuthenticationServer OBJECT IDENTIFIER
+    ::= { lum8021XPaeMIBObjects 8 }
+
+-- ----------------------------------------------------
+-- General Group
+-- ----------------------------------------------------
+
+lum8021XPaeGeneralConfigLastChangeTime OBJECT-TYPE
+    SYNTAX      DateAndTime
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The time when the configuration of the MIB was
+        last changed.
+"
+    ::= { lum8021XPaeGeneral 1 }
+
+lum8021XPaeGeneralStateLastChangeTime OBJECT-TYPE
+    SYNTAX      DateAndTime
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The time when the state and/or configuration of
+    the MIB was last changed.
+
+"
+    ::= { lum8021XPaeGeneral 2 }
+
+lum8021XPaeSystemTableSize OBJECT-TYPE
+    SYNTAX      Unsigned32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Size of lum8021XPaeSys table.
+
+"
+    ::= { lum8021XPaeGeneral 3 }
+
+lum8021XPaePortEntryTableSize OBJECT-TYPE
+    SYNTAX      Unsigned32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Size of lum8021XPaePortEntry table.
+"
+    ::= { lum8021XPaeGeneral 4 }
+
+lum8021XPaePacPortEntryTableSize OBJECT-TYPE
+    SYNTAX      Unsigned32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Size of lum8021XPaePacPortEntry table.
+"
+    ::= { lum8021XPaeGeneral 5 }
+
+lum8021XPaeAuthenticatorEntryTableSize OBJECT-TYPE
+    SYNTAX      Unsigned32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Size of lum8021XPaeAuthEntry table.
+"
+    ::= { lum8021XPaeGeneral 6 }
+
+lum8021XPaeEapolEntryTableSize OBJECT-TYPE
+    SYNTAX      Unsigned32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Size of lum8021XPaeEapolEntry table.
+"
+    ::= { lum8021XPaeGeneral 7 }
+
+lum8021XPaeAuthServiceEntryTableSize OBJECT-TYPE
+    SYNTAX      Unsigned32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Size of lum8021XPaeAuthServiceEntry table.
+"
+    ::= { lum8021XPaeGeneral 8 }
+
+lum8021XPaeAuthServerEntryTableSize OBJECT-TYPE
+    SYNTAX      Unsigned32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Size of lum8021XPaeAuthServerEntry table.
+"
+    ::= { lum8021XPaeGeneral 9 }
+
+-- ------------------------------------------------------------------ --
+-- The 802.1X PAE System Group
+-- ------------------------------------------------------------------ --
+--
+-- ------------------------------------------------------------------ --
+-- The 802.1X PAE System Objects
+-- ------------------------------------------------------------------ --
+
+-- ------------------------------------------------------------------ --
+-- The 802.1X PAE System Table
+-- ------------------------------------------------------------------ --
+
+lum8021XPaeSysTable OBJECT-TYPE
+    SYNTAX          SEQUENCE OF Lum8021XPaeSystemEntry
+    MAX-ACCESS      not-accessible
+    STATUS          current
+    DESCRIPTION
+        "A table of system level information.
+
+        For the writeable objects in this table, the configured value
+        shall be stored in persistent memory and remain unchanged
+        across a re-initialization of the management system of the
+        entity."
+    ::= { lum8021XPaeSys 1 }
+
+lum8021XPaeSystemEntry OBJECT-TYPE
+    SYNTAX          Lum8021XPaeSystemEntry
+    MAX-ACCESS      not-accessible
+    STATUS          current
+    DESCRIPTION
+        "The system wide attributes.
+
+"
+     INDEX  { lum8021XPaeSysIndex}
+    ::= { lum8021XPaeSysTable 1 }
+
+Lum8021XPaeSystemEntry ::= SEQUENCE {
+        lum8021XPaeSysName                 MgmtNameString,
+        lum8021XPaeSysIndex                Unsigned32,
+        lum8021XPaeSysAuthServiceRef       DisplayString,
+        lum8021XPaeSysAccessControl        TruthValue,
+        lum8021XPaeSysAnnouncements        TruthValue,
+        lum8021XPaeSysEapolVersion         Unsigned32
+}
+
+lum8021XPaeSysName OBJECT-TYPE
+    SYNTAX      MgmtNameString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The management name of the PAE system, for example
+        'paesystem:1:2'.
+
+"
+    ::= { lum8021XPaeSystemEntry 1 }
+
+lum8021XPaeSysIndex OBJECT-TYPE
+    SYNTAX      Unsigned32 (1..2147483647)
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "An arbitrary index assigned to each entry.
+
+"
+    ::= { lum8021XPaeSystemEntry 2 }
+
+lum8021XPaeSysAuthServiceRef OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE(0..19))
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+        "The Authentication Service Reference.
+
+"
+    DEFVAL { "" }
+    ::= { lum8021XPaeSystemEntry 3 }
+
+lum8021XPaeSysAccessControl OBJECT-TYPE
+    SYNTAX          TruthValue
+    MAX-ACCESS      read-write
+    STATUS          current
+    DESCRIPTION
+        "This object enables or disables port-based network access
+        control for all the systems ports.  Setting this control
+        object to 'false' causes the following actions :
+            . Deletes any virtual ports previously instantiated.
+            . Terminates authentication exchanges and MKA instances
+              operation.
+            . Each real port PAE behaves as if no virtual ports
+              created.
+            . All the PAEs Supplicant, Authenticator, and KaY are
+              disabled.
+            . Logon Process(es) behave as if the object
+              lum8021XNidUnauthAllowed was 'immediate'.
+            . Announcements can be transmitted, both periodically and
+              in response to announcement requests (conveyed by
+              EAPOL-Starts or EAPOL-Announcement-Reqs) but are sent
+              with a single NULL NID.
+            . Objects announcementAccessStatus and announceAccessStatus
+              have the 'noAccess' value, announcementAccessRequested is
+              'false', object announcementUnauthAccess has the
+              'openAccess' value.
+
+        The control variable settings for each real port PAE in the
+        lum8021XPaePortTable are unaffected, and will be used once the
+        object is set to 'true'.
+
+        This configured value for this object shall be stored in
+        persistent memory and remain unchanged across a
+        re-initialization of the management system of the entity.
+
+"
+    REFERENCE
+        "IEEE 802.1X Clause 12.9.1, Figure 12-3 PAE
+            System.systemAccessControl"
+    DEFVAL{ false }
+    ::= { lum8021XPaeSystemEntry 4 }
+
+lum8021XPaeSysAnnouncements OBJECT-TYPE
+    SYNTAX          TruthValue
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "Setting this control object to 'false' causes each PAE in this
+        system to behave as if the PAEs Announcement functionality is
+        disabled.  The independent controls for each PAE apply if
+        this object is 'true'.
+
+        This configured value for this object shall be stored in
+        persistent memory and remain unchanged across a
+        re-initialization of the management system of the entity.
+
+"
+    REFERENCE
+        "IEEE 802.1X Clause 12.9.1, Figure 12-3 PAE
+             System.systemAnnouncements"
+    DEFVAL{ false }
+    ::= { lum8021XPaeSystemEntry 5 }
+
+lum8021XPaeSysEapolVersion OBJECT-TYPE
+    SYNTAX          Unsigned32
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The EAPOL protocol version for this system.
+
+"
+    REFERENCE
+        "IEEE 802.1X Clause 12.9.1, Clause 11.3, Figure 12-3 PAE
+             System.eapolProtocolVersion"
+    DEFVAL{ 3 }
+    ::= { lum8021XPaeSystemEntry 6 }
+
+
+-- ------------------------------------------------------------------ --
+-- The 802.1X PAE Port Table
+-- ------------------------------------------------------------------ --
+
+lum8021XPaePortTable OBJECT-TYPE
+    SYNTAX          SEQUENCE OF Lum8021XPaePortEntry
+    MAX-ACCESS      not-accessible
+    STATUS          current
+    DESCRIPTION
+        "A table of system level information for each port supported by
+        the Port Access Entity.  An entry appears in this table for
+        each port of this system.
+
+        For the writeable objects in this table, the configured value
+        shall be stored in persistent memory and remain unchanged
+        across a re-initialization of the management system of the
+        entity."
+    REFERENCE       "802.1X Clause 12.9.2, Figure 12-3 PAE"
+    ::= { lum8021XPaePort 1 }
+
+lum8021XPaePortEntry OBJECT-TYPE
+    SYNTAX          Lum8021XPaePortEntry
+    MAX-ACCESS      not-accessible
+    STATUS          current
+    DESCRIPTION
+        "The Port number, protocol version, and
+        initialization control for a Port.
+
+         If the PAE has been dynamically instantiated to support an
+         existing or potential virtual port, the Uncontrolled Port
+         interface and Controlled Port interface are allocated by the
+         real ports PAE.
+
+"
+    INDEX           { lum8021XPaePortNumber }
+    ::= { lum8021XPaePortTable 1 }
+
+Lum8021XPaePortEntry ::= SEQUENCE {
+        lum8021XPaePortName                MgmtNameString,
+        lum8021XPaePortNumber              Unsigned32,
+        lum8021XPaePortSysRef              Unsigned32,
+        lum8021XPaePortControlMode         INTEGER,
+        lum8021XPaePortState               INTEGER,
+        lum8021XPaePortType                INTEGER,
+        lum8021XPaePortLocalId             Integer32,
+        lum8021XPaePortIfNo                PortNumber,
+        lum8021XPaePortTxPort              PortNumber
+}
+
+lum8021XPaePortName OBJECT-TYPE
+    SYNTAX      MgmtNameString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The management name of the PAE port, for example
+        'paeport:1:2:1:1-2'.
+
+"
+    ::= { lum8021XPaePortEntry 1 }
+
+
+lum8021XPaePortNumber OBJECT-TYPE
+    SYNTAX          Unsigned32 (1..2147483647)
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "An interface index indicates the port number associated with
+        this port.  Each PAE is uniquely identified by a port number.
+        The port number used is unique amongst all port numbers for
+        the system, and directly or indirectly identifies the
+        Uncontrolled Port that supports the PAE.
+
+        If the PAE indicates a virtual port, lum8021XPaePortType
+        object in the same row is 'virtualPort', this port number
+        should be the same as the uncontrolledPortNumber object in the
+        same row for the associated PAC or SecY.
+
+"
+    REFERENCE       "802.1X Clause 12.9.2, Figure 12-3"
+    ::= { lum8021XPaePortEntry 2 }
+
+lum8021XPaePortSysRef OBJECT-TYPE
+    SYNTAX          Unsigned32 (1..2147483647)
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "An index reference to the system table that is port belongs to.
+
+"
+    ::= { lum8021XPaePortEntry 3 }
+
+lum8021XPaePortControlMode OBJECT-TYPE
+    SYNTAX          INTEGER  {
+                        forcedAuthorized(1),
+                        forcedUnauthorized(2),
+                        auto(3)
+                    }
+    MAX-ACCESS      read-write
+    STATUS          current
+    DESCRIPTION
+        "The selected port control mode.
+
+        forcedAuthorized(1) : port is open (no authentication).
+
+        forcedUnauthorized(2) : port is closed (no authentication).
+
+        auto(3) : port status depends on authentication.
+
+"
+    DEFVAL{ forcedAuthorized }
+    ::= { lum8021XPaePortEntry 4 }
+
+lum8021XPaePortState OBJECT-TYPE
+    SYNTAX          INTEGER  {
+                        uncontrolled(1),
+                        blocked(2),
+                        linkDown(3),
+                        quiet(4),
+                        dosProtection(5),
+                        authenticating(6),
+                        authenticated(7),
+                        reAuthenticating(8),
+                        unauthenticated(9)
+                    }
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The port state.
+
+        uncontrolled(1) : The port is open for all traffic.
+
+        blocked(2) : The port is blocked for all traffic.
+
+        linkDown(3) : The link is down.
+
+        quiet(4) : Authentication failed, waiting for timeout before new attempt.
+
+        dosProtection(5) : DoS attack has been detected.
+
+        authenticating(6) : Authentication in progress.
+
+        authenticated(7) : Authenticated and open for traffic.
+
+        reAuthenticating(8) : Reauthenticating and open for traffic.
+
+        unauthenticated(9) : Authentication in progress, maxRetry reached or auth failed.
+
+"
+    DEFVAL{ uncontrolled }
+    ::= { lum8021XPaePortEntry 5 }
+
+lum8021XPaePortType OBJECT-TYPE
+    SYNTAX          INTEGER  {
+                        realPort(1),
+                        virtualPort(2)
+                    }
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The port type of the PAE.
+
+        realPort(1) : indicates the PAE is for a real port.
+
+        virtualPort(2) : indicates the PAE is for a virtual port.
+
+"
+    REFERENCE       "802.1X Clause 12.9.2, Figure 12-3"
+    DEFVAL{ realPort }
+    ::= { lum8021XPaePortEntry 6 }
+
+lum8021XPaePortLocalId OBJECT-TYPE
+    SYNTAX      Integer32   (-1..2147483647)
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Id for index calculation.
+
+"
+    DEFVAL { -1 }
+    ::= { lum8021XPaePortEntry 7 }
+
+lum8021XPaePortIfNo OBJECT-TYPE
+    SYNTAX      PortNumber
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        "The interface number of the port.
+
+"
+    DEFVAL { 1 }
+    ::= { lum8021XPaePortEntry 8 }
+
+lum8021XPaePortTxPort OBJECT-TYPE
+    SYNTAX      PortNumber
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        "The tx number of the port.
+
+"
+    DEFVAL { 1 }
+    ::= { lum8021XPaePortEntry 9 }
+
+
+-- ------------------------------------------------------------------ --
+-- The 802.1X PAC Port Table
+-- ------------------------------------------------------------------ --
+
+lum8021XPacPortTable OBJECT-TYPE
+    SYNTAX          SEQUENCE OF Lum8021XPacPortEntry
+    MAX-ACCESS      not-accessible
+    STATUS          current
+    DESCRIPTION
+        "A table of system level information for each interface
+        supported by PAC.
+
+        This table will be instantiated if the value of the object
+        lum8021XPaePortCapabilities in the corresponding entry of the
+        lum8021XPaePortTable has the bit 'macsecImplemented' off.
+
+        For the writeable objects in this table, the configured value
+        shall be stored in persistent memory and remain unchanged
+        across a re-initialization of the management system of the
+        entity."
+    REFERENCE       "IEEE 802.1X Clause 6.4, Clause 14"
+    ::= { lum8021XPacPort 1 }
+
+lum8021XPacPortEntry OBJECT-TYPE
+    SYNTAX          Lum8021XPacPortEntry
+    MAX-ACCESS      not-accessible
+    STATUS          current
+    DESCRIPTION
+        "An entry containing PAC management information applicable to
+        a particular interface.
+
+"
+    INDEX           { lum8021XPacPortControlledPortNumber }
+    ::= { lum8021XPacPortTable 1 }
+
+Lum8021XPacPortEntry ::= SEQUENCE {
+        lum8021XPacPortName                    MgmtNameString,
+        lum8021XPacPortControlledPortNumber    Unsigned32,
+        lum8021XPacPortAdminPt2PtMAC           INTEGER,
+        lum8021XPacPortOperPt2PtMAC            TruthValue,
+        lum8021XPacPortLocalId                 Integer32,
+        lum8021XPacPortDosAttack               FaultStatus,
+        lum8021XPacPortControlledPortState     INTEGER,
+        lum8021XPacPortDosShutdownPeriod       Unsigned32,
+        lum8021XPacPortIfNo                    PortNumber,
+        lum8021XPacPortTxPort                  PortNumber
+}
+
+lum8021XPacPortName OBJECT-TYPE
+    SYNTAX      MgmtNameString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The management name of the PAC port, for example
+        'pacport:1:2:1:1-2'.
+
+"
+    ::= { lum8021XPacPortEntry 1 }
+
+lum8021XPacPortControlledPortNumber OBJECT-TYPE
+    SYNTAX          Unsigned32 (1..2147483647)
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The index to identify the 'Controlled Port' interface for a PAC.
+        The interface identified by a particular value of this index is the same
+        interface as identified by the same value of lum8021XPaePortNumber.
+
+"
+    REFERENCE       "IEEE 802.1X Clause 6.4"
+    ::= { lum8021XPacPortEntry 2 }
+
+lum8021XPacPortAdminPt2PtMAC OBJECT-TYPE
+    SYNTAX          INTEGER  {
+                        forceTrue(1),
+                        forceFalse(2),
+                        auto(3)
+                    }
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "An object to control the service connectivity to at most one
+        other system.  The lum8021XPacPortOperPt2PtMAC indicates
+        operational status of the service connectivity for this PAC.
+
+        'forceTrue' : allows only one service connection to the
+                       other system.
+
+        'forceFalse' : no restriction on the number of service
+                        connections to the other systems.
+
+        'auto' : means the service connectivity is determined by the
+                  service providing entity.
+
+"
+    REFERENCE       "IEEE 802.1X Clause 6.4"
+    DEFVAL          { forceFalse }
+    ::= { lum8021XPacPortEntry 3 }
+
+lum8021XPacPortOperPt2PtMAC OBJECT-TYPE
+    SYNTAX          TruthValue
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "An object to reflect the current service connectivity status.
+
+        'true' : means the service connectivity of this PAC
+             Controlled Port provides at most one other system.
+
+        'false' : means the service connectivity of this PAC could
+             provide more than one other system.
+
+"
+    REFERENCE       "IEEE 802.1X Clause 6.4"
+    ::= { lum8021XPacPortEntry 4 }
+
+lum8021XPacPortDosShutdownPeriod OBJECT-TYPE
+    SYNTAX      Unsigned32   (0..120)
+    UNITS       "seconds"
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Time period to shut down after a DoS attack has been detected.
+
+"
+    DEFVAL { 60 }
+    ::= { lum8021XPacPortEntry 5 }
+
+lum8021XPacPortDosAttack OBJECT-TYPE
+    SYNTAX      FaultStatus
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "DoS attack is detected.
+
+"
+    ::= { lum8021XPacPortEntry 6 }
+
+lum8021XPacPortControlledPortState OBJECT-TYPE
+    SYNTAX          INTEGER  {
+                        open(1),
+                        closed(2)
+                    }
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The state of the controlled port
+
+        'open' : The port is open for communication.
+
+        'closed' : The port is closed.
+
+"
+    ::= { lum8021XPacPortEntry 7 }
+
+lum8021XPacPortLocalId OBJECT-TYPE
+    SYNTAX      Integer32   (-1..2147483647)
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Id for index calculation.
+
+"
+    DEFVAL { -1 }
+    ::= { lum8021XPacPortEntry 8 }
+
+lum8021XPacPortIfNo OBJECT-TYPE
+    SYNTAX      PortNumber
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        "The interface number of the port.
+
+"
+    DEFVAL { 1 }
+    ::= { lum8021XPacPortEntry 9 }
+
+lum8021XPacPortTxPort OBJECT-TYPE
+    SYNTAX      PortNumber
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        "The tx number of the port.
+
+"
+    DEFVAL { 1 }
+    ::= { lum8021XPacPortEntry 10 }
+
+
+-- ------------------------------------------------------------------ --
+-- The PAE Authenticator Group
+-- ------------------------------------------------------------------ --
+--
+-- ------------------------------------------------------------------ --
+-- The 802.1X PAE Authenticator Table
+-- ------------------------------------------------------------------ --
+
+lum8021XAuthTable OBJECT-TYPE
+    SYNTAX          SEQUENCE OF Lum8021XAuthenticatorEntry
+    MAX-ACCESS      not-accessible
+    STATUS          current
+    DESCRIPTION
+        "A table that contains the configuration objects for the
+        Authenticator PAE associated with each port.  This table will
+        be instantiated if the object lum8021XPaePortAuthenticatorEnable in
+        the corresponding entry of the lum8021XPaePortTable is 'true'.
+
+        For the writeable objects in this table, the configured value
+        shall be stored in persistent memory and remain unchanged
+        across a re-initialization of the management system of the
+        entity."
+    REFERENCE       "802.1X Clause 8, Figure 12-3"
+    ::= { lum8021XPaeAuthenticator 1 }
+
+lum8021XAuthenticatorEntry OBJECT-TYPE
+    SYNTAX          Lum8021XAuthenticatorEntry
+    MAX-ACCESS      not-accessible
+    STATUS          current
+    DESCRIPTION
+        "An entry that contains the Authenticator configuration objects
+        for the PAE.
+
+"
+    INDEX           { lum8021XAuthPaeIndex }
+    ::= { lum8021XAuthTable 1 }
+
+Lum8021XAuthenticatorEntry ::= SEQUENCE {
+        lum8021XAuthPaeName                        MgmtNameString,
+        lum8021XAuthPaeIndex                       Unsigned32,
+        lum8021XAuthPaeReAuthEnabled               TruthValue,
+        lum8021XAuthPaeAuthenticationPeriod        Unsigned32,
+        lum8021XAuthPaeActualAuthenticationPeriod  Unsigned32,
+        lum8021XAuthPaeAuthenticationPeriodSource  Integer32,
+        lum8021XAuthPaeQuietPeriod                 Unsigned32,
+        lum8021XAuthPaeRetryMax                    Unsigned32,
+        lum8021XAuthPaeAuthenticationFailed        FaultStatus,
+        lum8021XAuthPaeLocalId                     Integer32,
+        lum8021XAuthPaeIfNo                        PortNumber,
+        lum8021XAuthPaeTxPort                      PortNumber,
+        lum8021XAuthPaeLatestAuthentication        DateAndTime
+}
+
+lum8021XAuthPaeName OBJECT-TYPE
+    SYNTAX      MgmtNameString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The management name of the authenticator, for example
+        'auth:1:2:1:1-2'.
+
+"
+    ::= { lum8021XAuthenticatorEntry 1 }
+
+lum8021XAuthPaeIndex OBJECT-TYPE
+    SYNTAX          Unsigned32 (1..2147483647)
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "An interface index
+        The interface identified by a particular value of this index is the same
+        interface as identified by the same value of lum8021XPaePortNumber.
+
+"
+    ::= { lum8021XAuthenticatorEntry 2 }
+
+lum8021XAuthPaeReAuthEnabled OBJECT-TYPE
+    SYNTAX          TruthValue
+    MAX-ACCESS      read-write
+    STATUS          current
+    DESCRIPTION
+        "This object is set 'true' if PACP should initiate
+        reauthentication periodically, 'false' otherwise .  Reading
+        this object always returns 'false'.
+
+"
+    REFERENCE       "IEEE 802.1X Clause 8.9, Figure 12-3"
+    DEFVAL { false }
+    ::= { lum8021XAuthenticatorEntry 3 }
+
+lum8021XAuthPaeAuthenticationPeriod OBJECT-TYPE
+    SYNTAX          Unsigned32 (300..86400)
+    UNITS           "seconds"
+    MAX-ACCESS      read-write
+    STATUS          current
+    DESCRIPTION
+        "This object indicates a waiting period (in seconds) before re-authentication is done.
+
+"
+    DEFVAL          { 3600 }
+    ::= { lum8021XAuthenticatorEntry 4 }
+
+lum8021XAuthPaeActualAuthenticationPeriod OBJECT-TYPE
+    SYNTAX          Unsigned32 (0..86400 | 2147483646)
+    UNITS           "seconds"
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object indicates a waiting period for re-authentication
+        set by the authentication server. This overrides the re-authentication
+        set in the node.
+
+"
+    ::= { lum8021XAuthenticatorEntry 5 }
+
+lum8021XAuthPaeAuthenticationPeriodSource OBJECT-TYPE
+    SYNTAX          INTEGER  {
+                        local(1),
+                        radius(2)
+                    }
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object indicates which entity controls the actual authentication
+         period: local configuration or remote Radius server.
+"
+    DEFVAL          { local }
+    ::= { lum8021XAuthenticatorEntry 6 }
+
+lum8021XAuthPaeQuietPeriod OBJECT-TYPE
+    SYNTAX          Unsigned32 (0..65535)
+    UNITS           "seconds"
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object indicates a waiting period after a failed
+        authentication attempt, before another attempt is permitted.
+
+"
+    REFERENCE       "IEEE 802.1X Clause 8.6, Figure 12-3"
+    DEFVAL          { 60 }
+    ::= { lum8021XAuthenticatorEntry 7 }
+
+lum8021XAuthPaeRetryMax OBJECT-TYPE
+    SYNTAX          Unsigned32 (2..10)
+    UNITS           "times"
+    MAX-ACCESS      read-write
+    STATUS          current
+    DESCRIPTION
+        "The maximum number of authentication attempts before failure is
+        reported to the Logon Process, and the authPaeQuietPeriod
+        timer imposed before further attempts are permitted.
+
+"
+    REFERENCE       "IEEE 802.1X Clause 8.9, Figure 12-3"
+    DEFVAL          { 2 }
+    ::= { lum8021XAuthenticatorEntry 8 }
+
+lum8021XAuthPaeLocalId OBJECT-TYPE
+    SYNTAX      Integer32   (-1..2147483647)
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Id for index calculation.
+
+"
+    DEFVAL { -1 }
+    ::= { lum8021XAuthenticatorEntry 9 }
+
+lum8021XAuthPaeIfNo OBJECT-TYPE
+    SYNTAX      PortNumber
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        "The interface number of the port.
+
+"
+    DEFVAL { 1 }
+    ::= { lum8021XAuthenticatorEntry 10 }
+
+lum8021XAuthPaeTxPort OBJECT-TYPE
+    SYNTAX      PortNumber
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        "The tx number of the port.
+
+"
+    DEFVAL { 1 }
+    ::= { lum8021XAuthenticatorEntry 11 }
+
+lum8021XAuthPaeLatestAuthentication OBJECT-TYPE
+    SYNTAX      DateAndTime
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The time of the latest authentication.
+
+"
+    ::= { lum8021XAuthenticatorEntry 12 }
+
+lum8021XAuthPaeAuthenticationFailed OBJECT-TYPE
+    SYNTAX          FaultStatus
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object will be set 'true' by PACP if the authentication
+        has failed or has been terminated.  The cause could be a
+        failure returned by EAP, either immediately or following a
+        reauthentication, an excessive number of attempts to
+        authenticate (either immediately or upon reauthentication), or
+        the authenticator deasserting authenticate, the object
+        authPaeAuthenticate in the same row is 'false'.  The PACP
+        will set the object authPaeAuthenticated false as well as
+        setting the object 'true'.
+
+"
+    REFERENCE       "IEEE 802.1X Clause 8, Figure 12-3"
+    ::= { lum8021XAuthenticatorEntry 13 }
+
+
+
+-- ------------------------------------------------------------------ --
+-- The 802.1X PAE EAPOL Statistics Table
+-- ------------------------------------------------------------------ --
+
+lum8021XEapolTable OBJECT-TYPE
+    SYNTAX          SEQUENCE OF Lum8021XEapolStatsEntry
+    MAX-ACCESS      not-accessible
+    STATUS          current
+    DESCRIPTION
+        "A table in system level contains the EAPOL statistics and
+        diagnostics information supported by PAE."
+    REFERENCE       "802.1X Clause 12.8, Figure 12-3"
+    ::= { lum8021XPaeEapol 1 }
+
+lum8021XEapolStatsEntry OBJECT-TYPE
+    SYNTAX          Lum8021XEapolStatsEntry
+    MAX-ACCESS      not-accessible
+    STATUS          current
+    DESCRIPTION
+        "An entry contains the EAPOL statistics and diagnostics
+        information for a PAE.
+
+"
+    INDEX           { lum8021XEapolIndex }
+    ::= { lum8021XEapolTable 1 }
+
+Lum8021XEapolStatsEntry ::= SEQUENCE {
+        lum8021XEapolName                    MgmtNameString,
+        lum8021XEapolIndex                   Unsigned32,
+        lum8021XEapolInvalidFramesRx         Counter32,
+        lum8021XEapolAnnouncementReqFramesRx Counter32,
+        lum8021XEapolPortUnavailableFramesRx Counter32,
+        lum8021XEapolStartFramesRx           Counter32,
+        lum8021XEapolEapFramesRx             Counter32,
+        lum8021XEapolLogoffFramesRx          Counter32,
+        lum8021XEapolLastRxFrameVersion      Unsigned32,
+        lum8021XEapolLastRxFrameSource       MacAddress,
+        lum8021XEapolAnnouncementFramesTx    Counter32,
+        lum8021XEapolAuthEapFramesTx         Counter32,
+        lum8021XEapolIfNo                    PortNumber,
+        lum8021XEapolTxPort                  PortNumber,
+        lum8021XEapolReportMode              INTEGER,
+        lum8021XEapolResetCont               INTEGER,
+        lum8021XEapolReset15Min              INTEGER,
+        lum8021XEapolReset24H                INTEGER
+}
+
+lum8021XEapolName OBJECT-TYPE
+    SYNTAX      MgmtNameString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The management name of the eapol stats, for example
+        'eapol:1:2:1:1-2'.
+
+"
+    ::= { lum8021XEapolStatsEntry 1 }
+
+lum8021XEapolIndex OBJECT-TYPE
+    SYNTAX          Unsigned32 (1..2147483647)
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "An interface index
+        The interface identified by a particular value of this index is the same
+        interface as identified by the same value of lum8021XPaePortNumber.
+
+"
+    ::= { lum8021XEapolStatsEntry 2 }
+
+lum8021XEapolInvalidFramesRx OBJECT-TYPE
+    SYNTAX          Counter32
+    UNITS           "Packets"
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The number of invalid EAPOL frames of any type that have been
+        received by this PAE.
+
+"
+    REFERENCE       "802.1X Clause 12.8.1, Figure 12-3"
+    DEFVAL { 0 }
+    ::= { lum8021XEapolStatsEntry 3 }
+
+lum8021XEapolAnnouncementReqFramesRx OBJECT-TYPE
+    SYNTAX          Counter32
+    UNITS           "Packets"
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The number of EAPOL-Announcement-Req frames that have been
+        received by this PAE.
+
+"
+    REFERENCE       "802.1X Clause 12.8.1, Figure 12-3"
+    DEFVAL { 0 }
+    ::= { lum8021XEapolStatsEntry 4 }
+
+lum8021XEapolPortUnavailableFramesRx OBJECT-TYPE
+    SYNTAX          Counter32
+    UNITS           "Packets"
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The number of EAPOL frames that are discarded because their
+        processing would require the creation of a virtual port, for
+        which there are inadequate or constrained resources, or an
+        existing virtual port and no such port currently exists.  If
+        virtual port is not supported, this object should be always 0.
+
+"
+    REFERENCE       "802.1X Clause 12.8.1, Figure 12-3"
+    DEFVAL { 0 }
+    ::= { lum8021XEapolStatsEntry 5 }
+
+lum8021XEapolStartFramesRx OBJECT-TYPE
+    SYNTAX          Counter32
+    UNITS           "Packets"
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The number of EAPOL-Start frames that have been received by
+        this PAE.
+
+"
+    REFERENCE       "802.1X Clause 12.8.1, Figure 12-3"
+    DEFVAL { 0 }
+    ::= { lum8021XEapolStatsEntry 6 }
+
+lum8021XEapolEapFramesRx OBJECT-TYPE
+    SYNTAX          Counter32
+    UNITS           "Packets"
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The number of EAPOL-EAP frames that have been received by
+        this PAE.
+
+"
+    REFERENCE       "802.1X Clause 12.8.1, Figure 12-3"
+    DEFVAL { 0 }
+    ::= { lum8021XEapolStatsEntry 7 }
+
+lum8021XEapolLogoffFramesRx OBJECT-TYPE
+    SYNTAX          Counter32
+    UNITS           "Packets"
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The number of EAPOL-Logoff frames that have been received by
+        this PAE.
+
+"
+    REFERENCE       "802.1X Clause 12.8.1, Figure 12-3"
+    DEFVAL { 0 }
+    ::= { lum8021XEapolStatsEntry 8 }
+
+lum8021XEapolLastRxFrameVersion OBJECT-TYPE
+    SYNTAX          Unsigned32
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The version of last received EAPOL frame by this PAE.
+
+"
+    REFERENCE       "802.1X Clause 12.8.2, Figure 12-3"
+    DEFVAL { 0 }
+    ::= { lum8021XEapolStatsEntry 9 }
+
+lum8021XEapolLastRxFrameSource OBJECT-TYPE
+    SYNTAX          MacAddress
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The source MAC address of last received EAPOL frame by this
+        PAE.
+
+"
+    REFERENCE       "802.1X Clause 12.8.2, Figure 12-3"
+    ::= { lum8021XEapolStatsEntry 10 }
+
+lum8021XEapolAnnouncementFramesTx OBJECT-TYPE
+    SYNTAX          Counter32
+    UNITS           "Packets"
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The number of EAPOL-Announcement frames that have been
+        transmitted by this PAE.
+
+"
+    REFERENCE       "802.1X Clause 12.8.3, Figure 12-3"
+    DEFVAL { 0 }
+    ::= { lum8021XEapolStatsEntry 11 }
+
+lum8021XEapolAuthEapFramesTx OBJECT-TYPE
+    SYNTAX          Counter32
+    UNITS           "Packets"
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The number of EAPOL-EAP frames that have been transmitted by
+        the authenticator of this PAE.
+
+"
+    REFERENCE       "802.1X Clause 12.8.3, Figure 12-3"
+    DEFVAL { 0 }
+    ::= { lum8021XEapolStatsEntry 12 }
+
+lum8021XEapolIfNo OBJECT-TYPE
+    SYNTAX      PortNumber
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        "The interface number of the port.
+
+"
+    DEFVAL { 1 }
+::= { lum8021XEapolStatsEntry 13 }
+
+lum8021XEapolTxPort OBJECT-TYPE
+    SYNTAX      PortNumber
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        "The tx number of the port.
+
+"
+    DEFVAL { 1 }
+::= { lum8021XEapolStatsEntry 14 }
+
+lum8021XEapolReportMode OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    off (1),
+                    on (2) }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+        "The mode PM reporting on the interface.
+
+        off - PM reporting is inactive.
+
+        on - PM reporting is activated.
+
+"
+    DEFVAL { on }
+    ::= { lum8021XEapolStatsEntry 15 }
+
+lum8021XEapolResetCont OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    normal (1),
+                    reset (2) }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+        "Reset the free running PM counters for the
+        interface.
+
+        After a successful reset the default value
+        (normal) is restored in this action attribute.
+
+        Usage: set resetCont reset
+
+"
+    DEFVAL { normal }
+    ::= { lum8021XEapolStatsEntry 16 }
+
+lum8021XEapolReset15Min OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    normal (1),
+                    reset (2) }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+        "Reset the 15 minutes PM counters for the
+        interface.
+
+        After a successful reset the default value
+        (normal) is restored in this action attribute.
+
+        Usage: set reset15m reset
+
+"
+    DEFVAL { normal }
+    ::= { lum8021XEapolStatsEntry 17 }
+
+lum8021XEapolReset24H OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    normal (1),
+                    reset (2) }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+        "Reset the 24 hour PM counters for the
+        interface.
+
+        After a successful reset the default value
+        (normal) is restored in this action attribute.
+
+        Usage: set reset24h reset
+
+"
+    DEFVAL { normal }
+    ::= { lum8021XEapolStatsEntry 18 }
+
+
+
+-- ------------------------------------------------------------------ --
+-- ----------------------------------------------------
+-- Authentication Service group
+-- ----------------------------------------------------
+
+lum8021XAuthenticationServiceTable OBJECT-TYPE
+    SYNTAX          SEQUENCE OF Lum8021XAuthenticationServiceEntry
+    MAX-ACCESS      not-accessible
+    STATUS          current
+    DESCRIPTION
+        "A table of system level information.
+
+        For the writeable objects in this table, the configured value
+        shall be stored in persistent memory and remain unchanged
+        across a re-initialization of the management system of the
+        entity."
+    ::= { lum8021XAuthenticationService 1 }
+
+lum8021XAuthenticationServiceEntry OBJECT-TYPE
+    SYNTAX          Lum8021XAuthenticationServiceEntry
+    MAX-ACCESS      not-accessible
+    STATUS          current
+    DESCRIPTION
+        "The authentication service attributes.
+
+"
+     INDEX  { lum8021XAuthenticationServiceIndex}
+    ::= { lum8021XAuthenticationServiceTable 1 }
+
+Lum8021XAuthenticationServiceEntry ::= SEQUENCE {
+        lum8021XAuthenticationServiceName                   MgmtNameString,
+        lum8021XAuthenticationServiceServiceName            DisplayString,
+        lum8021XAuthenticationServiceIndex                  Unsigned32,
+        lum8021XAuthenticationServiceSupervisionInterval    Unsigned32,
+        lum8021XAuthenticationServiceUnavailable            FaultStatus,
+        lum8021XAuthenticationServiceRowStatus              RowStatus,
+        lum8021XAuthenticationServiceCreateService          CommandString,
+        lum8021XAuthenticationServiceAssociateServer        CommandString,
+        lum8021XAuthenticationServiceDeleteServer           CommandString
+
+}
+
+lum8021XAuthenticationServiceName OBJECT-TYPE
+    SYNTAX      MgmtNameString (SIZE(0..15))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The name of the authentication service object, for example
+        'auth_service:1'.
+
+"
+    ::= { lum8021XAuthenticationServiceEntry 1 }
+
+lum8021XAuthenticationServiceServiceName OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE(1..19))
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+        "The name of the authentication service, for example
+        '802_1x'\r
+        'Service name may contain letters (a-zA-Z), numbers and special characters (\'_\' , \'-\', \'+\', \':\')'
+
+"
+    ::= { lum8021XAuthenticationServiceEntry 2 }
+
+lum8021XAuthenticationServiceIndex OBJECT-TYPE
+    SYNTAX      Unsigned32 (1..2147483647)
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "An arbitrary index assigned to each entry.
+
+"
+    ::= { lum8021XAuthenticationServiceEntry 3 }
+
+lum8021XAuthenticationServiceSupervisionInterval OBJECT-TYPE
+    SYNTAX          Unsigned32 (0..10)
+    UNITS           "min"
+    MAX-ACCESS      read-write
+    STATUS          current
+    DESCRIPTION
+        "The interval (in minutes) for server supervision (0 means no supervision).
+
+"
+    DEFVAL{ 1 }
+    ::= { lum8021XAuthenticationServiceEntry 4 }
+
+lum8021XAuthenticationServiceUnavailable OBJECT-TYPE
+    SYNTAX      FaultStatus
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Authentication service is unavailable (all servers are unavailable).
+
+"
+    ::= { lum8021XAuthenticationServiceEntry 5 }
+
+lum8021XAuthenticationServiceRowStatus OBJECT-TYPE
+    SYNTAX      RowStatus
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        "Manages creation and deletion of conceptual rows.
+        See also SNMPv2-TC.
+
+        Note: The newly created object will not necessarily
+        receive the same index as used in the create
+        procedure.
+        This attribute can be written via SNMP.
+
+"
+    ::= { lum8021XAuthenticationServiceEntry 6 }
+
+lum8021XAuthenticationServiceCreateService OBJECT-TYPE
+    SYNTAX      CommandString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Creates an Authentication Service.
+"
+    ::= { lum8021XAuthenticationServiceEntry 7 }
+
+lum8021XAuthenticationServiceAssociateServer OBJECT-TYPE
+    SYNTAX      CommandString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Associates an Authentication Server to a certain service\r
+         Auth. Server IP address :\r
+         The address (IPv4) of the authentication server\r
+         Auth. Secret String :\r
+         The secret string used when communicating with the RADIUS server\r
+         Auth. Server Timeout :\r
+         The interval (in seconds) for server answer timeout\r
+
+"
+    ::= { lum8021XAuthenticationServiceEntry 8 }
+
+lum8021XAuthenticationServiceDeleteServer OBJECT-TYPE
+    SYNTAX      CommandString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Removes the last associated server entry from a service\r
+         The fisrt associated server is not allowed to be deleted by this action,\r
+         delete the whole service instead.
+"
+::= { lum8021XAuthenticationServiceEntry 9 }
+
+
+-- ----------------------------------------------------
+-- Authentication Server group
+-- ----------------------------------------------------
+
+lum8021XAuthenticationServerTable OBJECT-TYPE
+    SYNTAX          SEQUENCE OF Lum8021XAuthenticationServerEntry
+    MAX-ACCESS      not-accessible
+    STATUS          current
+    DESCRIPTION
+        "A table of system level information.
+
+        For the writeable objects in this table, the configured value
+        shall be stored in persistent memory and remain unchanged
+        across a re-initialization of the management system of the
+        entity."
+    ::= { lum8021XAuthenticationServer 1 }
+
+lum8021XAuthenticationServerEntry OBJECT-TYPE
+    SYNTAX          Lum8021XAuthenticationServerEntry
+    MAX-ACCESS      not-accessible
+    STATUS          current
+    DESCRIPTION
+        "The authentication server attributes.
+
+"
+     INDEX  { lum8021XAuthenticationServerIndex}
+    ::= { lum8021XAuthenticationServerTable 1 }
+
+Lum8021XAuthenticationServerEntry ::= SEQUENCE {
+        lum8021XAuthenticationServerName             MgmtNameString,
+        lum8021XAuthenticationServerAddress          IpAddress,
+        lum8021XAuthenticationServerIndex            Unsigned32,
+        lum8021XAuthenticationServerSecret           DisplayString,
+        lum8021XAuthenticationServerTimeout          Unsigned32,
+        lum8021XAuthenticationServerUnavailable      FaultStatus,
+        lum8021XAuthenticationServerLatestContact    DateAndTime,
+        lum8021XAuthenticationServerRowStatus        RowStatus,
+        lum8021XAuthenticationServerPort             Unsigned32
+}
+
+lum8021XAuthenticationServerName OBJECT-TYPE
+    SYNTAX      MgmtNameString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The name of the authentication server, for example
+        'auth_server:1:2'.
+
+"
+    ::= { lum8021XAuthenticationServerEntry 1 }
+
+lum8021XAuthenticationServerAddress OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+        "The address of the authentication server.
+
+"
+    DEFVAL { '00000000'H }
+    ::= { lum8021XAuthenticationServerEntry 2 }
+
+lum8021XAuthenticationServerIndex OBJECT-TYPE
+    SYNTAX      Unsigned32 (1..2147483647)
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "An arbitrary index assigned to each entry.
+
+"
+    ::= { lum8021XAuthenticationServerEntry 3 }
+
+lum8021XAuthenticationServerSecret OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..48))
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+        "The secret string used when communicating with the RADIUS server
+
+"
+    DEFVAL { "" }
+    ::= { lum8021XAuthenticationServerEntry 4 }
+
+
+lum8021XAuthenticationServerPort OBJECT-TYPE
+    SYNTAX      Unsigned32 (0..65535)
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The port number for the RADIUS server.
+"
+    DEFVAL { 1812 }
+    ::= { lum8021XAuthenticationServerEntry 5 }
+
+lum8021XAuthenticationServerTimeout OBJECT-TYPE
+    SYNTAX          Unsigned32 (3..60)
+    MAX-ACCESS      read-write
+    STATUS          current
+    DESCRIPTION
+        "The interval (in seconds) for server answer timeout.
+
+"
+    DEFVAL{ 3 }
+    ::= { lum8021XAuthenticationServerEntry 6 }
+
+lum8021XAuthenticationServerUnavailable OBJECT-TYPE
+    SYNTAX      FaultStatus
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Authentication server is unavailable.
+
+"
+    ::= { lum8021XAuthenticationServerEntry 7 }
+
+lum8021XAuthenticationServerLatestContact OBJECT-TYPE
+    SYNTAX      DateAndTime
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The time of the latest contact with the server.
+
+"
+    ::= { lum8021XAuthenticationServerEntry 8 }
+
+lum8021XAuthenticationServerRowStatus OBJECT-TYPE
+    SYNTAX      RowStatus
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        "Manages creation and deletion of conceptual rows.
+        See also SNMPv2-TC.
+
+        Note: The newly created object will not necessarily
+        receive the same index as used in the create
+        procedure.
+        This attribute can be written via SNMP.
+
+"
+    ::= { lum8021XAuthenticationServerEntry 9 }
+
+-- ------------------------------------------------------------------ --
+-- 802.1X Conformance
+-- ------------------------------------------------------------------ --
+
+lum8021XPaeCompliances  OBJECT IDENTIFIER
+    ::= { lum8021XPaeMIBConformance 1 }
+
+lum8021XPaeGroups  OBJECT IDENTIFIER
+    ::= { lum8021XPaeMIBConformance 2 }
+
+
+-- ----------------------------------------------------
+-- Object and event groups
+-- ----------------------------------------------------
+
+lum8021XPaeSystemGroupV1 OBJECT-GROUP
+    OBJECTS         {
+                        lum8021XPaeSysName,
+                        lum8021XPaeSysIndex,
+                        lum8021XPaeSysAuthServiceRef,
+                        lum8021XPaeSysAccessControl,
+                        lum8021XPaeSysAnnouncements,
+                        lum8021XPaeSysEapolVersion
+                    }
+    STATUS          current
+    DESCRIPTION
+        "A collection of objects providing system information for a PAE
+        system and a PAE port status and control information."
+    ::= { lum8021XPaeGroups 1 }
+
+
+lum8021XPaeGroupV1 OBJECT-GROUP
+    OBJECTS         {
+                        lum8021XPaePortName,
+                        lum8021XPaePortNumber,
+                        lum8021XPaePortSysRef,
+                        lum8021XPaePortControlMode,
+                        lum8021XPaePortState,
+                        lum8021XPaePortType,
+                        lum8021XPaePortLocalId,
+                        lum8021XPaePortIfNo,
+                        lum8021XPaePortTxPort
+                    }
+    STATUS          current
+    DESCRIPTION
+        "A collection of objects providing information of a PAC in the
+        system."
+    ::= { lum8021XPaeGroups 2 }
+
+lum8021XPacGroupV1 OBJECT-GROUP
+    OBJECTS         {
+                        lum8021XPacPortName,
+                        lum8021XPacPortControlledPortNumber,
+                        lum8021XPacPortAdminPt2PtMAC,
+                        lum8021XPacPortOperPt2PtMAC,
+                        lum8021XPacPortLocalId,
+                        lum8021XPacPortDosAttack,
+                        lum8021XPacPortControlledPortState,
+                        lum8021XPacPortDosShutdownPeriod,
+                        lum8021XPacPortIfNo,
+                        lum8021XPacPortTxPort
+                    }
+    STATUS          current
+    DESCRIPTION
+        "A collection of objects providing information of a PAC in the
+        system."
+    ::= { lum8021XPaeGroups 3 }
+
+lum8021XPaeAuthConfigGroupV1 OBJECT-GROUP
+    OBJECTS         {
+                        lum8021XAuthPaeName,
+                        lum8021XAuthPaeIndex,
+                        lum8021XAuthPaeReAuthEnabled,
+                        lum8021XAuthPaeAuthenticationPeriod,
+                        lum8021XAuthPaeActualAuthenticationPeriod,
+                        lum8021XAuthPaeAuthenticationPeriodSource,
+                        lum8021XAuthPaeQuietPeriod,
+                        lum8021XAuthPaeRetryMax,
+                        lum8021XAuthPaeAuthenticationFailed,
+                        lum8021XAuthPaeLocalId,
+                        lum8021XAuthPaeIfNo,
+                        lum8021XAuthPaeTxPort,
+                        lum8021XAuthPaeLatestAuthentication
+                    }
+    STATUS          current
+    DESCRIPTION
+        "A collection of objects providing configuration information of
+        an Authenticator in the system."
+    ::= { lum8021XPaeGroups 4 }
+
+lum8021XPaeEapolStatsGroupV1 OBJECT-GROUP
+    OBJECTS         {
+                        lum8021XEapolName,
+                        lum8021XEapolIndex,
+                        lum8021XEapolInvalidFramesRx,
+                        lum8021XEapolAnnouncementReqFramesRx,
+                        lum8021XEapolPortUnavailableFramesRx,
+                        lum8021XEapolStartFramesRx,
+                        lum8021XEapolEapFramesRx,
+                        lum8021XEapolLogoffFramesRx,
+                        lum8021XEapolLastRxFrameVersion,
+                        lum8021XEapolLastRxFrameSource,
+                        lum8021XEapolAnnouncementFramesTx,
+                        lum8021XEapolAuthEapFramesTx,
+                        lum8021XEapolIfNo,
+                        lum8021XEapolTxPort,
+                        lum8021XEapolReportMode,
+                        lum8021XEapolResetCont,
+                        lum8021XEapolReset15Min,
+                        lum8021XEapolReset24H
+                    }
+    STATUS          current
+    DESCRIPTION
+        "A collection of objects providing counters and diagnostic
+        information for the EAPOL in the system."
+    ::= { lum8021XPaeGroups 5 }
+
+
+lum8021XAuthenticationServiceGroupV1 OBJECT-GROUP
+    OBJECTS {
+        lum8021XAuthenticationServiceName,
+        lum8021XAuthenticationServiceServiceName,
+        lum8021XAuthenticationServiceIndex,
+        lum8021XAuthenticationServiceSupervisionInterval,
+        lum8021XAuthenticationServiceUnavailable,
+        lum8021XAuthenticationServiceRowStatus,
+        lum8021XAuthenticationServiceCreateService,
+        lum8021XAuthenticationServiceAssociateServer,
+        lum8021XAuthenticationServiceDeleteServer}
+    STATUS      current
+    DESCRIPTION
+        "The Authentication Service objects."
+    ::= { lum8021XPaeGroups 6 }
+
+lum8021XAuthenticationServerGroupV1 OBJECT-GROUP
+    OBJECTS {
+        lum8021XAuthenticationServerName,
+        lum8021XAuthenticationServerAddress,
+        lum8021XAuthenticationServerIndex,
+        lum8021XAuthenticationServerSecret,
+        lum8021XAuthenticationServerTimeout,
+        lum8021XAuthenticationServerUnavailable,
+        lum8021XAuthenticationServerLatestContact,
+        lum8021XAuthenticationServerRowStatus,
+        lum8021XAuthenticationServerPort}
+    STATUS      current
+    DESCRIPTION
+        "The Authentication Server objects."
+    ::= { lum8021XPaeGroups 7 }
+
+lum8021XGeneralGroupV1 OBJECT-GROUP
+    OBJECTS         {
+        lum8021XPaeGeneralConfigLastChangeTime,
+        lum8021XPaeGeneralStateLastChangeTime,
+        lum8021XPaeSystemTableSize,
+        lum8021XPaePortEntryTableSize,
+        lum8021XPaePacPortEntryTableSize,
+        lum8021XPaeAuthenticatorEntryTableSize,
+        lum8021XPaeEapolEntryTableSize,
+        lum8021XPaeAuthServiceEntryTableSize,
+        lum8021XPaeAuthServerEntryTableSize
+    }
+    STATUS          current
+    DESCRIPTION
+        "The general objects"
+    ::= { lum8021XPaeGroups 8 }
+
+-- ------------------------------------------------------------------ --
+-- 802.1X Compliance Statements
+-- ------------------------------------------------------------------ --
+
+lum8021XPaeBasicComplV1 MODULE-COMPLIANCE
+    STATUS          deprecated
+    DESCRIPTION
+        "The compliance statement for device support of
+        Port Access Control. (R34.1)"
+    MODULE          -- this module
+        MANDATORY-GROUPS {
+                lum8021XPaeSystemGroupV1,
+                lum8021XPaeGroupV1,
+                lum8021XPacGroupV1,
+                lum8021XPaeAuthConfigGroupV1,
+                lum8021XPaeEapolStatsGroupV1,
+                lum8021XAuthenticationServiceGroupV1,
+                lum8021XAuthenticationServerGroupV1
+                }
+    ::= { lum8021XPaeCompliances 3 }
+
+lum8021XPaeBasicComplV2 MODULE-COMPLIANCE
+    STATUS          current
+    DESCRIPTION
+        "The compliance statement for device support of
+         Port Access Control. (R35.0)"
+    MODULE          -- this module
+        MANDATORY-GROUPS {
+                lum8021XPaeSystemGroupV1,
+                lum8021XPaeGroupV1,
+                lum8021XPacGroupV1,
+                lum8021XPaeAuthConfigGroupV1,
+                lum8021XPaeEapolStatsGroupV1,
+                lum8021XAuthenticationServiceGroupV1,
+                lum8021XAuthenticationServerGroupV1,
+                lum8021XGeneralGroupV1
+                }
+    ::= { lum8021XPaeCompliances 4 }
+END
+
+
+
