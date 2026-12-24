@@ -1,7 +1,8 @@
 # OID Index
 
 This folder contains per-manufacturer lists of SNMP Object Identifiers (OIDs)
-extracted from every `.mib` file in this repository.
+extracted from every `.mib` file in this repository, plus web-documented OIDs
+harvested from public monitoring templates and vendor documentation.
 
 ## Folder structure
 
@@ -33,7 +34,7 @@ oid,name,module,kind,syntax,access
 | `oid` | Numeric object identifier |
 | `name` | Descriptor / symbol name |
 | `module` | MIB module that defines the object |
-| `kind` | Node kind (`scalar`, `column`, `table`, `row`, `notification`, `node`, `compliance`, `group`, `enterprise-root`, …) |
+| `kind` | Node kind (`scalar`, `column`, `table`, `row`, `notification`, `node`, `compliance`, `group`, `enterprise-root`, `web-documented`, …) |
 | `syntax` | SMI syntax or type when known |
 | `access` | MAX-ACCESS / ACCESS when known |
 
@@ -50,6 +51,12 @@ Rows are deduplicated on `(oid, name, module)` and sorted by numeric OID.
    `private`, `enterprises`, `snmpV2`) plus symbols resolved by `smidump`.
 3. Official IANA Private Enterprise Numbers were attached as `enterprise-root`
    rows (`module=IANA-ENTERPRISE-NUMBERS`) for each manufacturer.
+4. Web-documented OIDs from public sources (LibreNMS, Zabbix, Prometheus
+   snmp_exporter, Checkmk, oidref.com, and vendor SNMP guides) were merged into
+   the same manufacturer files. These rows use `kind=web-documented` and
+   `module=web:<source>`. If a numeric OID was already present for that
+   manufacturer from a MIB module, the MIB-sourced row was kept and the
+   redundant web-documented row was omitted.
 
 ## IANA Private Enterprise Numbers
 
@@ -64,39 +71,39 @@ into the corresponding manufacturer `OIDS.csv` files.
 
 ## Coverage
 
-- Manufacturers covered: **1063**
-- OID rows written (including enterprise roots): **2001175**
-- Unique numeric OIDs: **1790993**
-- MIB files processed: **14977**
+- Manufacturers covered: **1302**
+- OID rows written (including enterprise roots): **2207887**
+- Unique numeric OIDs: **1989430**
+- MIB files processed: **15483**
 - IANA PEN records: **68250**
+- Web-documented OID rows (`kind=web-documented`): **14529**
 
 ## Top manufacturers by OID count
 
 | Rank | Manufacturer | OID rows |
 | ---: | --- | ---: |
-| 1 | [Cisco](C/Cisco/) | 195053 |
-| 2 | [HP](H/HP/) | 114361 |
-| 3 | [IETF](I/IETF/) | 98068 |
-| 4 | [Alcatel](A/Alcatel/) | 80693 |
-| 5 | [D-Link](D/D-Link/) | 79678 |
-| 6 | [Huawei](H/Huawei/) | 67508 |
-| 7 | [LANCOM](L/LANCOM/) | 51263 |
-| 8 | [IBM](I/IBM/) | 46944 |
-| 9 | [H3C](H/H3C/) | 43314 |
-| 10 | [Nortel](N/Nortel/) | 39401 |
-| 11 | [ZyXEL](Z/ZyXEL/) | 31605 |
-| 12 | [Juniper](J/Juniper/) | 28480 |
-| 13 | [ICR-OS](I/ICR-OS/) | 28005 |
-| 14 | [DASAN](D/DASAN/) | 27984 |
-| 15 | [Edgecore](E/Edgecore/) | 25870 |
-| 16 | [ADVA](A/ADVA/) | 25625 |
-| 17 | [Fujitsu](F/Fujitsu/) | 18792 |
-| 18 | [DPS Telecom](D/DPS Telecom/) | 18641 |
-| 19 | [Dell](D/Dell/) | 17372 |
-| 20 | [EdgeCOS](E/EdgeCOS/) | 17354 |
-| 21 | [3Com](#/3Com/) | 16919 |
-| 22 | [ALAXALA Networks](A/ALAXALA Networks/) | 16792 |
-| 23 | [Informant Systems](I/Informant Systems/) | 16443 |
-| 24 | [Asentria](A/Asentria/) | 15670 |
-| 25 | [Ciena](C/Ciena/) | 14949 |
-
+| 1 | [Cisco](C/Cisco/) | 195281 |
+| 2 | [HP](H/HP/) | 114423 |
+| 3 | [IETF](I/IETF/) | 99845 |
+| 4 | [Metaswitch](M/Metaswitch/) | 91994 |
+| 5 | [Alcatel](A/Alcatel/) | 80756 |
+| 6 | [D-Link](D/D-Link/) | 79738 |
+| 7 | [Huawei](H/Huawei/) | 68505 |
+| 8 | [Nortel](N/Nortel/) | 64019 |
+| 9 | [LANCOM](L/LANCOM/) | 51265 |
+| 10 | [IBM](I/IBM/) | 47344 |
+| 11 | [H3C](H/H3C/) | 43369 |
+| 12 | [ALAXALA Networks](A/ALAXALA Networks/) | 32282 |
+| 13 | [ZyXEL](Z/ZyXEL/) | 31726 |
+| 14 | [Juniper](J/Juniper/) | 28532 |
+| 15 | [ICR-OS](I/ICR-OS/) | 28005 |
+| 16 | [DASAN](D/DASAN/) | 27984 |
+| 17 | [Edgecore](E/Edgecore/) | 25885 |
+| 18 | [ADVA](A/ADVA/) | 25709 |
+| 19 | [Nokia](N/Nokia/) | 25343 |
+| 20 | [Teldat](T/Teldat/) | 24211 |
+| 21 | [Fujitsu](F/Fujitsu/) | 18953 |
+| 22 | [DPS Telecom](D/DPS Telecom/) | 18641 |
+| 23 | [Dell](D/Dell/) | 18061 |
+| 24 | [EdgeCOS](E/EdgeCOS/) | 17354 |
+| 25 | [3Com](#/3Com/) | 16922 |
