@@ -71,27 +71,27 @@ into the corresponding manufacturer `OIDS.csv` files.
 
 ## Coverage
 
-- Manufacturers covered: **1297**
-- OID rows written (including enterprise roots): **2214697**
-- Unique numeric OIDs: **1993310**
+- Manufacturers covered: **1316**
+- OID rows written (including enterprise roots): **2215480**
+- Unique numeric OIDs: **1994091**
 - MIB files processed: **21120**
 - IANA PEN records: **68250**
-- Web-documented OID rows (`kind=web-documented`): **14365**
+- Web-documented OID rows (`kind=web-documented`): **15129**
 
 ## Top manufacturers by OID count
 
 | Rank | Manufacturer | OID rows |
 | ---: | --- | ---: |
-| 1 | [Cisco](C/Cisco/) | 195281 |
-| 2 | [HP](H/HP/) | 114423 |
+| 1 | [Cisco](C/Cisco/) | 195283 |
+| 2 | [HP](H/HP/) | 114429 |
 | 3 | [IETF](I/IETF/) | 99845 |
 | 4 | [Metaswitch](M/Metaswitch/) | 91994 |
-| 5 | [Alcatel](A/Alcatel/) | 80756 |
+| 5 | [Alcatel](A/Alcatel/) | 80765 |
 | 6 | [D-Link](D/D-Link/) | 79738 |
 | 7 | [Huawei](H/Huawei/) | 68505 |
-| 8 | [Nortel](N/Nortel/) | 64019 |
+| 8 | [Nortel](N/Nortel/) | 64021 |
 | 9 | [LANCOM](L/LANCOM/) | 51265 |
-| 10 | [IBM](I/IBM/) | 47344 |
+| 10 | [IBM](I/IBM/) | 47350 |
 | 11 | [H3C](H/H3C/) | 43369 |
 | 12 | [ALAXALA Networks](A/ALAXALA Networks/) | 32282 |
 | 13 | [ZyXEL](Z/ZyXEL/) | 31726 |
@@ -102,8 +102,8 @@ into the corresponding manufacturer `OIDS.csv` files.
 | 18 | [ADVA](A/ADVA/) | 25709 |
 | 19 | [Nokia](N/Nokia/) | 25343 |
 | 20 | [Teldat](T/Teldat/) | 24211 |
-| 21 | [Fujitsu](F/Fujitsu/) | 18953 |
+| 21 | [Fujitsu](F/Fujitsu/) | 18954 |
 | 22 | [DPS Telecom](D/DPS Telecom/) | 18641 |
-| 23 | [Dell](D/Dell/) | 18061 |
+| 23 | [Dell](D/Dell/) | 18074 |
 | 24 | [EdgeCOS](E/EdgeCOS/) | 17354 |
 | 25 | [3Com](#/3Com/) | 16922 |
