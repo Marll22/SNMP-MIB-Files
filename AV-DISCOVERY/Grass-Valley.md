@@ -103,3 +103,10 @@ Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID i
 - PEN: 3872
 - Notes: The Densite 3+ FR1 manual says the CPU-ETH2 card can act as an SNMP agent and send traps to up to three targets after Activate SNMP Agent is selected. Host name and MAC address are shown in the controller menu. Numeric OIDs were not printed.
 - Source: https://www.manualslib.com/manual/1996424/Belden-Miranda-Densite-3Plus-Fr1.html?page=34
+
+## Encore
+
+- PEN: 4947
+- SNMP versions: the Encore installation and service manual says SNMP messages conform to SNMPv1 and SNMPv2c.
+- Notes: The SNMP agent is optional and disabled by default. A license key is issued against the System Controller Device ID. Redundant controllers each need a unique key. Third-party managers need `GVG-ELEMENT-MIB`, `GVG-REG-MIB`, `THOMSON-MATRIX-MIB`, and `GVG-ENCORE-SCB-MIB.mi2`. Public copies were not retrieved. Factory community default was not printed on the fetched licensing pages.
+- Source: https://manualzz.com/doc/1349290/grass-valley-encore-control-system-service-manual

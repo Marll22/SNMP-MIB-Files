@@ -82,3 +82,10 @@ Classify 7800 frame controllers with the sourced sysObjectID prefixes. Use the e
 - Notes: The 500FC-DA-HD manual says factory defaults are read-only `public` and read-write `private`, and that trap setup stores a maximum of five destinations. The 570EMR-AG-HUB manual says the 570FC web interface uses username `root` and password `evertz`, and that the home page lists SNMP v1 community strings and trap destinations. Factory community values for the 570FC were not printed on the fetched pages.
 - Source: https://evertz.com/resources/manuals/?id=25
 - Source: https://evertz.com/resources/manuals/?id=651
+
+## Frame controller network defaults
+
+- PEN: 6827
+- Notes: The 7800FC manual network setup screen prints hostname `fc-default` and IP address `192.168.1.187`, with DHCP off. The 7700FC manual prints the same hostname and IP address defaults.
+- Source: https://evertz.com/resources/manuals/?id=109
+- Source: https://manualzz.com/doc/81139500/evertz-7700-series--7700fc-manual

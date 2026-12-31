@@ -62,3 +62,11 @@ After a walk shows the Selenio tree, read serial and interface version with the 
 - PEN: 29286 for Imagine Communications. Older Leitch notes use PEN 3142. Confirm the enterprise with a walk.
 - Notes: The FR6802+QXF manual says SNMP on 6800+ ETH is optional, default port 161, and that read and write communities must match the MIB browser. Factory community defaults were not printed. Trap destinations use IP Address:Port Address:SNMP version. The manual names `leitch.mib` and `ccsAlarm.mib`. A 6800+ ETHSNMP module can monitor the host frame and up to three other frames. Public MIB copies were not retrieved.
 - Source: https://manualzz.com/doc/6797821/imagine-communications-fr6802-qxf-selenio-6800-frame--680...
+
+## Platinum default IP addresses
+
+- PEN: 29286
+- Notes: The Platinum IP3 frame manual lists rear Ethernet defaults `192.168.100.250` and `192.168.101.250`. The IP3 Controller manual lists factory hardware IPs `192.168.100.247` on ENET1 and `192.168.100.249` on ENET5. The PM-FR-5 manual prints default IP `192.168.100.250`. These are network defaults, not SNMP communities.
+- Source: https://manualzz.com/doc/6633533/imagine-communications-platinum-ip3-platinum-ip3-frame-an...
+- Source: https://manualzz.com/doc/6976632/imagine-communications-platinum-ip3-ip3-controller-instal...
+- Source: https://guidessimo.com/document/1442255/imagine-communications-platinum-pm-fr-5-installation-and-operation-manual-516.html
