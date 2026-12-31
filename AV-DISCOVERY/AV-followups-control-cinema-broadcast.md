@@ -133,9 +133,11 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - PEN: 35833
 - Serial OID: `1.3.6.1.4.1.35833.37.1.2`
 - Firmware OID: `1.3.6.1.4.1.35833.37.1.1`
-- Notes: `DB7001-MIB` is already in `D/Deva Broadcast`. LibreNMS discovery uses `sernum` and `fwrev`. The DB7001 manual says the MIB downloads from the device and that the unit supports SNMP v2c.
+- Notes: `DB7001-MIB` is already in `D/Deva Broadcast`. LibreNMS discovery uses `sernum` and `fwrev`. The DB7001 manual says the MIB downloads from the device and that the unit supports SNMP v2c. The repository copy already imports `Counter32` and compiled with mibdump. The current LibreNMS copy of the same revision omits that import. DB45 and DB4004 manuals say those MIBs also download from the unit. The DB4004 manual lists read and write community `DEVA4004`. Firmware zips for DB7001 1.9.2401, DB45 3.0.2395, and DB4004 4.1.2408 contained firmware images and release notes, not MIB files.
 - Source: https://github.com/librenms/librenms/blob/master/resources/definitions/os_discovery/deva-db7001.yaml
 - Source: https://broadcasteurope.de/upload_dir/shop/db7001_user_manual.pdf
+- Source: https://docs.dataminer.services/connector/doc/DEVA_Broadcast_DB45.html
+- Source: https://broadmax.hu/wp-content/uploads/2016/06/DEVA_DB4004_manual.pdf
 
 ## WorldCast Systems
 
@@ -166,9 +168,23 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 
 ## 2wcom
 
-- PEN: 21529
-- Notes: `TWOWCOM-SMI`, `TWOWCOM-COMMONVARBINDS`, and `FLEXDSR04` are already in `#/2wcom`. IP-4c release notes say sysObjectID previously always returned `1.3.6.1.4.1.21529` and now identifies the device.
+- PEN: 21529, 2wcom GmbH
+- Notes: `TWOWCOM-SMI`, `TWOWCOM-COMMONVARBINDS`, and `FLEXDSR04` are already in `#/2wcom`. All three compiled with mibdump when loaded together. `caseTemperature` is `1.3.6.1.4.1.21529.3.2.4.4.7.3`. The OID index is now in `OID/#/2wcom/OIDS.csv`. IP-4c release notes say sysObjectID previously always returned `1.3.6.1.4.1.21529` and now identifies the device. The same notes print IP-4c objects under `1.3.6.1.4.1.21529.1001`, including decoder state `1.3.6.1.4.1.21529.1001.35.2.3.4.37.3.4096.1.7`. The IP-4c manual says MIB files download from the unit SNMP page and that SNMPv2 and SNMPv3 are configurable. A public IP-4c firmware zip was not retrieved.
 - Source: https://download.2wcom.com/download?fspath=products%2FIP-4c_BCZS%2Fsoftware%2Fip-4c+2.17.6+release+notes.pdf
+- Source: https://download.2wcom.com/products/IP-4c_BCZS/manuals/en/IP-4c_User%20Manual.pdf
+- Source: https://docs.dataminer.services/connector/doc/2WCOM_IP-4C.html
+
+## DaySequerra, RTW, NTP Technology, and NUGEN Audio
+
+- DaySequerra PEN: 41850. The iLM8 manual documents Ethernet logging on UDP port 44600. SNMP is not mentioned in the checked iLM8 manuals. No MIB file was found.
+- RTW: current TouchMonitor 5 and TMxCore pages list OSC, HTTP actions, and optional Prometheus export. SNMP is not listed. No RTW PEN was found.
+- NTP Technology: Penta 720 pages list proprietary router control, Pro-Bel SW-P, and EUCON. SNMP is not listed. No NTP Technology PEN was found. PEN 3081 belongs to NTP Software.
+- NUGEN Audio: VisLM manuals describe plug-in logging. SNMP is not mentioned. No MIB file was found.
+- Source: https://www.daysequerra.com/
+- Source: https://www.rtw.com/product-comparison-chart
+- Source: https://www.digitalaudiosupport.com/
+- Source: https://nugenaudio.com/files/manuals/VisLM2%20Manual.pdf
+- Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
 
 ## LiveU
 
