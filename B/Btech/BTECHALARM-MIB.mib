@@ -1,0 +1,323 @@
+-- Bridgetech trap and alarm definitions
+
+
+BtechAlarm-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+   Counter, IpAddress
+      FROM RFC1155-SMI
+   OBJECT-TYPE
+      FROM RFC-1212
+   DisplayString
+      FROM RFC1213-MIB
+   mibBridgetech
+      FROM BtechBase-MIB
+   TRAP-TYPE
+     FROM RFC-1215
+   Uint32, UdpPort, RowStatus
+      FROM BtechTypes-MIB;
+    
+-- probeStatus
+
+deviceStatusCode OBJECT-TYPE
+   SYNTAX      INTEGER {alarm (1), ok (2)}
+   ACCESS      read-only
+   STATUS      mandatory
+   DESCRIPTION "Overall status of device."
+   ::= { mibBridgetech 1 }
+
+deviceStatusText OBJECT-TYPE
+   SYNTAX      DisplayString
+   ACCESS      read-only
+   STATUS      mandatory
+   DESCRIPTION "Textual description of overall status of device."
+   ::= { mibBridgetech 2 }
+
+deviceSeverityCode OBJECT-TYPE
+  SYNTAX      INTEGER { green (1), yellow (2), orange (3), red (4), black (5)}
+
+   ACCESS      read-only
+   STATUS      mandatory
+   DESCRIPTION "Severity of most severe active alarm, if no active alarm is present the value 1 is used."
+   ::= { mibBridgetech 3 }
+
+-- deviceReset
+
+deviceReset OBJECT-TYPE
+   SYNTAX          INTEGER
+   ACCESS          read-write
+   STATUS          mandatory
+   DESCRIPTION "Writing a value to this parameter will reset the device."
+   ::= { mibBridgetech 9 }
+
+modelId OBJECT-TYPE
+   SYNTAX      DisplayString
+   ACCESS      read-only
+   STATUS      mandatory
+   DESCRIPTION "Model name of this unit. Referred to from sysObjectID."
+   ::= { mibBridgetech 10 }
+
+-- trapDestinationTable
+
+trapDestinationTable OBJECT-TYPE
+   SYNTAX       SEQUENCE OF TrapDestinationEntry
+   ACCESS       not-accessible
+   STATUS       mandatory
+   DESCRIPTION
+         "This table holds the list of IP addresses for servers to send traps to."
+   ::= { mibBridgetech 100 }
+
+trapDestinationEntry OBJECT-TYPE
+   SYNTAX       TrapDestinationEntry
+   ACCESS       not-accessible
+   STATUS       mandatory
+   DESCRIPTION  "An entry in the trapDestinationTable."
+   INDEX       { trapDestinationIndex }
+   ::= { trapDestinationTable 1 }
+
+TrapDestinationEntry ::= SEQUENCE {
+               trapDestinationIndex              INTEGER,
+               trapDestinationAddress            IpAddress,
+               trapDestinationTableRowStatus     RowStatus
+               }
+
+trapDestinationIndex OBJECT-TYPE
+   SYNTAX       INTEGER (1..5)
+   ACCESS       read-only
+   STATUS       mandatory
+   DESCRIPTION  "Index in the trapDestinationTable"
+   ::= { trapDestinationEntry 1 }
+
+trapDestinationAddress OBJECT-TYPE
+   SYNTAX       IpAddress
+   ACCESS       read-write
+   STATUS       mandatory
+   DESCRIPTION  "This is the IP address of which the TRAP messages are sent to."
+   DEFVAL       { 'ffffffff'h }
+   ::= { trapDestinationEntry 2 }
+
+trapDestinationTableRowStatus  OBJECT-TYPE
+   SYNTAX       RowStatus
+   ACCESS       read-write
+   STATUS       mandatory
+   DESCRIPTION  "Using SNMPv2 RowStatus for creating and deleting conceptual rows."
+   ::= { trapDestinationEntry 999 }
+
+-- alarmTable
+
+alarmTable  OBJECT-TYPE
+   SYNTAX        SEQUENCE OF AlarmEntry
+   ACCESS        not-accessible
+   STATUS        mandatory
+   DESCRIPTION   "This table holds up to 20 alarm messages"
+   ::= { mibBridgetech 200 }
+
+alarmEntry      OBJECT-TYPE
+   SYNTAX       AlarmEntry
+   ACCESS       not-accessible
+   STATUS       mandatory
+   DESCRIPTION  "An entry in the alarmTable."
+   INDEX       { alarmTableIndex }
+   ::= { alarmTable 1 }
+
+AlarmEntry ::= SEQUENCE {
+   alarmTableIndex       INTEGER,
+   alarmSequence         INTEGER,
+   referenceNumber       Uint32,
+   alarmTime             DisplayString,
+   alarmId               Uint32,
+   alarmType             INTEGER,
+   alarmText             DisplayString,
+   sourceText            DisplayString,
+   severityLevel         INTEGER
+}
+
+alarmTableIndex  OBJECT-TYPE
+   SYNTAX        INTEGER (1..20)
+   ACCESS        read-only
+   STATUS        mandatory
+   DESCRIPTION   "This is the index to the alarm table."
+   ::= { alarmEntry 1 }
+
+alarmSequence   OBJECT-TYPE
+   SYNTAX       INTEGER
+   ACCESS       read-only
+   STATUS       mandatory
+   DESCRIPTION  "This is the sequence number of the alarm."
+   ::= { alarmEntry 2 }
+
+
+referenceNumber   OBJECT-TYPE
+   SYNTAX         Uint32
+   ACCESS         read-only
+   STATUS         mandatory
+   DESCRIPTION    "Unique for alarms that belong together (e.g clear for an active alarm)."
+   ::= { alarmEntry 3 }
+
+
+alarmTime       OBJECT-TYPE
+   SYNTAX       DisplayString
+   ACCESS       read-only
+   STATUS       mandatory
+   DESCRIPTION  "Local textual representation of time alarm occurred"
+   ::= { alarmEntry 4 }
+
+alarmId         OBJECT-TYPE
+   SYNTAX       Uint32
+   ACCESS       read-only
+   STATUS       mandatory
+   DESCRIPTION  "Code which indicates an error or event in a module, as defined in the individual modules."
+   ::= { alarmEntry 6 }
+
+alarmType      OBJECT-TYPE
+   SYNTAX      INTEGER { event (1), active (2), cleared (3)}
+   ACCESS      read-only
+   STATUS      mandatory
+   DESCRIPTION "Alarms are either one-off (event) or have state (active/cleared)."
+   ::= { alarmEntry 7 }
+
+alarmText      OBJECT-TYPE
+   SYNTAX      DisplayString
+   ACCESS      read-only
+   STATUS      mandatory
+   DESCRIPTION "The default alarm text. This will be used to describe the alarm"
+   ::= { alarmEntry 8 }
+
+sourceText   OBJECT-TYPE
+   SYNTAX      DisplayString
+   ACCESS      read-only
+   STATUS      mandatory
+   DESCRIPTION "A short description of the origins of the alarm"
+   ::= { alarmEntry 9 }
+
+severityLevel      OBJECT-TYPE
+   SYNTAX      INTEGER { green (1), yellow (2), orange (3), red (4), black (5)}
+   ACCESS      read-only
+   STATUS      mandatory
+   DESCRIPTION "Severity level. All except green indicate error or warning."
+   ::= { alarmEntry 10 }
+
+-- sendAlarmsAsTraps
+
+sendAlarmsAsTraps OBJECT-TYPE
+   SYNTAX          INTEGER
+   ACCESS          read-write
+   STATUS          mandatory
+   DESCRIPTION "Writing a value to this parameter will resend all active alarms as traps."
+   ::= { mibBridgetech 210 }
+
+-- trapTable
+
+trapTable      OBJECT-TYPE
+   SYNTAX      SEQUENCE OF TrapEntry
+   ACCESS      not-accessible
+   STATUS      mandatory
+   DESCRIPTION "This table holds the last 20 traps"
+   ::= { mibBridgetech 300 }
+
+trapEntry      OBJECT-TYPE
+   SYNTAX      TrapEntry
+   ACCESS      not-accessible
+   STATUS      mandatory
+   DESCRIPTION "An entry in the trapTable."
+   INDEX       { trapTableIndex }
+   ::= { trapTable 1 }
+
+TrapEntry ::= SEQUENCE {
+   trapTableIndex        INTEGER,
+   alarmSequenceT        INTEGER,
+   referenceNumberT      Uint32,
+   alarmTimeT            DisplayString,
+   alarmIdT              Uint32,
+   alarmTypeT            INTEGER,
+   alarmTextT            DisplayString,
+   sourceTextT           DisplayString,
+   severityLevelT        INTEGER
+}
+
+trapTableIndex  OBJECT-TYPE
+   SYNTAX        INTEGER (1..20)
+   ACCESS        read-only
+   STATUS        mandatory
+   DESCRIPTION   "This is the index to the trap table."
+   ::= { trapEntry 1 }
+
+alarmSequenceT OBJECT-TYPE
+   SYNTAX      INTEGER
+   ACCESS      read-only
+   STATUS      mandatory
+   DESCRIPTION "This is the sequence number of the alarm."
+   ::= { trapEntry 2 }
+
+
+referenceNumberT  OBJECT-TYPE
+   SYNTAX         Uint32
+   ACCESS         read-only
+   STATUS         mandatory
+   DESCRIPTION    "Unique for alarms that belong together (e.g clear for an active alarm)."
+   ::= { trapEntry 3 }
+
+
+alarmTimeT     OBJECT-TYPE
+   SYNTAX      DisplayString
+   ACCESS      read-only
+   STATUS      mandatory
+   DESCRIPTION "Local textual representation of time alarm occurred"
+   ::= { trapEntry 4 }
+
+alarmIdT       OBJECT-TYPE
+   SYNTAX      Uint32
+   ACCESS      read-only
+   STATUS      mandatory
+   DESCRIPTION "Code which indicates an error or event in a module,
+          as defined in the individual modules."
+   ::= { trapEntry 6 }
+
+alarmTypeT     OBJECT-TYPE
+   SYNTAX      INTEGER { event (1),  active (2),  cleared (3)}
+   ACCESS      read-only
+   STATUS      mandatory
+   DESCRIPTION "Alarms are either one-off (event) or have state (active/cleared)."
+   ::= { trapEntry 7 }
+
+alarmTextT     OBJECT-TYPE
+   SYNTAX      DisplayString
+   ACCESS      read-only
+   STATUS      mandatory
+   DESCRIPTION "The default alarm text. This will be used to describe the alarm"
+   ::= { trapEntry 8 }
+
+sourceTextT    OBJECT-TYPE
+   SYNTAX      DisplayString
+   ACCESS      read-only
+   STATUS      mandatory
+   DESCRIPTION "A short description of the origins of the alarm"
+   ::= { trapEntry 9 }
+
+severityLevelT OBJECT-TYPE
+   SYNTAX      INTEGER { green (1), yellow (2), orange (3), red (4), black (5)}
+   ACCESS      read-only
+   STATUS      mandatory
+   DESCRIPTION "Severity level. All except green indicate error or warning."
+   ::= { trapEntry 10 }
+
+-- Btech TRAP Definitions
+
+btechTrap   TRAP-TYPE
+   ENTERPRISE mibBridgetech
+   VARIABLES { alarmSequenceT,
+               referenceNumberT,
+               alarmTimeT,
+               alarmIdT,
+               alarmTypeT,
+               alarmTextT,
+               sourceTextT,
+               severityLevelT
+  }
+  DESCRIPTION "This TRAP is sent when the device wants to indicate an ACTIVE, CLEARED or EVENT type notification."
+  REFERENCE "trapTable"
+  ::= 1
+
+
+END
+

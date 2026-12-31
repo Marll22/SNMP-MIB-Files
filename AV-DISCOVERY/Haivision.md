@@ -7,14 +7,17 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - PEN: 25433
 - sysObjectID: not published in the sources checked
 - sysDescr pattern: not published in the sources checked
-- Model OID: 1.3.6.1.4.1.25433.2.1.1.1.1.2.0
-- Serial OID: 1.3.6.1.4.1.25433.2.1.1.1.1.3.0
-- Firmware OID: not published in the sources checked
-- MAC OID: System type 1.3.6.1.4.1.25433.2.1.1.1.1.1.0; stream table discovery 1.3.6.1.4.1.25433.1.1.1.1.3.1.2.
-- Other useful OIDs: MIB-II and SNMPv3 are listed by Haivision.
-- SNMP versions: Haivision docs say proprietary MIBs HAI-VISION-MIB, HAI-AVT-STREAM-MIB, and HAI-HDC-MIB can be copied from the unit at /usr/share/snmp/mibs/HAI-*.txt. No public download of those files was found.
-- Notes: https://doc.haivision.com/MakitoXEnc/2.5.2/supported-mibs
-- Source: None
+- Model OID: `haiHdcSysType` `1.3.6.1.4.1.25433.2.1.1.1.1.1.0`. The Zabbix template labels this object Haivision system type.
+- Serial OID: `haiHdcSysSerialNumber` `1.3.6.1.4.1.25433.2.1.1.1.1.2.0`
+- Firmware OID: `haiHdcSysFirmwareRev` `1.3.6.1.4.1.25433.2.1.1.1.1.3.0`
+- MAC OID: not published in the sources checked
+- Other useful OIDs: status LED `1.3.6.1.4.1.25433.2.1.1.1.1.5.0`; system error `1.3.6.1.4.1.25433.2.1.1.1.1.6.0`; stream table discovery `1.3.6.1.4.1.25433.1.1.1.1.3.1.2`. Full index is `OID/H/HaiVision/OIDS.csv`.
+- SNMP versions: the Makito X Encoder 2.3 guide says the unit uses Net-SNMP 5.5.2 and supports SNMP v1, v2c, and v3. The guide also lists MIB-II and SNMPv3 MIBs.
+- Notes: Haivision docs say proprietary MIBs `HAI-VISION-MIB`, `HAI-AVT-STREAM-MIB`, and `HAI-HDC-MIB` can be copied from the unit at `/usr/share/snmp/mibs/HAI-*.txt`. The 2.3 guide also names a zip `Makito X Encoder 2.3 MIBs.zip`. Direct requests for that zip and for the 2.3 PDF attachment returned HTTP 404 from this search host. GitHub code search for `HAI-VISION-MIB` returned no file. Firmware downloads are on the Haivision support portal and require a customer login.
+- Source: https://doc.haivision.com/MakitoXEnc/2.5.2/supported-mibs
+- Source: https://doc.haivision.com/__attachments/30674635/Makito%20X%20Encoder%20User's%20Guide-v2.3.pdf
+- Source: https://github.com/zabbix/community-templates/blob/main/Unsorted/template_haivision_makito/5.2/README.md
+- Source: `OID/H/HaiVision/OIDS.csv`
 
 ## ServiceNow use
 
