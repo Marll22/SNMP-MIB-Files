@@ -22,9 +22,16 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 ## Cerebrum
 
 - PEN: 5353
-- Notes: The Cerebrum V2.9 product sheet lists license `CRBM-SNMP-Supp` to monitor and control SNMP devices. The checked sheet does not say that the Cerebrum server itself answers SNMP, and it does not print a Cerebrum sysObjectID.
+- Notes: The Cerebrum V2.9 product sheet lists license `CRBM-SNMP-Supp` to monitor and control SNMP devices. The checked sheet does not print a Cerebrum sysObjectID. The DataMiner EVS Cerebrum connector opens SNMP connections to the primary and secondary Cerebrum servers on port 161, with default get community `public` and set community `private`, and uses WebSocket port 40007 for control. Classify a Cerebrum server only after a walk returns a private enterprise value.
 - Source: https://evs.com/sites/default/files/2026-08/Cerebrum%20-%20product%20Sheet%20%2B%20protocol%20list%20V2.9.pdf
+- Source: https://docs.dataminer.services/connector/doc/EVS_Cerebrum_Technical.html
+
+## IP Director
+
+- PEN: 5353
+- Notes: The DataMiner EVS IP Director connector monitors product status over SNMP port 161 with default communities `public` and `private`, and monitors jobs over SOAP on port 9002. The connector page does not print a sysObjectID or MIB filename. No public IP Director MIB was found.
+- Source: https://catalog.dataminer.services/details/4e0f5866-6ec4-47e3-a375-286d76439472
 
 ## ServiceNow use
 
-Classify EVS servers only after a walk shows the 5353 tree. Use the template status OIDs for monitoring. Do not invent a sysObjectID that the sources did not print. Do not classify a Cerebrum server from the XT-VIA SNMP notes.
+Classify EVS servers only after a walk shows the 5353 tree. Use the template status OIDs for monitoring. Do not invent a sysObjectID that the sources did not print. Do not classify a Cerebrum server or IP Director from the XT-VIA SNMP notes.
