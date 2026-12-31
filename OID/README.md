@@ -72,21 +72,21 @@ into the corresponding manufacturer `OIDS.csv` files.
 ## Coverage
 
 - Manufacturers covered: **1436**
-- OID rows written (including enterprise roots): **2950109**
-- Unique numeric OIDs: **2675621**
+- OID rows written (including enterprise roots): **2950715**
+- Unique numeric OIDs: **2676212**
 - MIB files processed: **22409**
 - IANA PEN records: **68250**
-- Web-documented OID rows (`kind=web-documented`): **15530**
+- Web-documented OID rows (`kind=web-documented`): **15529**
 
 ## Top manufacturers by OID count
 
 | Rank | Manufacturer | OID rows |
 | ---: | --- | ---: |
 | 1 | [Crystal Vision](C/Crystal Vision/) | 323961 |
-| 2 | [Cisco](C/Cisco/) | 200544 |
-| 3 | [HP](H/HP/) | 115955 |
+| 2 | [Cisco](C/Cisco/) | 200604 |
+| 3 | [HP](H/HP/) | 115957 |
 | 4 | [D-Link](D/D-Link/) | 106559 |
-| 5 | [IETF](I/IETF/) | 100067 |
+| 5 | [IETF](I/IETF/) | 100068 |
 | 6 | [Nortel](N/Nortel/) | 99855 |
 | 7 | [Alcatel](A/Alcatel/) | 92804 |
 | 8 | [Metaswitch](M/Metaswitch/) | 91994 |
