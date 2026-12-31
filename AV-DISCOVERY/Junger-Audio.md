@@ -34,3 +34,9 @@ SNMP identification notes for ServiceNow Discovery. Every OID below is taken fro
 ## ServiceNow use
 
 Classify from PEN 25999 after a walk confirms the product branch: `.3.2` for D*AP8, `.3.3` for D*AP4, `.3.4` for MAP, and `.3.5` for VAP. Do not treat the C8000 frame as one of those branches until the C8K MIB is obtained.
+
+## flexAI and AIXpressor
+
+- PEN: 25999
+- Notes: The flexAI network documentation says the SNMP agent default is On, the community default is `public`, and the trap sink port default is 162. The checked page does not print a flexAI MIB filename or a serial OID. Do not apply the DAP temperature OIDs to flexAI until a walk shows that tree.
+- Source: https://docs.junger.audio/books/flexai-software/page/network
