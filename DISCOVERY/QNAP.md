@@ -26,7 +26,7 @@ Observed and documented `sysObjectID.0` (`.1.3.6.1.2.1.1.2.0`) values:
 | `1.3.6.1.4.1.55062` | Current QNAP enterprise root | BMC Helix models TS-1253DU-RP and TVS-472XT |
 | `1.3.6.1.4.1.55062.1` | QTS | QNAP QTS 5.2 docs: default OID `1.3.6.1.4.1.55062`; SNMP::Info treats `.55062.1` as QTS |
 | `1.3.6.1.4.1.55062.2` | QuTS hero | QNAP QTS 4.5 MIB page; SNMP::Info treats `.55062.2` as QuTS hero |
-| `1.3.6.1.4.1.55062.3` | QNE | QNAP 4.5.2 MIB structure table only. No public device walk of this value was found. |
+| `1.3.6.1.4.1.55062.3` | QNE | Documented in the QTS 4.5.2 MIB structure table. `QNE-MIB` extracted from QuCPE firmware defines this node. No public device walk of this value was found. |
 | `1.3.6.1.4.1.55062.31` | QSW managed switch | Live SNMPv3 walk of QSW-M3216R-8S8T, 2026-12-12. The same walk found no rows under `1.3.6.1.4.1.55062`. |
 
 GLPI Agent and FusionInventory `sysobject.ids` map both `24681` and `55062` to `Qnap STORAGE`.
@@ -102,6 +102,16 @@ Enclosure serial is also in `enclosureSerialNum` (`1.3.6.1.4.1.55062.1.10.34.1.4
 
 The `NAS-MIB` DESCRIPTION of `hostName` incorrectly says “Model name”; the object is the host name.
 
+### QNE (`QNE-MIB`, `.1.3.6.1.4.1.55062.3`)
+
+| Field | Object | OID |
+| --- | --- | --- |
+| Model | `systemModel` | `1.3.6.1.4.1.55062.3.12.3.0` |
+| Hostname | `hostname` | `1.3.6.1.4.1.55062.3.12.4.0` |
+| Serial | `serialNumber` | `1.3.6.1.4.1.55062.3.12.5.0` |
+| Firmware | `firmwareVersion` | `1.3.6.1.4.1.55062.3.12.6.0` |
+| Uptime | `sysUptime` | `1.3.6.1.4.1.55062.3.12.21.0` |
+
 ### QES / ES (`NAS-ES-MIB`, `.1.3.6.1.4.1.24681.2`)
 
 | Field | Object | OID |
@@ -130,11 +140,12 @@ LibreNMS snmprec for TVS-871U-RP shows manufacturer `QNAP`, model `TVS-871U-RP`,
 ## Suggested classification order
 
 1. If `sysObjectID` starts with `1.3.6.1.4.1.55062.2`, classify as QuTS hero and read the `.55062.2.12` scalars.
-2. If `sysObjectID` starts with `1.3.6.1.4.1.55062.1` or equals `1.3.6.1.4.1.55062`, classify as QTS and read the `.55062.1.12` scalars. If those scalars are empty, retry the QuTS hero scalars.
-3. If `sysObjectID` starts with `1.3.6.1.4.1.24681`, classify as legacy QNAP. Probe `es-SystemUptime` to separate ES/QES from Turbo NAS.
-4. If `sysObjectID` is `1.3.6.1.4.1.55062.31`, classify as a QSW managed switch. Expect standard IF-MIB and SNMPv2-MIB only.
-5. If `sysObjectID` is missing, use `sysDescr` plus ENTITY-MIB manufacturer `QNAP` / `QNAP Systems`.
-6. Prefer `firmwareVersion` from the 55062 tree. Otherwise parse the firmware token from `sysDescr`, keeping a leading `h` for QuTS hero. Use ENTITY-MIB only when those are absent.
+2. If `sysObjectID` starts with `1.3.6.1.4.1.55062.3`, classify as QNE and read the `.55062.3.12` scalars.
+3. If `sysObjectID` starts with `1.3.6.1.4.1.55062.1` or equals `1.3.6.1.4.1.55062`, classify as QTS and read the `.55062.1.12` scalars. If those scalars are empty, retry the QuTS hero scalars.
+4. If `sysObjectID` starts with `1.3.6.1.4.1.24681`, classify as legacy QNAP. Probe `es-SystemUptime` to separate ES/QES from Turbo NAS.
+5. If `sysObjectID` is `1.3.6.1.4.1.55062.31`, classify as a QSW managed switch. Expect standard IF-MIB and SNMPv2-MIB only.
+6. If `sysObjectID` is missing, use `sysDescr` plus ENTITY-MIB manufacturer `QNAP` / `QNAP Systems`.
+7. Prefer `firmwareVersion` from the 55062 tree. Otherwise parse the firmware token from `sysDescr`, keeping a leading `h` for QuTS hero. Use ENTITY-MIB only when those are absent.
 
 ## MIB download locations
 
@@ -144,7 +155,7 @@ LibreNMS snmprec for TVS-871U-RP shows manufacturer `QNAP`, model `TVS-871U-RP`,
 | QES 2.1.x / 2.2.x | Same SNMP page. File name `NAS.mib`. |
 | QNE Network 1.0.x, QNE ADRA 1.0.x | Control Panel > Services > SNMP Service > Download. Docs call it the device MIB file and do not publish the file name. |
 
-Official firmware images now ship newer modules. QTS 5.2.12 and QTS 6.1 `NAS.mib` carry `LAST-UPDATED "202611110000Z"`. QTS 6.1 `QTS-MIB` adds `volumeIOPSRead`, `volumeIOPSWrite`, and `volumeLatency` on `volumeTableEntry`. QTS 6.1 `NAS-MIB` comments out the legacy `diskPerformance` table; QTS 5.2.12 still defines it. QuTS hero h5.2.11 and h6.1 still ship the 2020-02-20 hero tree, published on the device as module `QTS-MIB` with `{ qnap 2 }`. QES 2.2.1 firmware `NAS.mib` uses module name `NAS-MIB` on `1.3.6.1.4.1.24681.2` and adds HA scalars under `es-HAInfo` = `1.3.6.1.4.1.24681.2.2.28`, including `es-HARole` at `.5`. No public QNE MIB module was found.
+Official firmware images now ship newer modules. QTS 5.2.12 and QTS 6.1 `NAS.mib` carry `LAST-UPDATED "202611110000Z"`. QTS 6.1 `QTS-MIB` adds `volumeIOPSRead`, `volumeIOPSWrite`, and `volumeLatency` on `volumeTableEntry`. QTS 6.1 `NAS-MIB` comments out the legacy `diskPerformance` table; QTS 5.2.12 still defines it. QuTS hero h5.2.11 and h6.1 still ship the 2020-02-20 hero tree, published on the device as module `QTS-MIB` with `{ qnap 2 }`. QES 2.2.1 firmware `NAS.mib` uses module name `NAS-MIB` on `1.3.6.1.4.1.24681.2` and adds HA scalars under `es-HAInfo` = `1.3.6.1.4.1.24681.2.2.28`, including `es-HARole` at `.5`. QuCPE firmware `qne-firmware_1.0.7.q329_amd64_stable.deb` and QNE ADRA firmware `qne-adra-d-firmware_1.0.7.q326_amd64_stable.deb` ship the same `/usr/share/snmp/mibs/QNE.txt`, module `QNE-MIB` on `1.3.6.1.4.1.55062.3`. QuTScloud c5.2.12 ships a QTS `NAS.mib` dated `202611110000Z` with the same object set as QTS 5.2.12; the QTS 5.2.12 copy keeps longer memory DESCRIPTION text.
 
 ## Sources
 
@@ -159,6 +170,9 @@ Official firmware images now ship newer modules. QTS 5.2.12 and QTS 6.1 `NAS.mib
 - https://www.qnap.com/en/release-notes/qes/2.2.1/20261215
 - https://download.qnap.com/Storage/QES/ES-DUAL/ES-DUAL_20261215-2.2.1.2611.zip
 - https://docs.qnap.com/operating-system/qne-network/1.0.x/en-us/downloading-the-snmp-mib-9D92F2E9.html
+- https://qne-archive.qnap.com/repo/pool/stable/q/qne-firmware/qne-firmware_1.0.7.q329_amd64_stable.deb
+- https://qne-archive.qnap.com/repo/pool/stable/q/qne-firmware/qne-adra-d-firmware_1.0.7.q326_amd64_stable.deb
+- https://download.qnap.com/Storage/QuTScloud/TS-KVM-CLD/QuTScloud_c5.2.12.3686.VMware.zip
 - https://marketing.qnap.com/download/12822/?version=en-pdf
 - https://docs.helixops.ai/bin/IT-Operations-Management/Discovery/BMC-Discovery/Configipedia/What-you-can-discover/Supported-SNMP-Devices/QNAP-Systems/
 - https://github.com/netdisco/snmp-info/blob/master/lib/SNMP/Info/Layer7/QNAP.pm
