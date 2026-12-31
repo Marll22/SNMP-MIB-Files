@@ -71,9 +71,9 @@ into the corresponding manufacturer `OIDS.csv` files.
 
 ## Coverage
 
-- Manufacturers covered: **1422**
-- OID rows written (including enterprise roots): **2775014**
-- Unique numeric OIDs: **2517694**
+- Manufacturers covered: **1425**
+- OID rows written (including enterprise roots): **2800824**
+- Unique numeric OIDs: **2543141**
 - MIB files processed: **22262**
 - IANA PEN records: **68250**
 - Web-documented OID rows (`kind=web-documented`): **15591**
@@ -103,7 +103,7 @@ into the corresponding manufacturer `OIDS.csv` files.
 | 19 | [Edgecore](E/Edgecore/) | 25885 |
 | 20 | [ADVA](A/ADVA/) | 25709 |
 | 21 | [Teldat](T/Teldat/) | 24211 |
-| 22 | [Fujitsu](F/Fujitsu/) | 18954 |
-| 23 | [DPS Telecom](D/DPS Telecom/) | 18641 |
-| 24 | [Dell](D/Dell/) | 18084 |
-| 25 | [Nautel](N/Nautel/) | 17799 |
+| 22 | [UNIS](U/UNIS/) | 23306 |
+| 23 | [Fujitsu](F/Fujitsu/) | 18954 |
+| 24 | [DPS Telecom](D/DPS Telecom/) | 18641 |
+| 25 | [Dell](D/Dell/) | 18084 |
