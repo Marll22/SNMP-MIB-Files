@@ -51,8 +51,11 @@ Grass Valley USA holds PEN 4947. Miranda Technologies, later part of Grass Valle
 ## Trinix
 
 - PEN: 4947
-- Other useful OIDs: the Trinix v2.4.1 manual publishes gvgTtCfgIpAddress 1.3.6.1.4.1.4947.2.1.3.3.1.2 and gvgTtCfgEntryStatus 1.3.6.1.4.1.4947.2.1.3.3.1.4 in GVG-ELEMENT-MIB. It says at most five SNMP managers can be registered.
+- Other useful OIDs: the Trinix v2.4.1 manual publishes gvgTtCfgIpAddress 1.3.6.1.4.1.4947.2.1.3.3.1.2, gvgTtCfgCommunity 1.3.6.1.4.1.4947.2.1.3.3.1.3, and gvgTtCfgEntryStatus 1.3.6.1.4.1.4947.2.1.3.3.1.4 in GVG-ELEMENT-MIB. It says at most five SNMP managers can be registered.
+- Notes: The Trinix v2.4.1 and Trinix NXT v3.3.1 manuals say the SNMP agent ships with Broadlinx 2.2 and later and is disabled by default. A MAC-based license key is required. The Broadlinx MAC address is shown on the SNMP configuration page. The checked pages do not print a factory community default.
 - Source: https://www.manualsdir.com/manuals/796763/grass-valley-trinix-v241.html?page=221
+- Source: https://www.manualsdir.com/manuals/796763/grass-valley-trinix-v241.html?page=222
+- Source: https://www.manualsdir.com/manuals/796807/grass-valley-trinix-nxt-v331.html?page=37
 
 ## iControl Application Server and iTX
 
