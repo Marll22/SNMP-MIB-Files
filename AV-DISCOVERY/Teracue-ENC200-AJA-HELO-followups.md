@@ -1,0 +1,27 @@
+# Teracue ENC-200 SNMP defaults and AJA HELO manuals without SNMP
+
+SNMP identification notes for ServiceNow Discovery. Pull request #14 head `2cf53b37` was current before this commit. That branch changes AJA MIB files and `OID/A/AJA Video Systems/OIDS.csv`. This commit does not change AJA MIB files, AJA OID files, or `OID/README.md`.
+
+## Teracue ENC-200
+
+- No Teracue name was found in the IANA enterprise registry checked on 2026-12-31.
+- ENC-200 User Guide V1.8 says every ENC-200 since firmware 0.9.23 is delivered with an SNMP agent. The manager should be set to SNMPv2. SNMP uses ports 161 and 162.
+- The Network/SNMP page recommends leaving the default GET community `public` and the default SET community `private`.
+- Named traps are `enc200VideoLockStatus`, `enc200EncodingStatus`, `enc200GpioStatus`, and `enc200DestIpChanged`. Numeric trap OIDs were not printed.
+- The guide names MIB files `TERACUE-ENC200-MIB.txt` and `TERACUE-SNMP-MIB.txt` from the Teracue IPTV Support Area. Those files were not retrieved. Guessed download URLs failed or redirected.
+- ENC-200 datasheet ENC200-0412 lists SNMPv2 among the IP protocols.
+- Source: https://www.easymanua.ls/teracue/enc-200/manual?p=30
+- Source: https://www.easymanua.ls/teracue/enc-200/manual?p=31
+- Source: https://www.spectratech.gr/Web/Teracue/pdf/ENC-200.pdf
+
+## AJA HELO and HELO Plus
+
+- PEN: 30641.
+- HELO Installation and Operation Guide version 2.0r1 and HELO Plus Installation and Operation Guide version 2.0 document the web UI and REST API. The fetched manual texts do not mention SNMP.
+- The official AJA SNMP MIB zip v1.0.0 contains FS modules only. Do not reuse FS product roots for HELO.
+- Source: https://www.markertek.com/Attachments/Manuals/AJA%20Video/HELO-Manual.pdf
+- Source: https://www.rcblogic.co.uk/images/product/PDFDocs/AJA_HELO-Plus_Manual_v2.0.pdf
+
+## ServiceNow use
+
+Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
