@@ -36,16 +36,16 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 
 ## Solid State Logic Live
 
-- PEN: not confirmed in this pass
+- PEN: 28174. IANA assigns 28174 to Solid State Logic.
 - sysObjectID: not published in the sources checked
 - sysDescr pattern: not published in the sources checked
 - Model OID: not published in the sources checked
 - Serial OID: not published in the sources checked
 - Firmware OID: not published in the sources checked
 - MAC OID: not published in the sources checked
-- Other useful OIDs: SSL help says the console reports connectivity network status and Dante primary and secondary network status over SNMP.
-- SNMP versions: the help page describes username, authentication, and privacy fields, which is SNMPv3-style configuration. It does not name the version.
-- Notes: The MIB is exported from the console with Export MIB. No public SSL Live MIB file was found. Network I/O Controller V4.4 release notes say SNMP reports PSU status, NIC status, and device name.
+- Other useful OIDs: SSL help says the console reports connectivity network status and Dante primary and secondary network status over SNMP. System T manuals say the MIB is exported from the console GUI and that System T uses SNMPv3.
+- SNMP versions: System T installation guide says System T supports SNMPv3. The Live help page describes username, authentication, and privacy fields.
+- Notes: The MIB is exported from the console with Export MIB. System T release notes say later MIB files cover CPU temperature, disk usage, and per-device I/O tables. No public SSL MIB file was found. Network I/O Controller V4.4 release notes say SNMP reports PSU status, NIC status, and device name.
 - Source: https://livehelp.solidstatelogic.com/Help/OptionsNetwork.html
 - Source: https://manuals.plus/solid-state-logic/v4-4-network-i-o-v4-4-package-manual
 

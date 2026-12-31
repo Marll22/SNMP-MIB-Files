@@ -268,3 +268,52 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 
 - Notes: A search for an Alcad enterprise MIB did not find a public file. The Alcadon TDcH and TDmH manual says the MIB downloads from the headend at `http://<headend-IP>/mib` as `TRIAX-TDCH_MIB.txt`. Those compact headends are Triax products and use the Triax SNMP notes above. The device-hosted MIB was not retrieved.
 - Source: https://www.alcadon.com/PDF/PDF2019/Brukermanual_TDcH_og_TDmH_Alcadon.pdf
+
+## Synamedia
+
+- PEN: 1482. IANA assigns 1482 to Synamedia.
+- Model OID: `adminModelNumber` `1.3.6.1.4.1.1482.20.1.6.2`
+- Serial OID: `adminSerialNumber` `1.3.6.1.4.1.1482.20.1.6.3`
+- Other useful OIDs: `adminVendor` `1.3.6.1.4.1.1482.20.1.6.1`. `adminState` `1.3.6.1.4.1.1482.20.1.6.7`. Message table `1.3.6.1.4.1.1482.20.1.2.1.4`.
+- Notes: The repository already stores `SAEUROPE-ROOT-MIB`, `SAEUROPE-ADMINISTRATION-MIB`, `SAEUROPE-DCM-MIB`, `SAEUROPE-MESSAGES-MIB`, and `SAEUROPE-TRAPCONTROL-MIB` under `S/Synamedia/`. Those modules had no OID index. The index was generated from the stored files. Model and serial resolved with smidump. A pysnmp copy of the administration MIB adds a Scientific-Atlanta Europe header that forbids reproduction without consent, so the stored copy was retained.
+- Source: S/Synamedia/SAEUROPE-ADMINISTRATION-MIB.mib
+
+## VideoServer
+
+- PEN: 3011. IANA assigns 3011 to VideoServer, Inc.
+- sysDescr pattern: draft H320MCU-MIB describes the Series 2000 Multimedia Conference Server.
+- Firmware OID: draft `sysSoftwareVersion` `1.3.6.1.4.1.3011.1.2.1.2`
+- Other useful OIDs: draft `sysDescr` `1.3.6.1.4.1.3011.1.2.1.1`. Stored H.323 objects sit under `1.3.6.1.4.1.3011.2.2`.
+- Notes: `MC-MIB` and `MP-MIB` are already stored and indexed. The draft H.320 MIB failed smilint and was indexed as web-documented rows only.
+- Source: https://oidref.com/static/mibdepot/videoserver/H320MCU-MIB-kajos-00.txt
+
+## Nielsen Media Research
+
+- PEN: 1125. IANA assigns 1125 to Nielsen Media Research.
+- Serial OID: notification text names the monitor serial number. A numeric OID was not printed.
+- SNMP versions: equipment manual documents SNMPv2c with read-only attributes and alarm traps.
+- Default community: read community `nielsen1220monitor`. Default notification community `EM1220Notifications`.
+- Notes: MCEM 1000-1220 and 1000-1222 download `NIELSEN-1220-ENCODINGMONITOR-MIB` and `NIELSEN-1220-MONITOR-NOTIFICATIONS-MIB` from the monitor web UI. The Nielsen engineering portal lists manuals and firmware, not a MIB file. GitHub code search for `NIELSEN-1220-ENCODINGMONITOR-MIB` returned no file.
+- Source: https://www.manualslib.com/manual/4598452/Nielsen-1000-1220.html?page=32
+- Source: https://engineeringportal.nielsen.com/wiki/Radio
+
+## Japan Radio Co.
+
+- PEN: 182. IANA assigns 182 to Japan Radio Co.
+- Notes: JRC facility-monitoring pages say the monitoring system uses SNMP. JUK-ZERO 18 GHz FWA radios list SNMP and a private MIB. No public JRC MIB file or numeric private OID was retrieved.
+- Source: https://www.jrc.co.jp/product/facility_monitoring_device
+- Source: https://www.jrc.co.jp/product/18ghz_fwa
+
+## Technicolor COM3000
+
+- PEN: 46366 Technicolor and 18262 Technicolor Media Asset Management.
+- Notes: The 2026 COM3000 integrator manual describes chassis web access, multicast, and IGMP. The manuals checked do not document an SNMP agent or print private OIDs. No COM3000 MIB file was retrieved. Cable-modem SNMP under other Technicolor registrations was not treated as a COM3000 module.
+- Source: https://www.vantiva.com/app/uploads/2025/10/2026-COM3000-Integrators-Manual.pdf
+
+## IRT transmitter control
+
+- PEN in the published modules: 19831. IANA currently assigns 19831 to rbb Rundfunk Berlin Brandenburg.
+- Other useful OIDs: DVB-T active-reserve transmitter op mode `dvbARTransmitterOpMode` `1.3.6.1.4.1.19831.1.1.1.2.1.5`. FM single-transmitter op mode `fmSTTransmitterOpMode` `1.3.6.1.4.1.19831.1.1.3.1.1.1`.
+- Notes: Stored IRT-TC modules under `R/RS` include single, active-reserve, dual-drive, and n+1 modules for DVB-T, DAB, and FM. The RS OID index previously listed only the SMI, common varbinds, and DVB-T single-transmitter modules. Objects from the other eleven stored modules were added to that index. EBU Tech 3323 also names passive-reserve modules. Those files were not retrieved. The SMI comments assign `dvbPassiveReserve` `1.3.6.1.4.1.19831.1.1.1.3`, `dabPassiveReserve` `1.3.6.1.4.1.19831.1.1.2.3`, and `fmPassiveReserve` `1.3.6.1.4.1.19831.1.1.3.3`. Those comment assignments were indexed as web-documented branch OIDs only.
+- Source: R/RS/IRT-DVBT-ACTIVERESERVE-MIB.mib
+- Source: https://tech.ebu.ch/publications/tech3323
