@@ -169,6 +169,38 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - Notes: `TWOWCOM-SMI`, `TWOWCOM-COMMONVARBINDS`, and `FLEXDSR04` are already in `#/2wcom`. IP-4c release notes say sysObjectID previously always returned `1.3.6.1.4.1.21529` and now identifies the device.
 - Source: https://download.2wcom.com/download?fspath=products%2FIP-4c_BCZS%2Fsoftware%2Fip-4c+2.17.6+release+notes.pdf
 
+## LiveU
+
+- Notes: The LU800 user guide describes LiveU Central and an About screen with serial number, software version, and MAC addresses. SNMP is not mentioned in the extracted guide text. No LiveU PEN was found.
+- Source: https://fccid.io/m/affdd4dc0d153683b665ada962831babfb0607479cd5235f7b72e524fb78ccea.pdf
+
+## DiGiCo
+
+- Notes: S-Series, SD, and Quantum control uses OSC. The guides checked do not document SNMP. Digi International PEN 332 is a different company.
+- Source: https://digico.biz/wp-content/uploads/2020/02/S-Series_User_Guide_Issue_J-1.pdf
+
+## Atomos
+
+- Notes: The Shogun Connect manual describes Wi-Fi and Ethernet for cloud workflows. SNMP is not mentioned in the extracted manual text. No Atomos PEN was found.
+- Source: https://www.bhphotovideo.com/lit_files/944204.pdf
+
+## MediaKind
+
+- Notes: A THWACK post says the RX8200 supports SNMP and that the MIB downloads from the device. MediaKind Controller documentation describes SNMP v2c and v3 trap destinations. No public MIB file was retrieved.
+- Source: https://thwack.solarwinds.com/discussion/94351/broadcast-media-controller-monitoring-a-leg-up
+- Source: https://docs.mediakind.com/traditional-products-and-appliances/components/controller/parameters/
+
+## Draper
+
+- Notes: Motorized screen network control uses an MC1 with an LS100 serial server, or the LVC-IP Bridge. The documents checked describe serial and UDP commands. SNMP is not listed. Charles Stark Draper Laboratory PEN 15038 is a different organization.
+- Source: https://www.draperinc.com/projectionscreens/planningsheets/drapercontrolsplansheet.pdf
+
+## Dejero
+
+- PEN: 45396
+- Notes: The TITAN Scout product brief lists SNMP v3 support and a REST API. No public MIB file was found.
+- Source: https://www.dejero.com/wp-content/uploads/2026/10/TITAN-Scout.pdf
+
 ## ServiceNow use
 
 Add a classifier only when a sourced sysObjectID or private model OID is listed. For devices whose MIB downloads from the unit, obtain that MIB before building a private-OID pattern.
