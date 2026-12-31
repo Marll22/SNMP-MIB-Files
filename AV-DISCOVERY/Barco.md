@@ -5,8 +5,8 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 ## ClickShare Base Unit
 
 - PEN: 7312
-- sysObjectID: not published in the sources checked
-- sysDescr pattern: not published in the sources checked
+- sysObjectID: LibreNMS ClickShare test data records sysObjectID `1.3.6.1.4.1.7312.2468`
+- sysDescr pattern: LibreNMS ClickShare test data records sysDescr `Barco ClickShare`
 - Model OID: 1.3.6.1.4.1.7312.2468.1.1.4 (article code)
 - Serial OID: 1.3.6.1.4.1.7312.2468.1.1.5
 - Firmware OID: not published in the sources checked
@@ -15,6 +15,7 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - SNMP versions: SNMPv3
 - Notes: Barco documents default SNMPv3 username Integrator and password Integrator. SNMP is enabled by default in all security levels on the listed ClickShare models. Official MIB zip R3306289 is published, SHA256 4dbb6a8fb785834413e8c255e5c776d735f6b8c7a3a896931b7c58f4bc2d3966. Direct download from this environment returned HTTP 403; the repository already contains BARCO-CLICKSHARE-MIB.
 - Source: https://www.barco.com/en/support/knowledge-base/3690-clickshare-base-snmp-v-3
+- Source: https://github.com/librenms/librenms/commit/3a0c164a5de86566e6a87f2c214b40c5e26a84b0
 
 ## Digital cinema projector
 

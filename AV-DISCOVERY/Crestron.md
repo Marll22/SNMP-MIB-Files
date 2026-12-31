@@ -7,14 +7,16 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - PEN: 3212
 - sysObjectID: not published in the sources checked
 - sysDescr pattern: not published in the sources checked
-- Model OID: not published in the sources checked
+- Model OID: CRESTRON-PRODUCTS-MIB says hrProcessorFrwID holds a product identity from that MIB. PRO2 is `1.3.6.1.4.1.3212.9.1`.
 - Serial OID: not published in the sources checked
 - Firmware OID: not published in the sources checked
-- MAC OID: crestronSysMIBVersion 1.3.6.1.4.1.3212.6.1.1. Crestron docs list ROOT, SYSTEM, MONITOR, IO, and PROGRAM MIBs.
-- Other useful OIDs: none recorded
+- MAC OID: not published in the sources checked
+- Other useful OIDs: crestronSysMIBVersion `1.3.6.1.4.1.3212.6.1.1`; crestronProgFilename `1.3.6.1.4.1.3212.7.2.3.2.4`; crestronProgState `.2.3.2.6`. Crestron docs list ROOT, SYSTEM, MONITOR, IO, and PROGRAM MIBs. Those modules are already in `C/Crestron/`. Crestron help says HOST-RESOURCES-MIB implements hrSystemUptime, hrSystemDate, hrMemorySize, hrStorageTable, and hrProcessorTable.
 - SNMP versions: Crestron SNMP help documents the enterprise ID 3212. A public Zabbix template says the SNMP slot must be enabled on 3-Series processors and uses SNMPv2. BMC lists TSS-10 sysObjectID as the generic net-snmp value 1.3.6.1.4.1.8072.3.2.10, so sysObjectID alone is not a reliable Crestron classifier for that model.
-- Notes: https://help.crestron.com/toolbox/Content/System_Info/SNMP/snmp_mibs.html
-- Source: None
+- Notes: 4-Series SNMP configuration help says 4-Series, 3-Series, and 2-Series with CUZ 4.xxx support SNMP. GitHub code search for CRESTRON-SYSTEM-MIB found only this repository's copy.
+- Source: https://help.crestron.com/toolbox/Content/System_Info/SNMP/snmp_mibs.html
+- Source: https://help.crestron.com/toolbox/Content/System_Info/SNMP/SNMP_Configuration_4Series.htm
+- Source: C/Crestron/CRESTRON-PRODUCTS-MIB.mib and CRESTRON-PROGRAM-MIB.mib
 
 ## AM-100 AirMedia
 
