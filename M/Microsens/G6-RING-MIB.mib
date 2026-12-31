@@ -9,7 +9,7 @@ IMPORTS
 	;
 
 protocol MODULE-IDENTITY --Category
-	LAST-UPDATED "201802121619Z"
+	LAST-UPDATED "202302141127Z"
 	ORGANIZATION "MICROSENS GmbH & Co. KG"
 	CONTACT-INFO
 		"Kueferstrasse 16
@@ -20,7 +20,7 @@ protocol MODULE-IDENTITY --Category
 	DESCRIPTION
 		"Microsens private MIB for Generation 6 Ethernet Switches"
 
-	REVISION "201802121619Z"
+	REVISION "202302141127Z"
 	DESCRIPTION
 		"File creation"
 	::= { g6 2 }
@@ -39,7 +39,7 @@ configTable	OBJECT-TYPE
 	MAX-ACCESS not-accessible
 	STATUS current
 	DESCRIPTION
-		"This section is used to configure the MICROSENS ring protocol which provides fast network redundany."
+		"This section is used to configure the MICROSENS ring protocol which provides fast network redundancy."
 	::= { ring 1 }
 
 configEntry	OBJECT-TYPE
@@ -59,11 +59,12 @@ configEntry	OBJECT-TYPE
 	configRingMaster INTEGER ,
 	configNumber Integer32 ,
 	configPortA Integer32 ,
-	configPortB Integer32 
+	configPortB Integer32 ,
+	configFailureDetection INTEGER 
 	}
 
 configIndex	OBJECT-TYPE
-	SYNTAX INTEGER (0..1)
+	SYNTAX INTEGER (0..3)
 	MAX-ACCESS not-accessible
 	STATUS current
 	DESCRIPTION
@@ -75,7 +76,7 @@ configName OBJECT-TYPE   -- name
 	MAX-ACCESS read-write
 	STATUS current
 	DESCRIPTION
-	"User defined ring name is purly informational."
+	"User defined ring name is purely informational."
 	::= { configEntry 2 }
 
 configEnableRing OBJECT-TYPE   -- enable_ring
@@ -99,7 +100,7 @@ configNumber OBJECT-TYPE   -- number
 	MAX-ACCESS read-write
 	STATUS current
 	DESCRIPTION
-	"Ring number must be set identical for each member of a ring. When left unassigned the default setting 1 for index 1 and 2 for index 2 is used."
+	"Ring number must be set identical for each member of a ring. When left unassigned the default setting 1 for index 1 and 2 for index 2 and so on is used."
 	::= { configEntry 5 }
 
 configPortA OBJECT-TYPE   -- port_a
@@ -115,8 +116,22 @@ configPortB OBJECT-TYPE   -- port_b
 	MAX-ACCESS read-write
 	STATUS current
 	DESCRIPTION
-	"Port number for ring side B. Ring master blocks B when ring is ok"
+	"Port number for ring side B. Ring master blocks port B when ring is ok."
 	::= { configEntry 7 }
+
+configFailureDetection OBJECT-TYPE   -- failure_detection
+	SYNTAX INTEGER 
+		{
+		bothPorts (0),
+		portA (1),
+		portB (2),
+		none (3)
+		}
+	MAX-ACCESS read-write
+	STATUS current
+	DESCRIPTION
+	"For normal ring applications set detection to BOTH_PORTS. Other settings are required when two rings are coupled with 2 parallel links for redundant inter-ring traffic. In this case not all links should be monitored in order to avoid a possible loop condition. Careful planning is advised."
+	::= { configEntry 8 }
 
 
 -- ********************* End of configTable ***********************
@@ -177,7 +192,7 @@ mrpConfigDomainName OBJECT-TYPE   -- domain_name
 	MAX-ACCESS read-write
 	STATUS current
 	DESCRIPTION
-	"User defined ring name is purly informational."
+	"User defined ring name is purely informational. When specified, the name will be inserted in all MRP related events. When left blank, the UUID of the MRP ring is inserted instead."
 	::= { mrpConfigEntry 3 }
 
 mrpConfigExpectedRole OBJECT-TYPE   -- expected_role
@@ -288,11 +303,13 @@ statusEntry	OBJECT-TYPE
 	statusGlobalRingAlarm INTEGER ,
 	statusErrorDetected INTEGER ,
 	statusRingPortAInterrupted INTEGER ,
-	statusRingPortBInterrupted INTEGER 
+	statusRingPortBInterrupted INTEGER ,
+	statusRingPortANeighbor INTEGER ,
+	statusRingPortBNeighbor INTEGER 
 	}
 
 statusIndex	OBJECT-TYPE
-	SYNTAX INTEGER (0..1)
+	SYNTAX INTEGER (0..3)
 	MAX-ACCESS not-accessible
 	STATUS current
 	DESCRIPTION
@@ -306,7 +323,7 @@ statusState OBJECT-TYPE   -- state
 		normal (1),
 		backup (2),
 		error (3),
-		misconfigured (4)
+		remoteConfigMismatch (4)
 		}
 	MAX-ACCESS read-only
 	STATUS current
@@ -327,7 +344,7 @@ statusRingInterrupt OBJECT-TYPE   -- ring_interrupt
 	MAX-ACCESS read-only
 	STATUS current
 	DESCRIPTION
-	""
+	"This indicates that at least one of the two ring ports is blocked. It is an OR of the port_a and port_b interrupt status fields. Note that the name may be misleading. Interrupted is to be understood as the port being actively blocked by the protocol to interrupt the traffic to prevent a network loop. This is part of normal operation."
 	::= { statusEntry 4 }
 
 statusGlobalRingAlarm OBJECT-TYPE   -- global_ring_alarm
@@ -335,7 +352,7 @@ statusGlobalRingAlarm OBJECT-TYPE   -- global_ring_alarm
 	MAX-ACCESS read-only
 	STATUS current
 	DESCRIPTION
-	""
+	"This indicates that somewhere in the overall ring a failure exists. It does not neccessarily indicate loss of data. Observe the overall state to determine this."
 	::= { statusEntry 5 }
 
 statusErrorDetected OBJECT-TYPE   -- error_detected
@@ -343,7 +360,7 @@ statusErrorDetected OBJECT-TYPE   -- error_detected
 	MAX-ACCESS read-only
 	STATUS current
 	DESCRIPTION
-	""
+	"Applies to the ring master. Indicates that the master has detected an error on one of the ports."
 	::= { statusEntry 6 }
 
 statusRingPortAInterrupted OBJECT-TYPE   -- ring_port_a_interrupted
@@ -351,7 +368,7 @@ statusRingPortAInterrupted OBJECT-TYPE   -- ring_port_a_interrupted
 	MAX-ACCESS read-only
 	STATUS current
 	DESCRIPTION
-	""
+	"Indicates that ring port_a is blocked. See parameter ring_interrupt for details."
 	::= { statusEntry 7 }
 
 statusRingPortBInterrupted OBJECT-TYPE   -- ring_port_b_interrupted
@@ -359,8 +376,52 @@ statusRingPortBInterrupted OBJECT-TYPE   -- ring_port_b_interrupted
 	MAX-ACCESS read-only
 	STATUS current
 	DESCRIPTION
-	""
+	"Indicates that ring port_a is blocked. See parameter ring_interrupt for details."
 	::= { statusEntry 8 }
+
+statusRingPortANeighbor OBJECT-TYPE   -- ring_port_a_neighbor
+	SYNTAX INTEGER 
+		{
+		unused (0),
+		ok (1),
+		localLldpDisabled (2),
+		waitingForRemoteLldp (3),
+		remoteLldpDisabled (4),
+		illegalDeviceDetected (5),
+		remoteOlderFwVersion (6),
+		remoteRingDisbled (7),
+		wrongRemotePort (8),
+		wrongRemoteRingId (9),
+		differentProtocolVersions (10),
+		multipleMasterError (11)
+		}
+	MAX-ACCESS read-only
+	STATUS current
+	DESCRIPTION
+	"This field indicates problems associated with the device connect to ring port_a. The issue may be located in the connected device, not locally!"
+	::= { statusEntry 9 }
+
+statusRingPortBNeighbor OBJECT-TYPE   -- ring_port_b_neighbor
+	SYNTAX INTEGER 
+		{
+		unused (0),
+		ok (1),
+		localLldpDisabled (2),
+		waitingForRemoteLldp (3),
+		remoteLldpDisabled (4),
+		illegalDeviceDetected (5),
+		remoteOlderFwVersion (6),
+		remoteRingDisbled (7),
+		wrongRemotePort (8),
+		wrongRemoteRingId (9),
+		differentProtocolVersions (10),
+		multipleMasterError (11)
+		}
+	MAX-ACCESS read-only
+	STATUS current
+	DESCRIPTION
+	"This field indicates problems associated with the device connect to ring port_b. The issue may be located in the connected device, not locally!"
+	::= { statusEntry 10 }
 
 
 -- ********************* End of statusTable ***********************
@@ -395,7 +456,7 @@ statisticsEntry	OBJECT-TYPE
 	}
 
 statisticsIndex	OBJECT-TYPE
-	SYNTAX INTEGER (0..1)
+	SYNTAX INTEGER (0..3)
 	MAX-ACCESS not-accessible
 	STATUS current
 	DESCRIPTION
@@ -551,7 +612,7 @@ mrpStatusTable	OBJECT-TYPE
 	MAX-ACCESS not-accessible
 	STATUS current
 	DESCRIPTION
-		"Indicates status of ring coupling function. "
+		"Status common to manager and client"
 	::= { ring 103 }
 
 mrpStatusEntry	OBJECT-TYPE
@@ -566,19 +627,13 @@ mrpStatusEntry	OBJECT-TYPE
 
 	MrpStatusEntry ::= SEQUENCE {
 	mrpStatusIndex INTEGER,
+	mrpStatusOperation INTEGER ,
 	mrpStatusAdminRole INTEGER ,
 	mrpStatusOperationalRole INTEGER ,
-	mrpStatusPortAState INTEGER ,
-	mrpStatusPortBState INTEGER ,
+	mrpStatusPort1State INTEGER ,
+	mrpStatusPort2State INTEGER ,
 	mrpStatusDomainId DisplayString,
-	mrpStatusDomainState INTEGER ,
-	mrpStatusDomainError INTEGER ,
-	mrpStatusDomainBlocked INTEGER ,
-	mrpStatusManagerPriority Unsigned32,
-	mrpStatusRingOpenCount Unsigned32,
-	mrpStatusLastRingOpenTimeStamp Counter32,
-	mrpStatusMaxRoundTripDelay Unsigned32,
-	mrpStatusMinRoundTripDelay Unsigned32
+	mrpStatusDomainError INTEGER 
 	}
 
 mrpStatusIndex	OBJECT-TYPE
@@ -589,10 +644,22 @@ mrpStatusIndex	OBJECT-TYPE
 		"Automatically generated"
 	::= { mrpStatusEntry 1 }
 
+mrpStatusOperation OBJECT-TYPE   -- operation
+	SYNTAX INTEGER 
+		{
+		disabled (0),
+		enabled (1)
+		}
+	MAX-ACCESS read-only
+	STATUS current
+	DESCRIPTION
+	"Indicates if MRP function is enabled."
+	::= { mrpStatusEntry 2 }
+
 mrpStatusAdminRole OBJECT-TYPE   -- admin_role
 	SYNTAX INTEGER 
 		{
-		undefined (0),
+		disabled (0),
 		client (1),
 		manager (2)
 		}
@@ -600,12 +667,12 @@ mrpStatusAdminRole OBJECT-TYPE   -- admin_role
 	STATUS current
 	DESCRIPTION
 	"Mirrors expected role configuration."
-	::= { mrpStatusEntry 2 }
+	::= { mrpStatusEntry 3 }
 
 mrpStatusOperationalRole OBJECT-TYPE   -- operational_role
 	SYNTAX INTEGER 
 		{
-		undefined (0),
+		disabled (0),
 		client (1),
 		manager (2)
 		}
@@ -613,23 +680,9 @@ mrpStatusOperationalRole OBJECT-TYPE   -- operational_role
 	STATUS current
 	DESCRIPTION
 	"real_role ??"
-	::= { mrpStatusEntry 3 }
-
-mrpStatusPortAState OBJECT-TYPE   -- port_a_state
-	SYNTAX INTEGER 
-		{
-		unused (0),
-		blocking (1),
-		forwarding (3),
-		notConnected (4)
-		}
-	MAX-ACCESS read-only
-	STATUS current
-	DESCRIPTION
-	""
 	::= { mrpStatusEntry 4 }
 
-mrpStatusPortBState OBJECT-TYPE   -- port_b_state
+mrpStatusPort1State OBJECT-TYPE   -- port_1_state
 	SYNTAX INTEGER 
 		{
 		unused (0),
@@ -643,25 +696,26 @@ mrpStatusPortBState OBJECT-TYPE   -- port_b_state
 	""
 	::= { mrpStatusEntry 5 }
 
+mrpStatusPort2State OBJECT-TYPE   -- port_2_state
+	SYNTAX INTEGER 
+		{
+		unused (0),
+		blocking (1),
+		forwarding (3),
+		notConnected (4)
+		}
+	MAX-ACCESS read-only
+	STATUS current
+	DESCRIPTION
+	""
+	::= { mrpStatusEntry 6 }
+
 mrpStatusDomainId OBJECT-TYPE   -- domain_id
 	SYNTAX DisplayString
 	MAX-ACCESS read-only
 	STATUS current
 	DESCRIPTION
 	"When left blank the default id of all bits 1 is used."
-	::= { mrpStatusEntry 6 }
-
-mrpStatusDomainState OBJECT-TYPE   -- domain_state
-	SYNTAX INTEGER 
-		{
-		disabled (0),
-		ok (1),
-		ringOpen (2)
-		}
-	MAX-ACCESS read-only
-	STATUS current
-	DESCRIPTION
-	"Operational status of the MRP entity."
 	::= { mrpStatusEntry 7 }
 
 mrpStatusDomainError OBJECT-TYPE   -- domain_error
@@ -681,56 +735,239 @@ mrpStatusDomainError OBJECT-TYPE   -- domain_error
 	""
 	::= { mrpStatusEntry 8 }
 
-mrpStatusDomainBlocked OBJECT-TYPE   -- domain_blocked
-	SYNTAX INTEGER { false(0), true(1) }
+
+-- ********************* End of mrpStatusTable ***********************
+
+
+-- ******************* Begin of mrpManagerStatusTable *************************
+
+mrpManagerStatusTable	OBJECT-TYPE
+	SYNTAX SEQUENCE OF MrpManagerStatusEntry
+	MAX-ACCESS not-accessible
+	STATUS current
+	DESCRIPTION
+		"Status that applies to manager only. Invalid when in client mode."
+	::= { ring 104 }
+
+mrpManagerStatusEntry	OBJECT-TYPE
+	SYNTAX MrpManagerStatusEntry
+	MAX-ACCESS not-accessible
+	STATUS current
+	DESCRIPTION
+		""
+	INDEX { mrpManagerStatusIndex }
+	::= { mrpManagerStatusTable 1 }
+
+
+	MrpManagerStatusEntry ::= SEQUENCE {
+	mrpManagerStatusIndex INTEGER,
+	mrpManagerStatusRingState INTEGER ,
+	mrpManagerStatusManagerPriority Unsigned32,
+	mrpManagerStatusRingOpenCount Unsigned32,
+	mrpManagerStatusTimeSinceLastRingOpen Counter32,
+	mrpManagerStatusMaxRoundTripDelay Unsigned32,
+	mrpManagerStatusMinRoundTripDelay Unsigned32,
+	mrpManagerStatusTopologyChangeInterval Integer32 ,
+	mrpManagerStatusTopoChangeRepeatCount Integer32 ,
+	mrpManagerStatusShortTestInterval Integer32 ,
+	mrpManagerStatusDefaultTestInterval Integer32 ,
+	mrpManagerStatusTestMonitorCount Integer32 ,
+	mrpManagerStatusTestMonitorExtCount Integer32 ,
+	mrpManagerStatusNonblockingSupport INTEGER 
+	}
+
+mrpManagerStatusIndex	OBJECT-TYPE
+	SYNTAX INTEGER (0)
+	MAX-ACCESS not-accessible
+	STATUS current
+	DESCRIPTION
+		"Automatically generated"
+	::= { mrpManagerStatusEntry 1 }
+
+mrpManagerStatusRingState OBJECT-TYPE   -- ring_state
+	SYNTAX INTEGER 
+		{
+		disabled (0),
+		ringClosed (1),
+		ringOpen (2),
+		undefined (3)
+		}
 	MAX-ACCESS read-only
 	STATUS current
 	DESCRIPTION
-	""
-	::= { mrpStatusEntry 9 }
+	"Indicates of MRP is enabled on this device."
+	::= { mrpManagerStatusEntry 2 }
 
-mrpStatusManagerPriority OBJECT-TYPE   -- manager_priority
+mrpManagerStatusManagerPriority OBJECT-TYPE   -- manager_priority
 	SYNTAX Unsigned32
 	MAX-ACCESS read-only
 	STATUS current
 	DESCRIPTION
 	"The priority of this MRP entity."
-	::= { mrpStatusEntry 10 }
+	::= { mrpManagerStatusEntry 3 }
 
-mrpStatusRingOpenCount OBJECT-TYPE   -- ring_open_count
+mrpManagerStatusRingOpenCount OBJECT-TYPE   -- ring_open_count
 	SYNTAX Unsigned32
 	MAX-ACCESS read-only
 	STATUS current
 	DESCRIPTION
 	"Counts how many times was the ring broken."
-	::= { mrpStatusEntry 11 }
+	::= { mrpManagerStatusEntry 4 }
 
-mrpStatusLastRingOpenTimeStamp OBJECT-TYPE   -- last_ring_open_time_stamp
+mrpManagerStatusTimeSinceLastRingOpen OBJECT-TYPE   -- time_since_last_ring_open
 	SYNTAX Counter32
 	MAX-ACCESS read-only
 	STATUS current
 	DESCRIPTION
-	"Indicates at which time the ring was was broken."
-	::= { mrpStatusEntry 12 }
+	"Seconds since the ring was last opened."
+	::= { mrpManagerStatusEntry 5 }
 
-mrpStatusMaxRoundTripDelay OBJECT-TYPE   -- max_round_trip_delay
+mrpManagerStatusMaxRoundTripDelay OBJECT-TYPE   -- max_round_trip_delay
 	SYNTAX Unsigned32
 	MAX-ACCESS read-only
 	STATUS current
 	DESCRIPTION
 	"The longest round trip delay that was measured since value reset. Value in microseconds"
-	::= { mrpStatusEntry 13 }
+	::= { mrpManagerStatusEntry 6 }
 
-mrpStatusMinRoundTripDelay OBJECT-TYPE   -- min_round_trip_delay
+mrpManagerStatusMinRoundTripDelay OBJECT-TYPE   -- min_round_trip_delay
 	SYNTAX Unsigned32
 	MAX-ACCESS read-only
 	STATUS current
 	DESCRIPTION
 	"The shortest round trip delay that was measured since value reset. Value in microseconds"
-	::= { mrpStatusEntry 14 }
+	::= { mrpManagerStatusEntry 7 }
+
+mrpManagerStatusTopologyChangeInterval OBJECT-TYPE   -- topology_change_interval
+	SYNTAX Integer32 (0..65535)
+	MAX-ACCESS read-only
+	STATUS current
+	DESCRIPTION
+	"Interval for sending of MRP_TopologyChange messages"
+	::= { mrpManagerStatusEntry 8 }
+
+mrpManagerStatusTopoChangeRepeatCount OBJECT-TYPE   -- topo_change_repeat_count
+	SYNTAX Integer32 (0..65535)
+	MAX-ACCESS read-only
+	STATUS current
+	DESCRIPTION
+	"Topology change repeat count for repeated transmission of MRP_TopologyChange messages"
+	::= { mrpManagerStatusEntry 9 }
+
+mrpManagerStatusShortTestInterval OBJECT-TYPE   -- short_test_interval
+	SYNTAX Integer32 (0..65535)
+	MAX-ACCESS read-only
+	STATUS current
+	DESCRIPTION
+	"Short interval for sending of MRP_Test messages after link changes on the ring"
+	::= { mrpManagerStatusEntry 10 }
+
+mrpManagerStatusDefaultTestInterval OBJECT-TYPE   -- default_test_interval
+	SYNTAX Integer32 (0..65535)
+	MAX-ACCESS read-only
+	STATUS current
+	DESCRIPTION
+	"Default interval for sending of MRP_Test messages on the ring"
+	::= { mrpManagerStatusEntry 11 }
+
+mrpManagerStatusTestMonitorCount OBJECT-TYPE   -- test_monitor_count
+	SYNTAX Integer32 (0..65535)
+	MAX-ACCESS read-only
+	STATUS current
+	DESCRIPTION
+	"Count for monitoring the reception of MRP_Test messages"
+	::= { mrpManagerStatusEntry 12 }
+
+mrpManagerStatusTestMonitorExtCount OBJECT-TYPE   -- test_monitor_ext_count
+	SYNTAX Integer32 (0..65535)
+	MAX-ACCESS read-only
+	STATUS current
+	DESCRIPTION
+	"The extended interval count for monitoring the reception of MRP_Test messages"
+	::= { mrpManagerStatusEntry 13 }
+
+mrpManagerStatusNonblockingSupport OBJECT-TYPE   -- nonblocking_support
+	SYNTAX INTEGER { false(0), true(1) }
+	MAX-ACCESS read-only
+	STATUS current
+	DESCRIPTION
+	"False indicates that the manager requires ring clients that support port blocking. This is standard behavior of any modern switch."
+	::= { mrpManagerStatusEntry 14 }
 
 
--- ********************* End of mrpStatusTable ***********************
+-- ********************* End of mrpManagerStatusTable ***********************
+
+
+-- ******************* Begin of mrpClientStatusTable *************************
+
+mrpClientStatusTable	OBJECT-TYPE
+	SYNTAX SEQUENCE OF MrpClientStatusEntry
+	MAX-ACCESS not-accessible
+	STATUS current
+	DESCRIPTION
+		"Status that applies to client only. Invalid when in manager mode."
+	::= { ring 105 }
+
+mrpClientStatusEntry	OBJECT-TYPE
+	SYNTAX MrpClientStatusEntry
+	MAX-ACCESS not-accessible
+	STATUS current
+	DESCRIPTION
+		""
+	INDEX { mrpClientStatusIndex }
+	::= { mrpClientStatusTable 1 }
+
+
+	MrpClientStatusEntry ::= SEQUENCE {
+	mrpClientStatusIndex INTEGER,
+	mrpClientStatusLinkDownTimer Integer32 ,
+	mrpClientStatusLinkUpTimer Integer32 ,
+	mrpClientStatusLinkChangeCount Integer32 ,
+	mrpClientStatusBlockedSupport INTEGER 
+	}
+
+mrpClientStatusIndex	OBJECT-TYPE
+	SYNTAX INTEGER (0)
+	MAX-ACCESS not-accessible
+	STATUS current
+	DESCRIPTION
+		"Automatically generated"
+	::= { mrpClientStatusEntry 1 }
+
+mrpClientStatusLinkDownTimer OBJECT-TYPE   -- link_down_timer
+	SYNTAX Integer32 (0..65535)
+	MAX-ACCESS read-only
+	STATUS current
+	DESCRIPTION
+	"The interval for sending of MRP_linkDown messages"
+	::= { mrpClientStatusEntry 2 }
+
+mrpClientStatusLinkUpTimer OBJECT-TYPE   -- link_up_timer
+	SYNTAX Integer32 (0..65535)
+	MAX-ACCESS read-only
+	STATUS current
+	DESCRIPTION
+	"The interval for sending of MRP_linkUp messages"
+	::= { mrpClientStatusEntry 3 }
+
+mrpClientStatusLinkChangeCount OBJECT-TYPE   -- link_change_count
+	SYNTAX Integer32 (0..65535)
+	MAX-ACCESS read-only
+	STATUS current
+	DESCRIPTION
+	"The count for repeated transmission of MRP_LinkChange messages"
+	::= { mrpClientStatusEntry 4 }
+
+mrpClientStatusBlockedSupport OBJECT-TYPE   -- blocked_support
+	SYNTAX INTEGER { false(0), true(1) }
+	MAX-ACCESS read-only
+	STATUS current
+	DESCRIPTION
+	"True indicates that this client supports port blocking. The value is always true."
+	::= { mrpClientStatusEntry 5 }
+
+
+-- ********************* End of mrpClientStatusTable ***********************
 
 
 
