@@ -32,6 +32,12 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - Source: https://docs.dataminer.services/connector/doc/Evertz_EQX.html
 - Source: https://evertz.com/resources/manuals/?id=124
 
+## EQT series routers
+
+- PEN: 6827
+- Notes: The EQT series manual documents an SNMP Setup menu for trap IP addresses and read-only and read-write community strings. VistaLINK monitoring uses SNMP. The manual says to contact Evertz for the MIB. It does not print numeric OIDs or factory community defaults. Serial control uses the Quartz protocol. Quartz Electronics Ltd. holds a separate PEN, 11378.
+- Source: https://evertz.com/resources/manuals/?id=553
+
 ## ServiceNow use
 
 Classify 7800 frame controllers with the sourced sysObjectID prefixes. Use the existing Evertz MIB objects for MSC5601. For EQX, record the DataMiner MIB variant names and do not invent card OIDs that the manuals did not print.
