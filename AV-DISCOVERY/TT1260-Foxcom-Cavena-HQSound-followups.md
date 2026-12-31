@@ -70,11 +70,11 @@ SNMP identification notes for ServiceNow Discovery. Numeric OIDs are recorded on
 
 ## Ericsson MediaPlex, iPlex, and nCompass
 
-- PEN: not confirmed for these products in the pages checked. IANA lists 3511 as SkyStream, Inc. Do not classify MediaPlex or iPlex from PEN 3511, Ericsson PEN 193, or Tandberg Television PEN 1773 unless a walk returns that enterprise.
-- Notes: Grass Valley iControl lists `SNMP — Ericsson/Tandberg nCompass`, order `IC-SNMP-081`, `SNMP — Ericsson/Tandberg iPlex`, order `IC-SNMP-172`, and `SNMP — Ericsson/Tandberg MediaPlex`, order `IC-SNMP-173`. The checked guide pages do not print a sysObjectID, serial OID, or MIB filename. No public MediaPlex MIB was found. The existing SkyStream EMR-5000 row remains a separate receiver record.
+- PEN: the MediaPlex-20 user guide later printed skyStream (3511) and skyStreamMediaPlex (7). See `MediaPlex-TT4130-TT6120-followups.md`. iPlex and nCompass still have no printed enterprise path in the pages checked. Do not classify iPlex or nCompass from PEN 3511, Ericsson PEN 193, or Tandberg Television PEN 1773 unless a walk returns that enterprise.
+- Notes: Grass Valley iControl lists `SNMP — Ericsson/Tandberg nCompass`, order `IC-SNMP-081`, `SNMP — Ericsson/Tandberg iPlex`, order `IC-SNMP-172`, and `SNMP — Ericsson/Tandberg MediaPlex`, order `IC-SNMP-173`. The iControl pages do not print a sysObjectID, serial OID, or MIB filename. The existing SkyStream EMR-5000 row remains a separate receiver record.
 - Source: https://manualzz.com/doc/65925732/grass-valley-icontrol-reference-guide
 - Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
 
 ## ServiceNow use
 
-Classify a TT1260 from sysObjectID `1.3.6.1.4.1.1773.1.3.200` together with `cfgProductName` `TT1260`, and only after the SNMP software option is enabled. Read the MAC from `cfgHWAddress.0`. Classify an HQSound processor from PEN 5299 together with `sysSerialNumber` `1.3.6.1.4.1.5299.16.1.1.6.0`. Classify a Foxcom Sat-Light card from PEN 5103 after a walk, and use the SatService driver community `public` only as a driver default. Do not classify Cavena STU, PointMaster, MediaPlex, iPlex, or nCompass from a sysObjectID that the checked sources did not print.
+Classify a TT1260 from sysObjectID `1.3.6.1.4.1.1773.1.3.200` together with `cfgProductName` `TT1260`, and only after the SNMP software option is enabled. Read the MAC from `cfgHWAddress.0`. Classify an HQSound processor from PEN 5299 together with `sysSerialNumber` `1.3.6.1.4.1.5299.16.1.1.6.0`. Classify a Foxcom Sat-Light card from PEN 5103 after a walk, and use the SatService driver community `public` only as a driver default. Do not classify Cavena STU, PointMaster, iPlex, or nCompass from a sysObjectID that the checked sources did not print.
