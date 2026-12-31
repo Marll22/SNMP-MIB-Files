@@ -11,7 +11,7 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 ## Yamaha audio processors
 
 - PEN: 1182 is Yamaha Corporation. yamahaUC is { yamaha 4 } in YAMAHA-SMI.
-- Notes: Yamaha publishes private MIBs for RT routers and SW switches. The downloaded yamaha-product MIB text checked in this pass did not name MTX, DME, or MRX products. MTX/MRX/XMV control is documented as a text protocol on TCP 49280. A third-party monitoring page claims SNMPv2c health monitoring for DME and MRX but does not publish OIDs. No Yamaha audio MIB was added.
+- Notes: Yamaha publishes private MIBs for RT routers and SW switches. The downloaded yamaha-product MIB text checked in this pass did not name MTX, DME, or MRX products. The MTX/MRX/XMV/EX remote-control protocol uses TCP 49280. `devinfo productname` returns the product name, `devinfo serialno` returns the serial number, and `devinfo version` returns the firmware version. A third-party monitoring page claims SNMPv2c health monitoring for DME and MRX but does not publish OIDs. Yamaha SWX switch manuals document ENTITY-MIB `entPhysicalSerialNum`; those switch manuals were not used as MTX serial evidence. No Yamaha audio MIB was added.
 - Source: https://www.rtpro.yamaha.co.jp/RT/docs/mib/index.php
 - Source: https://usa.yamaha.com/files/download/other_assets/5/1343735/200330_mtx_mrx_xmv_ex_rcps_v400_rev14_en.pdf
 

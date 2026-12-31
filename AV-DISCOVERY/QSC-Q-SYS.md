@@ -23,7 +23,7 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 
 - PEN: Q-SYS help and Lua examples use enterprise 1536
 - Model OID: Q-SYS help names `invDeviceModel` as the inventory model column. The numeric OID `1.3.6.1.4.1.1536.1.2.2.2.1.1.4` is listed in the official Q-SYS Lua SNMP example. GLPlugin maps that number to `invDeviceModel`.
-- Serial OID: not published in the sources checked
+- Serial OID: the public QSC MIB and stored `QSCAUDIO-MIB` define `serialNumber` as `{ allProducts 1 }`. The stored OID index records `1.3.6.1.4.1.1536.1.1.1`. Q-SYS Lua examples poll a remote Core on the same `allProducts` firmware branch and use scalar instance `.0`, so the serial instance to probe is `1.3.6.1.4.1.1536.1.1.1.0`. The Lua example itself polls firmware and inventory objects and does not print a serial walk.
 - Firmware OID: Q-SYS Lua example polls `1.3.6.1.4.1.1536.1.1.2.1.0`, `.2.2.0`, and `.2.3.0`. Q-SYS SNMP Query help names those as firmware major, minor, and build.
 - Other useful OIDs: Lua example also polls design name `1.3.6.1.4.1.1536.1.2.2.1.1.0` and inventory columns `.2.1.1.1` through `.2.1.1.7`. Help says status values are 0 Ok, 1 Compromised, 2 Fault, 3 Not Present, 4 Missing, 5 Initializing. Older help used Absent and Unknown for some of those codes.
 - SNMP versions: v2c and v3
@@ -33,6 +33,8 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Source: https://support.qsys.com/en_US/application-notes/how-to-%7C-interpret-the-snmp-values-from-a-q-sys-core
 - Source: https://github.com/lausser/GLPlugin/blob/master/lib/Monitoring/GLPlugin/SNMP/MibsAndOids/QSCAUDIOMIB.pm
 - Source: https://q-syshelp.qsc.com/Content/Schematic_Library/snmp_query.htm
+- Source: https://de.qsys.com/resource-files/productresources/dn/dpm/q_dn_dpm_managementinformationbase.mib
+- Source: `OID/Q/QSC/OIDS.csv`
 
 ## ServiceNow use
 
