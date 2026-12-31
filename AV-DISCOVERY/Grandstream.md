@@ -49,6 +49,15 @@ SNMP identification notes for ServiceNow Discovery. Every OID below is taken fro
 - Notes: These OIDs come from the repository MIB under enterprise 12581.
 - Source: `G/Grandstream Networks/GS-UCM63XX-SNMP-MIB.mib`
 
+## GCC60XX and software UCM
+
+- PEN: the GCC and software UCM modules use enterprise 12581, the same enterprise number as the UCM63XX MIB. IANA lists 12581 as Naruhodo Solutions.
+- Serial OID: `sSerialNumber` `1.3.6.1.4.1.12581.2.2.4`.
+- Firmware OID: `sFirmwareVersion` `1.3.6.1.4.1.12581.2.2.3`.
+- MAC OID: software UCM `sLanMac` `1.3.6.1.4.1.12581.2.3.2`. GCC `sLanMac` `1.3.6.1.4.1.12581.2.3.9`.
+- Notes: Pull request #14 adds `GS-GCC60XX-SNMP-MIB.mib`, `GS-SOFTWAREUCM-SNMP-MIB.mib`, the GWN router MIB, and updates the Grandstream OID index. This branch does not change those files.
+- Source: pull request #14 `OID/G/Grandstream Networks/OIDS.csv`
+
 ## ServiceNow use
 
 Enable SNMP on the phone, gateway, or AP before Discovery. For GWN devices, use the model, version, and MAC objects in the product MIB. For GRP260x phones, do not rely on sysObjectID alone.
