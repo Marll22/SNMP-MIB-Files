@@ -29,3 +29,15 @@ After a walk shows the Selenio tree, read serial and interface version with the 
 - PEN: 29286
 - Notes: The SDNO Controller manual says the controller runs an SNMP agent and names MIBs `InfrastructureNetwork29286.mib`, `SDNO_Controller.mib`, and `Routing.mib`. MIBs download from `http://<controller>/mib/`. The fetched text says to add community `public` and community `private` for READ WRITE. Magellan control panels use CCSP and LRC. The checked panel manual does not describe a panel SNMP agent. NUCLEUS SNMP Device Control is an SNMP manager option. Public Magellan MIB files were not retrieved, and the checked pages do not print numeric OIDs.
 - Source: https://manualzz.com/doc/26726914/imagine-communications-magellan-sdno-controller-sdn-orche...
+
+## Platinum IP3 Controller
+
+- PEN: 29286
+- Notes: The Platinum IP3 Controller manual 175-100449-00 says controller 1.3 supports SNMP for switching, parametric control, and traps. Generic MIBs are `infrastructurenetwork29286.mib`, `IP3_Controller.mib`, and `routing.mib`. The trap example uses community `public`. That example is not labeled as a factory default. Numeric OIDs were not printed, and public copies of those MIB files were not retrieved.
+- Source: https://manualzz.com/doc/6976632/imagine-communications-platinum-ip3-ip3-controller-instal...
+
+## Selenio TCIP1 and ENC2
+
+- Notes: DataMiner connectors poll Selenio TCIP1 and ENC2 over SNMP and display serial number and software version. The connector pages do not print numeric OIDs. TCIP1 connector defaults are get `public` and set `private`. ENC2 connector defaults are get `public` and set `public`, port 161, slot address 1-14. Those are connector defaults. Do not apply the ENC1 serial OID unless a walk shows the ENC1 tree.
+- Source: https://docs.dataminer.services/connector/doc/Imagine_Communications_Selenio_TCIP1.html
+- Source: https://docs.dataminer.services/connector/doc/Imagine_Communications_Selenio_ENC2.html

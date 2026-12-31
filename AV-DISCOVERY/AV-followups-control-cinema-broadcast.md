@@ -117,8 +117,9 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## Comrex
 
 - PEN: 32690
-- Notes: The support page checked does not publish a MIB.
+- Notes: The support page checked does not publish a MIB. The ACCESS NX Portable manual appendix for IT managers lists incoming services and does not list UDP 161 or SNMP.
 - Source: https://www.comrex.com/support/
+- Source: https://www.comrex.com/wp-content/uploads/2017/04/ACCESS-NX-Manual.pdf
 
 ## AVer
 

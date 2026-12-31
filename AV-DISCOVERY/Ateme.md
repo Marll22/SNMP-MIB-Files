@@ -7,14 +7,16 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - PEN: 27338
 - sysObjectID: not separately published in the sources checked
 - sysDescr pattern: not published in the sources checked
-- Model OID: see `OID/A/Ateme/OIDS.csv`
-- Serial OID: see the OID index
-- Firmware OID: see the OID index
-- MAC OID: see the OID index
-- Other useful OIDs: the repository already contains `A/Ateme/TITAN-MIB.mib` and `A/Ateme/ATEME-TITAN-EDGE-MIB.mib`. Those objects are now indexed.
-- SNMP versions: not re-checked in this pass
-- Notes: smilint reports missing INET-ADDRESS-MIB and identifier-length warnings on the Edge MIB. The extractor still resolved the objects.
+- Model OID: `productName` `1.3.6.1.4.1.27338.40.2` in the stored `TITAN-MIB`. The object description is `Titan Live 4.0`.
+- Serial OID: not defined in `TITAN-MIB`
+- Firmware OID: not defined in `TITAN-MIB`. `mibVersion` `1.3.6.1.4.1.27338.40.1` is the MIB version.
+- MAC OID: not defined in `TITAN-MIB`
+- Other useful OIDs: `titan` `1.3.6.1.4.1.27338.40`; alarm notification `1.3.6.1.4.1.27338.40.5.3`. The repository already contains `A/Ateme/TITAN-MIB.mib` and `A/Ateme/ATEME-TITAN-EDGE-MIB.mib`. Those objects are indexed in `OID/A/Ateme/OIDS.csv`.
+- SNMP versions: the TITAN Live user manual version 4.1 describes SNMP communities and traps. The fetched alarm section does not name the SNMP version.
+- Notes: The TITAN Live user manual version 4.1 says the default read-only community is `public` and the default read/write community is `private`. Traps can be sent to up to four receivers. smilint reports missing INET-ADDRESS-MIB and identifier-length warnings on the Edge MIB. The extractor still resolved the objects. Do not use TITAN subtree `27338.40` for a Kyrion DR5000 or CM5000.
 - Source: repository files `A/Ateme/*.mib`
+- Source: https://pdfcoffee.com/titan-live-um-v41pdf-pdf-free.html
+- Source: https://docs.dataminer.services/connector/doc/Ateme_Titan_Live_Technical.html
 
 ## Kyrion DR5000
 
@@ -44,4 +46,4 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 
 ## ServiceNow use
 
-Use the indexed TITAN objects after a walk confirms the device answers on PEN 27338.
+Use `productName` `1.3.6.1.4.1.27338.40.2` after a walk confirms TITAN Live answers on PEN 27338. Use the DR5000 and CM5000 objects only for those Kyrion products.
