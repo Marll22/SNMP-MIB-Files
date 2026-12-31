@@ -84,3 +84,10 @@ Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID i
 - PEN: 18026
 - Notes: User guide 68-3291-01 Rev. G says SNMP Access default is Disabled. Resetting the read-only community prints `SnmpP * public`.
 - Source: https://media.extron.com/public/download/files/userman/dmp_64_plus_68-3291-01_G.pdf
+
+## SMP 300 Series and NAV E 101
+
+- PEN: 18026
+- Notes: SMP 300 Series guide 68-2238-01 Rev. R says the public community default is `public` and SNMP access default is Off. The fetched Rev. R text does not print a private community default. The NAV E 501 and NAV E 101 user guide text does not mention SNMP.
+- Source: https://media.extron.com/public/download/files/userman/smp_300_series_68-2238-01_R.pdf
+- Source: https://media.extron.com/public/download/files/userman/68-2751-01_D_NAV-E-501_101.pdf
