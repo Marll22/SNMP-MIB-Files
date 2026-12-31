@@ -72,11 +72,11 @@ into the corresponding manufacturer `OIDS.csv` files.
 ## Coverage
 
 - Manufacturers covered: **1436**
-- OID rows written (including enterprise roots): **2907412**
-- Unique numeric OIDs: **2641963**
+- OID rows written (including enterprise roots): **2909078**
+- Unique numeric OIDs: **2643628**
 - MIB files processed: **22403**
 - IANA PEN records: **68250**
-- Web-documented OID rows (`kind=web-documented`): **15661**
+- Web-documented OID rows (`kind=web-documented`): **15655**
 
 ## Top manufacturers by OID count
 
