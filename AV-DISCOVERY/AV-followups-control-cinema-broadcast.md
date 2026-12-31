@@ -187,7 +187,7 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 
 ## MediaKind
 
-- Notes: A THWACK post says the RX8200 supports SNMP and that the MIB downloads from the device. MediaKind Controller documentation describes SNMP v2c and v3 trap destinations. No public MIB file was retrieved.
+- Notes: A THWACK post says the RX8200 supports SNMP and that the MIB downloads from the device. MediaKind Controller documentation describes SNMP v2c and v3 trap destinations. A public LibreNMS issue attachment later yielded ETV base, types, alarm-trap, and configuration modules under PEN 1773. Those modules and the RX8000 modules that failed syntax checks are recorded in `Tandberg-Television.md`.
 - Source: https://thwack.solarwinds.com/discussion/94351/broadcast-media-controller-monitoring-a-leg-up
 - Source: https://docs.mediakind.com/traditional-products-and-appliances/components/controller/parameters/
 
