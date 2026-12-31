@@ -18,6 +18,15 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Source: https://www.artel.com/media-transport-products/snmp-http-element-management-system/
 - Source: A/Artel/ARTELVIDEOSYSTEMS-GLOBAL-REG.mib, ARTEL-DL4000-MIB.mib, ARTEL-IL6000-MIB.mib, ARTEL-SMARTV2-MIB.mib
 
+## CrossStream
+
+- PEN: 4962. The stored `CROSSSTREAM-MIB` assigns `artel` to `{ enterprises 4962 }`.
+- Model OID: `deviceModelNum` `1.3.6.1.4.1.4962.1.1.3`
+- Serial OID: `deviceSerialNum` `1.3.6.1.4.1.4962.1.1.2`
+- Firmware OID: `deviceFwVer` `1.3.6.1.4.1.4962.1.1.4`
+- Notes: The stored module describes the device group as implemented by every Artel device of that generation. `snmptranslate` could not fully load the module because some table OIDs failed adoption. The identity objects above are the assignments printed in the stored MIB and already indexed in `OID/C/Crossstream/OIDS.csv`. Do not use these CrossStream objects for DigiLink or InfinityLink shelves.
+- Source: C/Crossstream/CROSSSTREAM-MIB.mib
+
 ## ServiceNow use
 
-Use PEN 4962 for current DigiLink and InfinityLink shelves. Use PEN 139 only for devices that implement the older ARTEL-MIB. Read shelf model, serial, and firmware from the matching DL4000 or IL6000 objects after a walk confirms the tree.
+Use PEN 4962 for current DigiLink and InfinityLink shelves, and for older CrossStream devices that implement `CROSSSTREAM-MIB`. Use PEN 139 only for devices that implement the older ARTEL-MIB. Read shelf model, serial, and firmware from the matching DL4000 or IL6000 objects after a walk confirms the tree.

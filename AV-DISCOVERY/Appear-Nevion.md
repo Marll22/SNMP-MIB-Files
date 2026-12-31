@@ -5,18 +5,21 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 ## Appear TV
 
 - PEN: 23916
-- sysObjectID: a Check_MK plugin classifies devices whose sysObjectID starts with 1.3.6.1.4.1.23916
-- sysDescr pattern: not published in the sources checked
+- sysObjectID: the DC1000/1100 user manual SW 2.04 prints `sysObjectID .1.3.6.1.4.1.23916` in `/etc/snmp/snmp.conf` and says not to change it. A 2008 SolarWinds post records DC1100 sysObjectID `1.3.6.1.4.1.23916`. A Check_MK plugin classifies devices whose sysObjectID starts with that prefix.
+- sysDescr pattern: the same snmp.conf listing sets `sysDescr Appear TV`.
 - Model OID: not published in the sources checked
 - Serial OID: not published in the sources checked
 - Firmware OID: not published in the sources checked
 - MAC OID: not published in the sources checked
 - Other useful OIDs: alarm table 1.3.6.1.4.1.23916.3.1.4.1. msgText is column 4. msgSeverity is column 13.
-- SNMP versions: a SolarWinds user reported that SNMPv1 with community public returned alarm text, while SNMPv2c returned no such instance for the same walk. That is a user report.
-- Notes: Centreon documents an Appear TV SNMP connector and uses community public as the plugin default example. No Appear MIB file was found.
+- SNMP versions: the SW 2.04 manual worked example uses SNMPv2c. A SolarWinds user reported that SNMPv1 with community public returned alarm text, while SNMPv2c returned no such instance for the same walk. That is a user report.
+- Notes: The SW 2.04 manual prints the MMI `snmp.conf` values `rocommunity public` and `rwcommunity private`. The XC platform manual revision 3.40 says the read-only and read-write community strings are configurable in the GUI and names them public and private. Trap destinations default to IP `0.0.0.0`, which disables forwarding. The manual says MIB files are installed on the manager and does not give a public download URL. No Appear MIB file was found. DataMiner connector defaults `public` and `private` match the manual listing, but the connector page itself is not the factory statement.
 - Source: https://github.com/mbirth/check_mk-plugins
 - Source: https://thwack.solarwinds.com/discussion/83205/appeartv-device-monitoring
 - Source: https://docs.centreon.com/pp/integrations/plugin-packs/procedures/hardware-devices-video-appeartv-snmp/
+- Source: https://studylib.net/doc/27470339/dc1000
+- Source: https://www.tellink.de/fileadmin/user_upload/documents/ATV_DataSheets/AppearTV-XC_Platform_User_Manual.pdf
+- Source: https://thwack.solarwinds.com/discussion/69883/tell-us-your-unknown-devices
 
 ## Nevion
 
