@@ -2,20 +2,36 @@
 
 SNMP identification notes for ServiceNow Discovery. Every OID and behavior below is taken from the cited source. Empty cells mean the source did not publish that value.
 
-## Q-SYS Core and older QSC DSP products using QSCAUDIO-MIB
+## Older QSC DPM and DSP products using QSCAUDIO-MIB
 
-- PEN: 1536 in the MIB; IANA 1531 is QSC Audio Products
+- PEN: the MIB uses 1536. IANA lists 1536 as Japan Computer Industry Inc. and 1531 as QSC Audio Products.
 - sysObjectID: not published in the sources checked
-- sysDescr pattern: 1.3.6.1.4.1.1536.1.2.2.1.1 deviceConfigModelID
-- Model OID: 1.3.6.1.4.1.1536.1.1.1
-- Serial OID: 1.3.6.1.4.1.1536.1.1.2.1 firmwareMajorVersion plus minor and build
-- Firmware OID: not published in the sources checked
-- MAC OID: Q-SYS Core inventory objects invDeviceModel, invDeviceName, invDeviceType, and invDeviceStatus are documented, but the Q-SYS Core MIB file was not found as a public download.
-- Other useful OIDs: v2c and v3
-- SNMP versions: Q-SYS help says SNMP is disabled by default on new Cores. Community is configured by the administrator; no factory community is stated. The public QSC MIB uses enterprise 1536, while IANA lists 1536 as Japan Computer Industry Inc. and 1531 as QSC Audio Products.
-- Notes: https://help.qsys.com/Content/Core_Manager/Core_Management/SNMP.htm
-- Source: None
+- sysDescr pattern: not published in the sources checked
+- Model OID: `1.3.6.1.4.1.1536.1.2.2.1.1.1` (`deviceConfigModelID`)
+- Serial OID: `1.3.6.1.4.1.1536.1.1.1` (`serialNumber`)
+- Firmware OID: `1.3.6.1.4.1.1536.1.1.2.1` (`firmwareMajorVersion`), with minor and build beside it
+- MAC OID: not published in the sources checked
+- Other useful OIDs: amplifier status table under the DPM monitor branch. Full index is `OID/Q/QSC/OIDS.csv`.
+- SNMP versions: not published as a version list in the MIB file checked
+- Notes: Public download `https://www.qsys.com/resource-files/productresources/dn/dpm/q_dn_dpm_managementinformationbase.mib` is the older `qscAudio.mib` revision. The repository copy already imports `NOTIFICATION-TYPE` and is the copy kept. The public download omits that import.
+- Source: https://www.qsys.com/resource-files/productresources/dn/dpm/q_dn_dpm_managementinformationbase.mib
+- Source: `Q/QSC/QSCAUDIO-MIB.mib`
+
+## Q-SYS Core
+
+- PEN: Q-SYS help and Lua examples use enterprise 1536
+- Model OID: Q-SYS help names `invDeviceModel` as the inventory model column. The numeric OID `1.3.6.1.4.1.1536.1.2.2.2.1.1.4` is listed in the official Q-SYS Lua SNMP example. GLPlugin maps that number to `invDeviceModel`.
+- Serial OID: not published in the sources checked
+- Firmware OID: Q-SYS Lua example polls `1.3.6.1.4.1.1536.1.1.2.1.0`, `.2.2.0`, and `.2.3.0`. Q-SYS SNMP Query help names those as firmware major, minor, and build.
+- Other useful OIDs: Lua example also polls design name `1.3.6.1.4.1.1536.1.2.2.1.1.0` and inventory columns `.2.1.1.1` through `.2.1.1.7`. Help says status values are 0 Ok, 1 Compromised, 2 Fault, 3 Not Present, 4 Missing, 5 Initializing. Older help used Absent and Unknown for some of those codes.
+- SNMP versions: v2c and v3
+- Notes: SNMP is disabled by default on new Cores. Community and v3 user are configured by the administrator. Q-SYS Designer installs the Core MIB under `C:\Program Files\QSC\Q-SYS Designer\SNMP`. The Designer installer download from this environment returned an HTML gate, so `qscAudio_qsys.mib` was not extracted. Inventory OIDs are indexed as web-documented rows.
+- Source: https://help.qsys.com/Content/Core_Manager/Core_Management/SNMP.htm
+- Source: https://help.qsys.com/q-sys_9.12/Content/Control_Scripting/Using_Lua_in_Q-Sys/SNMP.htm
+- Source: https://support.qsys.com/en_US/application-notes/how-to-%7C-interpret-the-snmp-values-from-a-q-sys-core
+- Source: https://github.com/lausser/GLPlugin/blob/master/lib/Monitoring/GLPlugin/SNMP/MibsAndOids/QSCAUDIOMIB.pm
+- Source: https://q-syshelp.qsc.com/Content/Schematic_Library/snmp_query.htm
 
 ## ServiceNow use
 
-Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
+Enable SNMP on the Core before Discovery. Classify the Core from a walk of the Q-SYS inventory table after confirming those objects respond. Use `invDeviceModel` for peripheral model only after a walk shows the column is populated. Do not treat the older DPM `deviceConfigModelID` as the Q-SYS Core model OID.
