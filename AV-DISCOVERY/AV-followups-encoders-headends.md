@@ -355,3 +355,15 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Notes: The repository already stores `SKYLONE-MIB` revision `201811252137Z` under `S/Skylone Technology/`. That stored module passed `smilint -l 3`. The LibreNMS copy differs only by blank lines and was not substituted. `productName`, `productVersion`, `productBuild`, and `peerMacAddr` are already in the Skylone OID index. Public file `https://kylone.com/doc/KYLONE-MIB.mib` is revision 2.3, LAST-UPDATED `202610132300Z`. `smilint -l 3` reported that MODULE-IDENTITY is not the first declaration, that `inpBitrate` is redefined, and that SEQUENCE `InpEntry` is missing columnar object `inpBitrate`. The later file was not committed. `engTemperature` and module identity `kylone` from revision 2.3 were added to the existing Skylone OID index as web-documented rows. The guide says the default SNMP read scope is the system group only. Walk examples use community `public`; that example was not treated as a confirmed factory default.
 - Source: https://kylone.com/monitoring
 - Source: https://kylone.com/doc/KYLONE-MIB.mib
+
+## ATX Networks
+
+- PEN: 30294 for DLA-HUB and 16668 for HFC access. IANA assigns 30294 to ATX Networks Corp. and 16668 to ATX Networks Inc.
+- Model OID: `atxDLAHUBChassisModel` `1.3.6.1.4.1.30294.11003.1.1.1.4`
+- Serial OID: `atxDLAHUBChassisSerial` `1.3.6.1.4.1.30294.11003.1.1.1.5`. Module serial column `atxDLAHUBModuleSerial` `1.3.6.1.4.1.30294.11003.2.1.1.5`.
+- Firmware OID: `atxDLAHUBChassisSwVer` `1.3.6.1.4.1.30294.11003.1.1.1.3`
+- Other useful OIDs: `atxDLAHUBChassisHwVer` `1.3.6.1.4.1.30294.11003.1.1.1.7`. HFC access root `atxHFCaccess` `1.3.6.1.4.1.16668.101.10`.
+- Notes: ATX publishes custom MIBs on the HFC optical access downloads page. The zip filenames differ from the module names. Committed files use the module names `ATX-DLA-HUB-MIB` and `ATX-HFCACCESS-MIB`. Both modules import SCTE HMS types. With the stored SCTE modules on `SMIPATH`, `smilint -l 3` was clean, mibdump compiled both modules, and `snmptranslate` resolved the chassis serial, model, software, and hardware columns. The ATX SCTE HMS zip contains 2005 and 2007 modules already stored under `C/Cisco` and `T/Teleste`, so those files were not added again. The DLA MIB header says Copyright ATX 2021 and does not forbid redistribution.
+- Source: https://atx.com/services-support/resources/software-downloads/hfc-access-optical-products/
+- Source: https://atx.com/wp-content/uploads/ATX-DLA-HUBS-MIB.mib_.zip
+- Source: https://atx.com/wp-content/uploads/ATX-HFCACCESS.mib_.txt.zip
