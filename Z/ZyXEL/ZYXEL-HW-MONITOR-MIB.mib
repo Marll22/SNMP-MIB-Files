@@ -1,3 +1,4 @@
+-- LibreNMS: fix syntax error (missing commas)
 -- ZyXEL Communications Corporation
 -- Private Enterprise MIB definition 
   
@@ -5,8 +6,8 @@
 -- It contains ZyXEL products OIDs, and common managed objects.
 
 -- $Log: ZYXEL-HW-MONITOR-MIB.mib $ 
--- Revision 1.10  2016/02/03 13:16:30  Viktor 
--- Add new MIB feature "HwmonitorPowerSourceStatusChange" trap for multi-power source model (XGS3700). 
+-- Revision 1.10  2016/02/24 03:52:13  Viktor 
+-- Add new MIB feature "HwmonitorPowerSourceStatusChange" trap for multi-power source model (XGS3700).  
 -- Revision 1.9  2015/05/27 07:08:12  Shinge 
 -- add power source trap  
 -- Revision 1.8  2013/12/06 07:05:10  ccho 
@@ -34,7 +35,10 @@ ZYXEL-HW-MONITOR-MIB DEFINITIONS ::= BEGIN
 		
 	MODULE-IDENTITY
 		FROM SNMPv2-SMI
-		
+
+	EnabledStatus
+		FROM  P-BRIDGE-MIB
+	
 	DisplayString                                          
 	  FROM SNMPv2-TC
 
@@ -56,7 +60,7 @@ ZYXEL-HW-MONITOR-MIB DEFINITIONS ::= BEGIN
 	zyxelHwMonitorStatus 			OBJECT IDENTIFIER ::= { zyxelHwMonitor 1 }		
 	zyxelHwMonitorNotifications 	OBJECT IDENTIFIER ::= { zyxelHwMonitor 2 }
 	zyxelHwMonitorTrapInfoObject	OBJECT IDENTIFIER ::= { zyxelHwMonitor 3 }	
-
+	zyxelHwMonitorSetup 			OBJECT IDENTIFIER ::= { zyxelHwMonitor 4 }	
 --  26.HwMonitor
 
 -- 		fanRpmTable
@@ -86,7 +90,9 @@ ZYXEL-HW-MONITOR-MIB DEFINITIONS ::= BEGIN
         	zyHwMonitorFanRpmMaxValue		INTEGER,
         	zyHwMonitorFanRpmMinValue		INTEGER,
         	zyHwMonitorFanRpmLowThreshold	INTEGER,
-        	zyHwMonitorFanRpmStatus			DisplayString
+        	zyHwMonitorFanRpmStatus			DisplayString,
+        	zyHwMonitorFanRpmDetect			DisplayString
+
            }
 
         zyHwMonitorFanRpmIndex OBJECT-TYPE
@@ -145,6 +151,16 @@ ZYXEL-HW-MONITOR-MIB DEFINITIONS ::= BEGIN
 		"'Normal' indicates that this fan is functioning above the minimum speed. 
 		 'Error' indicates that this fan is functioning below the minimum speed."
         ::= { zyxelHwMonitorFanRpmEntry 7 }
+
+        zyHwMonitorFanRpmDetect OBJECT-TYPE
+        SYNTAX  DisplayString
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+		"' ' indicates that no detection. 
+		 'SFP' indicates that this fan change due to SFP detection."
+        ::= { zyxelHwMonitorFanRpmEntry 8 }
+
 
 -- 		tempTable
 
@@ -389,7 +405,7 @@ ZYXEL-HW-MONITOR-MIB DEFINITIONS ::= BEGIN
         MAX-ACCESS  read-only
         STATUS  current
         DESCRIPTION
-        "The current power source status  (normal/error/absent/present)."
+        "The current power source status  (normal, error, absent, present, active, standby, N/A)."
         ::= { zyxelHwMonitorPowerSourceEntry 3 } 
 		
 		zyHwMonitorPowerSourceDescription OBJECT-TYPE
@@ -407,7 +423,87 @@ ZYXEL-HW-MONITOR-MIB DEFINITIONS ::= BEGIN
         DESCRIPTION
 		"Power source Previous Status  (normal/error/absent/present)."
         ::= { zyxelHwMonitorPowerSourceEntry 5 }
-		
+
+--      etherPortTable
+
+        zyxelHwMonitorEtherPortTable    OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZyxelHwMonitorEtherPortEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+        "The table contains HW monitor ether port information."
+        ::= { zyxelHwMonitorStatus 5 }
+
+        zyxelHwMonitorEtherPortEntry OBJECT-TYPE
+        SYNTAX  ZyxelHwMonitorEtherPortEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+        "An entry contains ethernet port information."
+        INDEX           { zyHwMonitorEtherPortIndex }
+        ::= { zyxelHwMonitorEtherPortTable 1 }
+
+        ZyxelHwMonitorEtherPortEntry ::=
+           SEQUENCE {
+            zyHwMonitorEtherPortIndex         INTEGER,
+            zyHwMonitorEtherPortLinkStatus    INTEGER,
+            zyHwMonitorEtherPortLinkSpeed     INTEGER,
+            zyHwMonitorEtherPortDuplexMode    INTEGER,
+            zyHwMonitorEtherPortLinkUpTime    INTEGER
+           }
+
+        zyHwMonitorEtherPortIndex OBJECT-TYPE
+        SYNTAX  INTEGER
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+        "Index of the ethernet port."
+        ::= { zyxelHwMonitorEtherPortEntry 1 }
+
+        zyHwMonitorEtherPortLinkStatus OBJECT-TYPE
+        SYNTAX  INTEGER {
+            down(0),
+            up(1)
+        }
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+        "Status the ethernet port."
+        ::= { zyxelHwMonitorEtherPortEntry 2 }
+
+        zyHwMonitorEtherPortLinkSpeed OBJECT-TYPE
+        SYNTAX  Gauge32
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+        "Speed of the ethernet port."
+        ::= { zyxelHwMonitorEtherPortEntry 3 }
+
+        zyHwMonitorEtherPortDuplexMode OBJECT-TYPE
+        SYNTAX  INTEGER {
+            half-duplex(0),
+            full-duplex(1)
+        }
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+        "Duplex mode of the ethernet port."
+        ::= { zyxelHwMonitorEtherPortEntry 4 }
+
+        zyHwMonitorEtherPortLinkUpTime OBJECT-TYPE
+        SYNTAX  TimeTicks
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+        "Link up time of the ethernet port."
+        ::= { zyxelHwMonitorEtherPortEntry 5 }
+
+
+-- *******************************************************************
+-- *
+-- * zyxelHwMonitorNotifications
+-- *
+-- ******************************************************************		
 	   zyHwMonitorFanSpeedOutOfRange NOTIFICATION-TYPE
        OBJECTS {
 				zyHwMonitorFanRpmIndex,
@@ -523,6 +619,15 @@ ZYXEL-HW-MONITOR-MIB DEFINITIONS ::= BEGIN
        "Check power source status change situation."
        ::= { zyxelHwMonitorNotifications 12 } 	   
 	   
+  	  zyHwMonitorFanSpeedChangeDueToDetection NOTIFICATION-TYPE   
+  	   OBJECTS {
+				zyHwMonitorFanRpmDetect
+         }      
+	   STATUS  current
+       DESCRIPTION
+       "Fan speed change due to detection."
+       ::= { zyxelHwMonitorNotifications 13 }
+      
 -- *******************************************************************
 -- *
 -- * zyxelHwMonitorTrapInfoObject
@@ -535,5 +640,18 @@ ZYXEL-HW-MONITOR-MIB DEFINITIONS ::= BEGIN
         DESCRIPTION
 			"There are the error type of power source."  
         ::= { zyxelHwMonitorTrapInfoObject 1 }  
-  END
+
+-- *******************************************************************
+-- *
+-- * zyxelHwMonitorSetup
+-- *
+-- *******************************************************************		
+        zyHwMonitorFanControlSfpDetectionState OBJECT-TYPE  
+        SYNTAX  EnabledStatus
+        MAX-ACCESS  read-write
+        STATUS  current
+        DESCRIPTION	
+        "Enable/disable the fan control action to perform when the switch SFP module temperature reach warm high limitation"
+        ::= { zyxelHwMonitorSetup 1 }
+END
 

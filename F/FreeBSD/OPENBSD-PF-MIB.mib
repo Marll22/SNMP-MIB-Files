@@ -1,6 +1,6 @@
--- $OpenBSD: OPENBSD-PF-MIB.txt,v 1.1 2012/02/23 03:54:38 joel Exp $
+-- $OpenBSD: OPENBSD-PF-MIB.txt,v 1.7 2021/03/23 19:37:51 sthen Exp $
 --
--- Copyright (c) 2004-2012 Joel Knight <knight.joel@gmail.com>
+-- Copyright (c) 2004-2013 Joel Knight <knight.joel@gmail.com>
 -- 
 -- Permission to use, copy, modify, and distribute this document for any
 -- purpose with or without fee is hereby granted, provided that the above
@@ -23,9 +23,12 @@ IMPORTS
 	TimeTicks, enterprises
 		FROM SNMPv2-SMI
 
-	TruthValue
+	TruthValue, DisplayString
 		FROM SNMPv2-TC
-		
+
+	SnmpAdminString
+		FROM SNMP-FRAMEWORK-MIB
+
 	openBSD
 		FROM OPENBSD-BASE-MIB
 	
@@ -33,7 +36,7 @@ IMPORTS
 		FROM SNMPv2-CONF;
 
 pfMIBObjects MODULE-IDENTITY
-    LAST-UPDATED "201201260000Z"
+    LAST-UPDATED "202103231933Z"
     ORGANIZATION "OpenBSD"
     CONTACT-INFO "
                   Author:     Joel Knight
@@ -43,6 +46,14 @@ pfMIBObjects MODULE-IDENTITY
     DESCRIPTION "The MIB module for gathering information from
 		OpenBSD's packet filter.
                 "
+    REVISION "202103231933Z"
+    DESCRIPTION "Use DisplayString/SnmpAdminString not OCTET STRING where appropriate"
+    REVISION "201506091728Z"
+    DESCRIPTION "Add separate counter for failed 'route-to' applications"
+    REVISION "201308310446Z"
+    DESCRIPTION "Add pf(4) table byte/packet counters for 'match' rules"
+    REVISION "201302242033Z"
+    DESCRIPTION "Add separate counter for failed translations"
     REVISION "201201260000Z"
     DESCRIPTION "Add OPENBSD-PF-MIB to OpenBSD's snmpd"
     ::= { openBSD 1 }
@@ -191,7 +202,7 @@ pfCntProtoCksum OBJECT-TYPE
     MAX-ACCESS  read-only
     STATUS      current
     DESCRIPTION
-	"The number of packets that were dropped due to memory limitations."
+	"The number of packets that were dropped due to TCP checksum failures."
     ::= { pfCounters 10 }
 
 pfCntStateMismatch OBJECT-TYPE
@@ -238,6 +249,23 @@ pfCntSynproxy OBJECT-TYPE
 	"The number of packets that were dropped during the TCP synproxy process."
     ::= { pfCounters 15 }
 
+pfCntTranslate OBJECT-TYPE
+    SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+	"The number of packets that were dropped because network address
+        translation was requested and no unused port was available."
+    ::= { pfCounters 16 }
+
+pfCntNoRoute OBJECT-TYPE
+    SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+	"The number of packets that were dropped because policy based routing
+        was requested but no target addresses were available."
+    ::= { pfCounters 17 }
 
 -- pfStateTable
 
@@ -277,7 +305,7 @@ pfStateRemovals OBJECT-TYPE
 -- pfLogInterface
 
 pfLogIfName OBJECT-TYPE
-    SYNTAX      OCTET STRING
+    SYNTAX      DisplayString
     MAX-ACCESS  read-only
     STATUS      current
     DESCRIPTION
@@ -660,7 +688,7 @@ pfIfEntry OBJECT-TYPE
 PfIfEntry ::=
 	SEQUENCE {
 		pfIfIndex		Integer32,
-		pfIfDescr		OCTET STRING,
+		pfIfDescr		DisplayString,
 		pfIfType		INTEGER,
 		pfIfRefs		Unsigned32,
 		pfIfRules		Unsigned32,
@@ -696,7 +724,7 @@ pfIfIndex OBJECT-TYPE
 	::= { pfIfEntry 1 }
 
 pfIfDescr OBJECT-TYPE
-	SYNTAX		OCTET STRING
+	SYNTAX		DisplayString
 	MAX-ACCESS	read-only
 	STATUS		current
 	DESCRIPTION
@@ -890,25 +918,29 @@ pfTblEntry OBJECT-TYPE
 TblEntry ::=
 	SEQUENCE {
 		pfTblIndex		Integer32,
-		pfTblName			OCTET STRING,
+		pfTblName		SnmpAdminString,
 		pfTblAddresses		Integer32,
 		pfTblAnchorRefs		Integer32,
 		pfTblRuleRefs		Integer32,
 		pfTblEvalsMatch		Counter64,
-		pfTblEvalsNoMatch		Counter64,
+		pfTblEvalsNoMatch	Counter64,
 		pfTblInPassPkts		Counter64,
-		pfTblInPassBytes		Counter64,
-		pfTblInBlockPkts		Counter64,
-		pfTblInBlockBytes		Counter64,
-		pfTblInXPassPkts		Counter64,
-		pfTblInXPassBytes		Counter64,
-		pfTblOutPassPkts		Counter64,
-		pfTblOutPassBytes		Counter64,
-		pfTblOutBlockPkts		Counter64,
+		pfTblInPassBytes	Counter64,
+		pfTblInBlockPkts	Counter64,
+		pfTblInBlockBytes	Counter64,
+		pfTblInXPassPkts	Counter64,
+		pfTblInXPassBytes	Counter64,
+		pfTblOutPassPkts	Counter64,
+		pfTblOutPassBytes	Counter64,
+		pfTblOutBlockPkts	Counter64,
 		pfTblOutBlockBytes	Counter64,
-		pfTblOutXPassPkts		Counter64,
+		pfTblOutXPassPkts	Counter64,
 		pfTblOutXPassBytes	Counter64,
-		pfTblStatsCleared		TimeTicks
+		pfTblStatsCleared	TimeTicks,
+		pfTblInMatchPkts	Counter64,
+		pfTblInMatchBytes	Counter64,
+		pfTblOutMatchPkts	Counter64,
+		pfTblOutMatchBytes	Counter64
 	}
 
 pfTblIndex OBJECT-TYPE
@@ -920,7 +952,7 @@ pfTblIndex OBJECT-TYPE
 	::= { pfTblEntry 1 }
 
 pfTblName OBJECT-TYPE
-	SYNTAX		OCTET STRING
+	SYNTAX		SnmpAdminString
 	MAX-ACCESS	read-only
 	STATUS		current
 	DESCRIPTION
@@ -1081,6 +1113,44 @@ pfTblStatsCleared OBJECT-TYPE
 	for this pf table were zeroed."
 	::= { pfTblEntry 20 }
 
+pfTblInMatchPkts OBJECT-TYPE
+	SYNTAX		Counter64
+	MAX-ACCESS	read-only
+	STATUS		current
+	DESCRIPTION
+	"The number of inbound packets that hit a 'match' rule where this
+	particular table was referenced by the rule."
+	::= { pfTblEntry 21 }
+
+pfTblInMatchBytes OBJECT-TYPE
+	SYNTAX		Counter64
+	MAX-ACCESS	read-only
+	STATUS		current
+	DESCRIPTION
+	"The total size in bytes of all inbound packets that hit a
+	'match' rule where this particular table was referenced by
+	the rule."
+	::= { pfTblEntry 22 }
+
+pfTblOutMatchPkts OBJECT-TYPE
+	SYNTAX		Counter64
+	MAX-ACCESS	read-only
+	STATUS		current
+	DESCRIPTION
+	"The number of outbound packets that hit a 'match' rule where this
+	particular table was referenced by the rule."
+	::= { pfTblEntry 23 }
+
+pfTblOutMatchBytes OBJECT-TYPE
+	SYNTAX		Counter64
+	MAX-ACCESS	read-only
+	STATUS		current
+	DESCRIPTION
+	"The total size in bytes of all outbound packets that hit a
+	'match' rule where this particular table was referenced by
+	the rule."
+	::= { pfTblEntry 24 }
+
 pfTblAddrTable OBJECT-TYPE
 	SYNTAX		SEQUENCE OF TblAddrEntry
 	MAX-ACCESS	not-accessible
@@ -1102,10 +1172,10 @@ pfTblAddrEntry OBJECT-TYPE
 
 TblAddrEntry ::=
 	SEQUENCE {
-		pfTblAddrTblIndex		Integer32,
+		pfTblAddrTblIndex	Integer32,
 		pfTblAddrNet		IpAddress,
 		pfTblAddrMask		Integer32,
-		pfTblAddrCleared		TimeTicks,
+		pfTblAddrCleared	TimeTicks,
 		pfTblAddrInBlockPkts	Counter64,
 		pfTblAddrInBlockBytes	Counter64,
 		pfTblAddrInPassPkts	Counter64,
@@ -1113,7 +1183,11 @@ TblAddrEntry ::=
 		pfTblAddrOutBlockPkts	Counter64,
 		pfTblAddrOutBlockBytes	Counter64,
 		pfTblAddrOutPassPkts	Counter64,
-		pfTblAddrOutPassBytes	Counter64
+		pfTblAddrOutPassBytes	Counter64,
+		pfTblAddrInMatchPkts	Counter64,
+		pfTblAddrInMatchBytes	Counter64,
+		pfTblAddrOutMatchPkts	Counter64,
+		pfTblAddrOutMatchBytes	Counter64
 	}
 
 pfTblAddrTblIndex OBJECT-TYPE
@@ -1225,6 +1299,42 @@ pfTblAddrOutPassBytes OBJECT-TYPE
 	this table entry."
 	::= { pfTblAddrEntry 12 }
 
+pfTblAddrInMatchPkts OBJECT-TYPE
+	SYNTAX		Counter64
+	MAX-ACCESS	read-only
+	STATUS		current
+	DESCRIPTION
+	"The number of inbound packets that hit a 'match' rule where
+	this table entry was referenced."
+	::= { pfTblAddrEntry 13 }
+
+pfTblAddrInMatchBytes OBJECT-TYPE
+	SYNTAX		Counter64
+	MAX-ACCESS	read-only
+	STATUS		current
+	DESCRIPTION
+	"The total size in bytes of all inbound packets that hit
+	a 'match' rule where this table entry was referenced."
+	::= { pfTblAddrEntry 14 }
+
+pfTblAddrOutMatchPkts OBJECT-TYPE
+	SYNTAX		Counter64
+	MAX-ACCESS	read-only
+	STATUS		current
+	DESCRIPTION
+	"The number of outbound packets that hit a 'match' rule where
+	this table entry was referenced."
+	::= { pfTblAddrEntry 15 }
+
+pfTblAddrOutMatchBytes OBJECT-TYPE
+	SYNTAX		Counter64
+	MAX-ACCESS	read-only
+	STATUS		current
+	DESCRIPTION
+	"The total size in bytes of all outbound packets that hit
+	a 'match' rule where this table entry was referenced."
+	::= { pfTblAddrEntry 16 }
+
 
 -- pfLabels
 
@@ -1258,7 +1368,7 @@ pfLabelEntry OBJECT-TYPE
 PfLabelEntry ::=
 	SEQUENCE {
 		pfLabelIndex		Integer32,
-		pfLabelName		OCTET STRING,
+		pfLabelName		SnmpAdminString,
 		pfLabelEvals		Counter64,
 		pfLabelPkts		Counter64,
 		pfLabelBytes		Counter64,
@@ -1278,7 +1388,7 @@ pfLabelIndex OBJECT-TYPE
 	::= { pfLabelEntry 1 }
 
 pfLabelName OBJECT-TYPE
-	SYNTAX		OCTET STRING
+	SYNTAX		SnmpAdminString
 	MAX-ACCESS	read-only
 	STATUS		current
 	DESCRIPTION

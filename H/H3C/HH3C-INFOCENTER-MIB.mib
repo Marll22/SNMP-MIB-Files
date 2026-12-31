@@ -1,14 +1,26 @@
 -- ==========================================================================
--- Copyright (c) 2004-2013 Hangzhou H3C Tech. Co., Ltd. All rights reserved.
+-- Copyright (c) 2004-2022 New H3C Tech. Co., Ltd. All rights reserved.
 --
--- Description: Info center MIB
--- Reference: RFC3164
--- Version: V1.0
+-- Description: Infomation center MIB
+-- Reference: RFC5424
+-- Version: V1.4
 -- History:
 --   V1.0 Initial version 2012-03-07 by shuaixiaojuan
---        2012-11-03 
---        add hh3cICLogbufferContTable, hh3cICLogbufferContEntry,
+--        2012-11-03
+--        Added hh3cICLogbufferContTable, hh3cICLogbufferContEntry,
 --        hh3cICLogbufferContIndex, hh3cICLogbufferContDescription by chenkaiping
+--   V1.1 2014-09-05 by SongHao
+--        Added isoWithTimezone(5) to ICTimeStampType.
+--        Modified description of hh3cICLogTimestampType.
+--   V1.2 2020-3-31 by liwenxiao
+--        Added dataWithMilliseconds(6), isoWithMilliseconds(7),
+--        isoWithMillisecondsAndTimezone(8) to hh3cICLoghostTimestampType.
+--        Modified description of hh3cICLoghostTimestampType.
+--   V1.3 2022-06-15 by caohao
+--        Added hh3cICNotification, hh3cICLogWriteFail,
+--        hh3cICLogType, hh3cICFailReason.
+--   V1.4 2022-07-21 by zhangjindong
+--        Added hh3cICLogFileName, and hh3cICLogFileAging.
 -- ==========================================================================
 HH3C-INFOCENTER-MIB DEFINITIONS ::= BEGIN
 
@@ -17,7 +29,7 @@ IMPORTS
         FROM HH3C-OID-MIB
     DisplayString, TruthValue, RowStatus, TAddress, TEXTUAL-CONVENTION
         FROM SNMPv2-TC
-    Counter32, Unsigned32, Integer32, OBJECT-TYPE, MODULE-IDENTITY
+    Counter32, Unsigned32, Integer32, OBJECT-TYPE, MODULE-IDENTITY, NOTIFICATION-TYPE
         FROM SNMPv2-SMI
     InetAddressType, InetAddress
         FROM INET-ADDRESS-MIB
@@ -25,17 +37,38 @@ IMPORTS
         FROM IF-MIB;
 
 hh3cInfoCenter MODULE-IDENTITY
-    LAST-UPDATED "201203071900Z"
+    LAST-UPDATED "202207210000Z"
     ORGANIZATION
-        "Hangzhou H3C Tech. Co., Ltd."
+        "New H3C Tech. Co., Ltd."
     CONTACT-INFO
-        "Platform Team Hangzhou H3C Tech. Co., Ltd.
+        "Platform Team New H3C Tech. Co., Ltd.
          Hai-Dian District Beijing P.R. China
          http://www.h3c.com
          Zip:100085"
     DESCRIPTION
         "All the configuration of the info center can be managed
         by info center MIB."
+    REVISION "202207210000Z"
+    DESCRIPTION
+        "Added hh3cICLogFileName and
+         hh3cICLogFileAging."
+    REVISION "202206150000Z"
+    DESCRIPTION
+        "Added hh3cICNotification, hh3cICLogWriteFail,
+        hh3cICLogType, hh3cICFailReason."
+    REVISION "202002070459Z"
+    DESCRIPTION
+        "Added dataWithMilliseconds(6), isoWithMilliseconds(7),
+        isoWithMillisecondsAndTimezone(8) to hh3cICLoghostTimestampType.
+        Modified description of hh3cICLoghostTimestampType."
+    REVISION "201409050325Z"
+    DESCRIPTION
+        "Added isoWithTimezone(5) to ICTimeStampType.
+        Modified description of hh3cICLogTimestampType."
+    REVISION "201211031900Z"
+    DESCRIPTION
+        "Added hh3cICLogbufferContTable, hh3cICLogbufferContEntry,
+        hh3cICLogbufferContIndex, hh3cICLogbufferContDescription."
     REVISION "201203071900Z"        -- Mar 07, 2012 at 19:00 GMT
     DESCRIPTION
         "The initial version of this MIB module."
@@ -100,19 +133,37 @@ ICTimeStampType ::= TEXTUAL-CONVENTION
         "Specify operation types on time stamp of message.
         date: the time stamp type of message is date.
         boot: the time stamp type of message is the time from
-            uptime of system.
+              uptime of system.
         iso: the time stamp type of message is ISO date with
              format YYYY-MM-ddThh:mm:ss.
         dateWithoutYear: the time stamp type of message is date
-            without year information.
-        none: no time stamp information in message."
+                         without year information.
+        none: no time stamp information in message.
+        isoWithTimezone: the time stamp type of message is ISO date
+                         with timezone offset.
+                         Example YYYY-MM-ddThh:mm:ss-04:00
+                                 or
+                                 YYYY-MM-ddThh:mm:ssZ
+        dataWithMilliseconds: the time stamp type of message is date with milliseconds.
+                              Example MM dd hh:mm:ss.ms
+        isoWithMilliseconds: the time stamp type of message is ISO date with milliseconds.
+                              Example YYYY-MM-ddThh:mm:ss.ms
+        isoWithMillisecondsAndTimezone: the time stamp type of message is ISO date with
+                                        milliseconds and timezone offset.
+                                        Example YYYY-MM-ddThh:mm:ss.ms-04:00
+                                                or
+                                                YYYY-MM-ddThh:mm:ss.msZ"
     SYNTAX INTEGER
         {
             date(0),
             boot(1),
             iso(2),
             dateWithoutYear(3),
-            none(4)
+            none(4),
+            isoWithTimezone(5),
+            dataWithMilliseconds(6),
+            isoWithMilliseconds(7),
+            isoWithMillisecondsAndTimezone(8)
         }
 
 --
@@ -279,7 +330,7 @@ hh3cICLoghostIpaddressType OBJECT-TYPE
     MAX-ACCESS read-create
     STATUS current
     DESCRIPTION
-        "The IP address type of loghost."
+        "The address type of loghost."
     DEFVAL { ipv4 }
     ::= { hh3cICLoghostEntry 2 }
 
@@ -288,7 +339,7 @@ hh3cICLoghostIpaddress OBJECT-TYPE
     MAX-ACCESS read-create
     STATUS current
     DESCRIPTION
-        "The IP address of loghost."
+        "The address of loghost."
     ::= { hh3cICLoghostEntry 3 }
 
 hh3cICLoghostVPNName OBJECT-TYPE
@@ -443,7 +494,8 @@ hh3cICLogTimestampType OBJECT-TYPE
     MAX-ACCESS read-write
     STATUS current
     DESCRIPTION
-        "Time stamp type of log message."
+        "Time stamp type of log message.
+        Note that isoWithTimezone is not supported."
     DEFVAL { date }
     ::= { hh3cICLogObjects 2 }
 
@@ -489,4 +541,55 @@ hh3cICLogRowStatus OBJECT-TYPE
         "The status of this table entry."
     ::= { hh3cICLogEntry 2 }
 
+hh3cICNotification OBJECT IDENTIFIER ::= { hh3cICLog 3 }
+hh3cICTrapPrefix OBJECT IDENTIFIER ::= { hh3cICNotification 0 }
+
+hh3cICLogWriteFail NOTIFICATION-TYPE
+    OBJECTS { hh3cICLogType, hh3cICFailReason }
+    STATUS current
+    DESCRIPTION
+        "This notification is generated when write to the log file fails."
+    ::= { hh3cICTrapPrefix 1 }
+
+hh3cICLogFileAging  NOTIFICATION-TYPE
+    OBJECTS
+        {
+            hh3cICLogFileName
+        }
+    STATUS current
+    DESCRIPTION
+        "This notification is generated each time when the oldest files are deleted (single file is not supported)."
+    ::= { hh3cICTrapPrefix 2 }
+
+hh3cICTrapInfor OBJECT IDENTIFIER ::= { hh3cICLog 4 }
+
+hh3cICLogType OBJECT-TYPE
+    SYNTAX INTEGER
+        {
+            logfile(1),
+            diagfile(2),
+            secfile(3),
+            tracefile(4)
+        }
+    MAX-ACCESS accessible-for-notify
+    STATUS current
+    DESCRIPTION
+        "Log file type"
+    ::= { hh3cICTrapInfor 1}
+
+hh3cICFailReason OBJECT-TYPE
+    SYNTAX DisplayString (SIZE (0..255))
+    MAX-ACCESS accessible-for-notify
+    STATUS current
+    DESCRIPTION
+        "Log file write failure reason."
+    ::= { hh3cICTrapInfor 2}
+
+hh3cICLogFileName OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..255))
+    MAX-ACCESS  accessible-for-notify
+    STATUS      current
+    DESCRIPTION
+        "Name of a deleted log file."
+    ::= { hh3cICTrapInfor 3}
 END
