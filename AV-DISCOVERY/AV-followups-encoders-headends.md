@@ -1,0 +1,109 @@
+# Encoder, IRD, and cable-headend follow-ups
+
+SNMP identification notes for ServiceNow Discovery. Every OID and behavior below is taken from the cited source or from a MIB already stored in this repository. Empty cells mean the source did not publish that value.
+
+## Sumavision EMR3.0
+
+- PEN: 32285
+- Firmware OID: `softwareVersion` `1.3.6.1.4.1.32285.2.2.1.1.1.19.1.2`
+- MAC OID: `macAddress` `1.3.6.1.4.1.32285.2.2.1.1.1.6.1.10`
+- Other useful OIDs: hardware version `harewareVersion` `1.3.6.1.4.1.32285.2.2.1.1.1.19.1.1`. The public `EMR3-C132-MIB` places the C132 card at `emr30 5030`. C132 hardware version is `1.3.6.1.4.1.32285.2.2.1.5030.100.1.1`. C132 software version is `1.3.6.1.4.1.32285.2.2.1.5030.100.1.2`. C132 board serial `boardSN` is `1.3.6.1.4.1.32285.2.2.1.5030.100.1.6`.
+- Notes: Public files were downloaded from `https://snr.systems/site/data-files/site/data-files/Sumavision/Software/EMR3.0/MIB%20files/`, including `EMR30-MIB_V1.2.mib`, `EMR3-C132-MIB.mib`, and two RAR packs of card MIBs. `EMR30-MIB` failed `smilint -l 3` because it mixes SMIv1 `ACCESS` and `mandatory` with SMIv2 imports, and `Integer32` is not imported. Card modules showed the same mixed SMIv1/SMIv2 pattern, missing imports, or syntax errors. No module was committed. The identity objects above were indexed as web-documented rows. `EMR30-MIB` does not name a chassis serial object. The EMR3.0 platform guide gives default web login `Admin` and does not print SNMP communities. A `TANTRAX-MIB` in the same pack places `vector` at enterprises 11195. IANA assigns 11195 to VECTOR sp. z o.o. That module also failed `smilint` and was not committed.
+- Source: https://snr.systems/site/data-files/site/data-files/Sumavision/Software/EMR3.0/MIB%20files/
+- Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
+
+## Sumavision TopVision
+
+- PEN: 32285
+- sysObjectID: LibreNMS records `1.3.6.1.4.1.32285.11.1.1.1.4.1` for a CC8800D-E and detects the OS by prefix `1.3.6.1.4.1.32285.11`.
+- sysDescr pattern: recorded walk `CC8800D-E;hardware version:V2.2.4;software version:V2.3.0.54-C.BT;...`
+- Serial OID: `1.3.6.1.4.1.32285.11.1.1.2.1.1.1.16`
+- Other useful OIDs: hardware version `1.3.6.1.4.1.32285.11.1.1.2.1.1.1.18`
+- Notes: LibreNMS uses the Sumavision enterprise number for TopVision CMTS discovery. No TopVision MIB file was found in this pass.
+- Source: https://github.com/librenms/librenms/blob/master/includes/definitions/topvision.yaml
+- Source: https://github.com/librenms/librenms/commit/38cdf31c8e0f5174fbd7ad43bc63c0e4f47b1afa
+
+## Teleste
+
+- PEN: 3715
+- Serial OID: Luminato `hwSerialNumber` `1.3.6.1.4.1.3715.17.1.10`. Common module serial `moduleHwSerialNumber` `1.3.6.1.4.1.3715.99.2.1.2.1.7`.
+- Firmware OID: Luminato `swVersion` `1.3.6.1.4.1.3715.17.1.13`
+- Model OID: common `moduleName` `1.3.6.1.4.1.3715.99.2.1.1.1.2`
+- Other useful OIDs: Luminato `hwVersion` `1.3.6.1.4.1.3715.17.1.12`. Root tree `headEnd` is `1.3.6.1.4.1.3715.100.20`.
+- Notes: `T/Teleste/` already stores `TELESTE-ROOT-MIB`, `TELESTE-COMMON-MIB`, `TELESTE-LUMINATO-MIB`, `TELESTE-LUMINATO-MIB2`, and `SCTE-ROOT`. The LibreNMS Teleste directory lists the same four Teleste modules. The snr.systems WISI folder checked in this pass contained receiver manuals, and the Teleste modules were already in the repository.
+- Source: https://github.com/librenms/librenms/tree/master/mibs/teleste
+
+## WISI Tangram
+
+- PEN: 7465
+- sysObjectID: LibreNMS detection uses `1.3.6.1.4.1.7465` together with module name `GT01`.
+- Model OID: `gtModuleName` `1.3.6.1.4.1.7465.20.2.9.1.2.1.3.1.2`
+- Serial OID: `gtModuleSerNo` `1.3.6.1.4.1.7465.20.2.9.1.2.1.3.1.5`
+- Firmware OID: `gtModuleFWID` `1.3.6.1.4.1.7465.20.2.9.1.2.1.3.1.4`
+- Other useful OIDs: `gtModuleHWID` `1.3.6.1.4.1.7465.20.2.9.1.2.1.3.1.3`. Tangram branch `1.3.6.1.4.1.7465.20.2.9`.
+- Notes: Stored modules under `W/WISI/` match the five LibreNMS WISI modules, plus older INCA modules already in the repository. Temperature, fan, and power sensors are polled from `WISI-GTSENSORS-MIB`.
+- Source: https://github.com/librenms/librenms/blob/master/mibs/wisi/WISI-ROOT-MIB
+- Source: https://mibs.librenms.org/vendors/wisi/
+
+## RGB Networks
+
+- PEN: 19601. IANA assigns 19601 to RGB Networks, Inc. PEN 49379 is RGB Spectrum and is a different manufacturer.
+- SNMP versions: SEP 48 manual documents SNMP v1/v2. BNP release notes document SNMPv2 monitoring, configuration, and traps.
+- Default community: SEP 48 manual says the original read and write community was `public`, and the write community can be changed to `publicw` or another string.
+- Notes: The SEP 48 Element Manager launch page downloads the SNMP MIB and system configuration. BNP notes also mention Time Warner Mystro MIB support. Grass Valley iControl lists SNMP plug-ins IC-SNMP-095 for SEP 48, IC-SNMP-191 for BNP, and IC-SNMP-192 for MMC. No public RGB Networks MIB file was retrieved. Later BNP documentation is published under Imagine Communications.
+- Source: https://infiniumnet.com/PublicDocs/RGB%20Networks/237416792-RGBSEP48-Install-and-Config.pdf
+- Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
+
+## Motorola / CommScope SE-6000 and DSR
+
+- PEN: 1166 is the General Instrument / Arris enterprise used by the stored `DSR4410MD-MIB`.
+- Firmware OID: a SolarWinds note polls `1.3.6.1.4.1.1166.7.1.7.0` and reports the text `Rel_5.1-xx` from Motorola video equipment. The note does not name the product model.
+- SNMP versions: SE-6000 documentation checked here describes SNMPv2 traps.
+- Notes: Grass Valley iControl monitors the SE-6000, SE-4000/4010, SE-5000/5010, SE-2000, OM-1000, and SmartStream products with the Motorola DSR-4530 SNMP plug-in. Separate plug-ins exist for DSR-4530, DSR-4550, DSR-6000, and related IRDs. `A/Arris/DSR4410MD-MIB.mib` is already on `main`, and PR #14 also changes Arris files, so this branch did not modify `A/Arris` or `OID/A/Arris/OIDS.csv`. The stored DSR MIB header restricts reproduction without written permission.
+- Source: https://www.manualsdir.com/manuals/795995/grass-valley-icontrol-supported-devices-v2.html?page=57
+- Source: https://thwack.solarwinds.com/discussion/58762/custom-mib-poller-for-motorola-video-equipment
+
+## SeaChange
+
+- PEN: 1971
+- Notes: Grass Valley iControl lists SNMP plug-ins for SeaChange BML servers, MCL codec servers, VOD servers, MediaServer 1200, and SPOT. No public SeaChange MIB file was found.
+- Source: https://oid-base.com/get/1.3.6.1.4.1.1971
+- Source: https://www.manualsdir.com/manuals/795995/grass-valley-icontrol-supported-devices-v2.html?page=84
+
+## Kathrein
+
+- PEN: 6437. IANA assigns 6437 to Kathrein Werke K.G.
+- SNMP versions: UFW 800 lists SNMPv1, SNMPv2c, and SNMPv3.
+- Notes: UFW 800 is a licensed SNMP option for UFOcompact plus with UFX 800 and for the UFO 19-inch series. The agent runs on the base unit. Standard MIBs listed are SNMPv2-MIB and the SNMPv3 USM MIB. The proprietary UFOcompact plus MIB is made available when the option is ordered. The Kathrein download center did not yield a public MIB file. DataMiner documents a separate Kathrein FSKMTS 10 connector on SNMP port 161 with communities public and private.
+- Source: https://www.kathrein-ds.com/en/produkt/ufw-800/
+- Source: https://docs.dataminer.services/connector/doc/Kathrein_FSKMTS_10.html
+
+## Wellav
+
+- Notes: DataMiner monitors Wellav UMH 160 IP over SNMP port 161. The UMH 160 IP connector lists community `public` for read and write. The UMH160R-IP connector lists read `public` and write `private`. The DMP900 datasheet lists SNMP for monitoring only. No Wellav PEN was found in the IANA enterprise file checked, and no public Wellav MIB file was retrieved.
+- Source: https://catalog.dataminer.services/details/8354dbe4-6c14-49ae-aae0-2056998b659e
+- Source: https://catalog.dataminer.services/details/89a1d151-ad16-416b-8442-32e63d7a5d29
+- Source: https://www.wellav.com/uploadfile/attachment/4f291b35dc4ed20edb9193ab1a9e67f1.pdf
+
+## Thomson Video Networks NetProcessor
+
+- PEN: 38124. IANA currently assigns 38124 to Harmonic France, formerly Thomson Video Networks. The Harmonic OID index already records that enterprise root.
+- SNMP versions: NetProcessor 9030/9040 release 4.0 manual documents an SNMPv2c agent.
+- Notes: The manual says the MIB has three parts: MIB-II system group, Thomson Video Networks General MIB, and Thomson Video Networks NFP MIB. The agent manages SysDescr, SysObjectId, SysUpTime, SysContact, SysName, and SysLocation. Up to 10 trap receivers can be registered, and trap destinations are set through the MIB. The manual excerpt checked here does not print numeric private OIDs. `ftp.grassvalley.com/modular/MIB/` did not list files from this environment in the earlier search. No public NetProcessor MIB file was retrieved.
+- Source: https://pdfcoffee.com/intrausermanualm9030-9040v40e-02-8566216e-01-pdf-free.html
+- Source: https://oid-base.com/get/1.3.6.1.4.1.38124
+
+## Scopus / Harmonic Video Network
+
+- PEN: 4466. IANA assigns 4466 to Harmonic Video Network, formerly Tadiran Scopus.
+- Default community: IRD-2900 DataMiner connector uses read `public` and write `private` on port 161.
+- Other useful OIDs: IRD-2900 sensor OIDs under `1.3.6.1.4.1.4466.1.2.10` are already indexed in `OID/H/Harmonic/OIDS.csv`.
+- Notes: The CODICO E-1710 manual documents SNMP configuration, a private MIB table, and agent traps. Oracle Unified Assurance lists `scopusRoot` and `SCOPUS-COMMON-NOTIFICATIONS-MIB`. GitHub code search for `SCOPUS-COMMON-NOTIFICATIONS-MIB` returned no file. The existing Harmonic catalog row for Scopus IRDs remains the identification row; this note records the encoder and IRD sources checked in this pass.
+- Source: https://docs.dataminer.services/connector/doc/Scopus_Network_Technologies_IRD-2900.html
+- Source: https://oid-base.com/get/1.3.6.1.4.1.4466
+- Source: https://docs.oracle.com/en/industries/communications/unified-assurance/6.1/device-support/device-support-overview.html
+
+## MediaKind
+
+- Notes: RX8200 identity objects are already covered by the stored Tandberg Television ETV modules and the existing MediaKind catalog row. This pass did not find a newer public MediaKind MIB beyond those stored modules.
+- Source: AV-DISCOVERY/Tandberg-Television.md
