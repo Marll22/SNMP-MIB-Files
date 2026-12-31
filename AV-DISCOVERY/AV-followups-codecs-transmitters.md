@@ -159,6 +159,33 @@ SNMP identification notes for ServiceNow Discovery. Every statement below is tak
 - Source: https://clearcom.com/DownloadCenter/manuals/Trilogy/Trilogy_Gemini_UserGuide-70090620v3.4a.pdf
 - Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
 
+## Pixel Power
+
+- PEN: 18049, Pixel Power Ltd
+- Notes: No public Pixel Power MIB or published product OID was found.
+- Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
+
+## PlayBox Technology
+
+- PEN: 33587, PlayBox Technology Ltd.
+- Notes: A 2010 PlayBox note says AlarmBox can send alarms by email, SMS, SNMP, or GPI. A DataMiner discussion shows the AirBox driver reading standard `sysUpTime` `1.3.6.1.2.1.1.3.0`. No public PlayBox MIB file was found.
+- Source: https://playboxtechnology.com/2010/03/playbox-showcases-its-expanding-range-of-products/
+- Source: https://community.dataminer.services/question/dataminer-playbox-airbox-protocol-dms-drv-6836-and-system-uptime/
+- Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
+
+## Eyeheight
+
+- PEN: 14952, Eyeheight Ltd.
+- Notes: No public Eyeheight MIB was found.
+- Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
+
+## Aveco
+
+- PEN: 33858, Aveco s.r.o.
+- Notes: The Aveco External Database sheet says an external monitoring system can track malfunctions via SNMP. The Aveco document download center returned HTTP 401, so the SNMP integration PDF was not retrieved. No numeric OIDs were indexed.
+- Source: https://www.aveco.com/en/download/21/aveco-external-database
+- Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
+
 ## ServiceNow use
 
 Use the sourced `sysObjectID` only for Digigram X/LINK-DUAL. For Ecreso, use the model string in `Ecreso.md`. For the other manufacturers in this note, classify from PEN plus a private object only after a walk confirms the object exists.

@@ -17,6 +17,13 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Source: https://download.tek.com/manual/077026103web.pdf
 - Source: https://download.tek.com/manual/WFM8200-and-WFM8300-Waveform-Monitors-User-Manual.pdf
 
+## PRISM waveform monitors
+
+- PEN: 47445 is the Telestream enterprise already used by the committed ECO8000 MIB. A PRISM sysObjectID was not published in the sources checked.
+- Notes: Telestream PRISM manuals say SNMP is used for alarms, the trap prefix is `prismTrap`, and `prism_mon.mib` downloads from the PRISM web page. The manuals also say trap destination and community are set through the REST API. A public copy of `prism_mon.mib` was not found. GitHub code search for `prism_mon.mib` returned no file.
+- Source: https://www.telestream.net/pdfs/user-guides/PRISM-MPS-MPD-MPP-User-Manual-D00013488P.pdf
+- Source: https://www.telestream.net/pdfs/user-guides/PRISM-MPI-MPX_User_Manual-D00010020E.pdf
+
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
