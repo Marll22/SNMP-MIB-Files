@@ -72,8 +72,8 @@ into the corresponding manufacturer `OIDS.csv` files.
 ## Coverage
 
 - Manufacturers covered: **1436**
-- OID rows written (including enterprise roots): **3275153**
-- Unique numeric OIDs: **2996721**
+- OID rows written (including enterprise roots): **3275204**
+- Unique numeric OIDs: **2996772**
 - MIB files processed: **22409**
 - IANA PEN records: **68250**
 - Web-documented OID rows (`kind=web-documented`): **14923**
@@ -90,7 +90,7 @@ into the corresponding manufacturer `OIDS.csv` files.
 | 6 | [Nortel](N/Nortel/) | 103480 |
 | 7 | [IETF](I/IETF/) | 101130 |
 | 8 | [Alcatel](A/Alcatel/) | 96169 |
-| 9 | [Metaswitch](M/Metaswitch/) | 91996 |
+| 9 | [Metaswitch](M/Metaswitch/) | 92047 |
 | 10 | [LANCOM](L/LANCOM/) | 77479 |
 | 11 | [H3C](H/H3C/) | 51824 |
 | 12 | [IBM](I/IBM/) | 50087 |
