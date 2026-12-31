@@ -41,3 +41,11 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
+
+## Multicon tree printed by the data model manual
+
+- PEN: 8768
+- Other useful OIDs: the Multicon SNMP data model manual prints the supported tree as `1.3.6.1.4.1.8768.1.4`. It names `moduleAlarmCount` and `crosspointInputNum` and does not print their numeric OIDs. The generic log tree is printed as `1.3.6.1.4.1.8768.4`.
+- SNMP versions: the Multicon controller manual lists SNMP v1, v2c, and v3. Community strings are user defined. No factory default was printed.
+- Notes: No public NWORK-MIB file was found. Pull request #14 already updates Nevion MIB and OID files, so those files were not changed here.
+- Source: https://www.manualsdir.com/manuals/782182/nevion-multicon-snmp.html?page=6
