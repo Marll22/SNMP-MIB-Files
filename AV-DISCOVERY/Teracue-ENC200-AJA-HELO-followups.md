@@ -1,4 +1,4 @@
-# Teracue ENC-200 SNMP defaults and AJA HELO manuals without SNMP
+# Teracue ENC-200, DEC-200, and ENC-100 SNMP defaults and AJA HELO manuals without SNMP
 
 SNMP identification notes for ServiceNow Discovery. Pull request #14 head `2cf53b37` was current before this commit. That branch changes AJA MIB files and `OID/A/AJA Video Systems/OIDS.csv`. This commit does not change AJA MIB files, AJA OID files, or `OID/README.md`.
 
@@ -13,6 +13,22 @@ SNMP identification notes for ServiceNow Discovery. Pull request #14 head `2cf53
 - Source: https://www.easymanua.ls/teracue/enc-200/manual?p=30
 - Source: https://www.easymanua.ls/teracue/enc-200/manual?p=31
 - Source: https://www.spectratech.gr/Web/Teracue/pdf/ENC-200.pdf
+
+
+## Teracue DEC-200
+
+- DEC-200 User Guide V2.7 says every DEC-200 since firmware 1.37 is delivered with an SNMP agent. The manager should be set to SNMPv2. SNMP uses ports 161 and 162.
+- The Network/SNMP page recommends leaving the default GET community `public` and the default SET community `private`. The MIB Browser setup page also says the default read community is `public` and the default write community is `private`.
+- Named traps are `DEC200StreamLockStatus`, `DEC200DecodingStatus`, `DEC200GpioStatus`, and `DEC200SourceIpChanged`. Numeric trap OIDs were not printed.
+- The guide names MIB files `TERACUE-DEC200-MIB.txt` and `TERACUE-SNMP-MIB.txt`. Those files were not retrieved.
+- Source: https://manualzilla.com/doc/5756028/dec-200-user-guide
+
+## Teracue ENC-100
+
+- ENC-100 user manual page 36 recommends leaving the default GET and SET community values, and does not print those strings on that page.
+- Page 38 says the default read community password is `public` and the default write community password is `private`. The manager should use SNMP version 2 and port 161.
+- The manual names MIB file `TERACUE-ENC100-MIB.txt`. That file was not retrieved.
+- Source: https://www.manualslib.com/manual/794736/Teracue-Enc-100-Mpeg-2-Encoder.html?page=38
 
 ## AJA HELO and HELO Plus
 
