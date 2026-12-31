@@ -117,3 +117,10 @@ Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID i
 - Notes: K-Frame manual page 286 says that if the `public` community is not used, the operator enters the community name. Up to three trap destinations can be entered. Page 284 says the SNMP license is tied to the frame System ID and covers associated control panels. Page 287 names traps including `vsmPowerSupplyStatusChange` and `gvgElStateChange`. Numeric trap OIDs were not printed. The datasheet names license `K-FRM-LIC-SNMP`.
 - Source: https://www.manualslib.com/manual/1991449/Belden-Grass-Valley-K-Frame.html?page=286
 - Source: https://www.manualslib.com/manual/1991449/Belden-Grass-Valley-K-Frame.html?page=287
+
+## Karrera public community and K-Frame default IPs
+
+- PEN: 4947
+- Notes: Karrera installation manual page 270 says that if the `public` community is not used, the operator enters the community name. The K-Frame planning guide prints factory default Video Processor CPU IP `192.168.0.170`. The Kahuna Maverik user manual and the Kahuna installation manual extracted text do not mention SNMP.
+- Source: https://www.manualsdir.com/manuals/796372/grass-valley-karrera-video-production-center-installation-v41.html?page=270
+- Source: https://wwwapps.grassvalley.com/docs/Planning_Guides/switchers/kayenne/071-8875-04_K-FrameIPG.pdf

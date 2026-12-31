@@ -41,3 +41,9 @@ Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID i
 - Notes: SNMP requires optional license `MZS-X1SN`. MLS Manager exposes the SNMP agent. The user guide prints default communities read-only `public`, read-write `private`, and trap `unknown`. The checked guide pages do not print a MIB filename, a sysObjectID, or numeric OIDs.
 - Source: https://www.manualslib.com/manual/3025756/Sony-Mls-X1.html?page=485
 - Source: https://pro.sony/ue_US/products/video-switchers/mls-x1
+
+## XVS ST2110 SNMP initials
+
+- PEN: 122
+- Notes: The XVS-9000-C service manual says the ST2110 board SNMP function needs the option license. Page 45 prints initial SNMP port 161, initial community name `public`, and initial version V2C. No MIB filename or numeric OID was printed.
+- Source: https://www.manualslib.com/manual/2908844/Sony-Xvs-9000-C.html?page=45

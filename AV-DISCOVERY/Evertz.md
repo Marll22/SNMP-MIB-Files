@@ -89,3 +89,9 @@ Classify 7800 frame controllers with the sourced sysObjectID prefixes. Use the e
 - Notes: The 7800FC manual network setup screen prints hostname `fc-default` and IP address `192.168.1.187`, with DHCP off. The 7700FC manual prints the same hostname and IP address defaults.
 - Source: https://evertz.com/resources/manuals/?id=109
 - Source: https://manualzz.com/doc/81139500/evertz-7700-series--7700fc-manual
+
+## 5700MSC SNMP enable
+
+- PEN: 6827
+- Notes: The 5700MSC quick start guide says SNMP is disabled by default, both GigE ports are used for SNMP, and the engineering menu default password is `5700`. Factory community strings were not printed. The MIB is obtained from Evertz customer service.
+- Source: https://manualzz.com/doc/62011242/evertz-5700msc-quick-start-manual
