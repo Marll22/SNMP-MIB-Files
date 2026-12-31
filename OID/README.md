@@ -72,8 +72,8 @@ into the corresponding manufacturer `OIDS.csv` files.
 ## Coverage
 
 - Manufacturers covered: **1436**
-- OID rows written (including enterprise roots): **2949472**
-- Unique numeric OIDs: **2675025**
+- OID rows written (including enterprise roots): **2949529**
+- Unique numeric OIDs: **2675059**
 - MIB files processed: **22409**
 - IANA PEN records: **68250**
 - Web-documented OID rows (`kind=web-documented`): **15538**
@@ -83,14 +83,14 @@ into the corresponding manufacturer `OIDS.csv` files.
 | Rank | Manufacturer | OID rows |
 | ---: | --- | ---: |
 | 1 | [Crystal Vision](C/Crystal Vision/) | 323961 |
-| 2 | [Cisco](C/Cisco/) | 200320 |
-| 3 | [HP](H/HP/) | 115954 |
+| 2 | [Cisco](C/Cisco/) | 200327 |
+| 3 | [HP](H/HP/) | 115955 |
 | 4 | [D-Link](D/D-Link/) | 106559 |
 | 5 | [IETF](I/IETF/) | 100048 |
 | 6 | [Nortel](N/Nortel/) | 99747 |
 | 7 | [Alcatel](A/Alcatel/) | 92746 |
 | 8 | [Metaswitch](M/Metaswitch/) | 91994 |
-| 9 | [Huawei](H/Huawei/) | 79354 |
+| 9 | [Huawei](H/Huawei/) | 79356 |
 | 10 | [LANCOM](L/LANCOM/) | 51265 |
 | 11 | [IBM](I/IBM/) | 49162 |
 | 12 | [H3C](H/H3C/) | 47537 |
