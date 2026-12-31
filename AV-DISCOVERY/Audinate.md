@@ -20,3 +20,9 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
+
+## Dante Domain Manager community field
+
+- PEN: 31682
+- Notes: DDM User Guide 1.9 says SNMP enable makes DDM a read-only SNMPv2c agent. The Community Password is entered by the operator. The fetched guide does not print a factory community named `public`.
+- Source: https://dev.audinate.com/GA/ddm/userguide/pdf/latest/AUD-MAN-DDM-User_Guide-v1.9.pdf

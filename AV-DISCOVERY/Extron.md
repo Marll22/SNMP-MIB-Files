@@ -78,3 +78,9 @@ Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID i
 - PEN: 18026
 - Notes: User guide 68-3428-01 Rev. F says SNMP Access default is Disabled. Resetting the read-only community prints `SnmpP*public`.
 - Source: https://media.extron.com/public/download/files/userman/dmp_128_flexplus_68-3428-01_F.pdf
+
+## DMP 64 Plus
+
+- PEN: 18026
+- Notes: User guide 68-3291-01 Rev. G says SNMP Access default is Disabled. Resetting the read-only community prints `SnmpP * public`.
+- Source: https://media.extron.com/public/download/files/userman/dmp_64_plus_68-3291-01_G.pdf
