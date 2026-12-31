@@ -39,6 +39,17 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - Source: https://www.easymanua.ls/for-a/fa-9600-series/manual?p=185
 - Source: https://www.easymanua.ls/for-a/fa-9600-series/manual?p=169
 
+## URC-4000
+
+- PEN: 20175
+- Model OID: urc4000ProductName 1.3.6.1.4.1.20175.1.313.1.1.1
+- Serial OID: urc4000SerialNumber 1.3.6.1.4.1.20175.1.313.1.1.4
+- Firmware OID: urc4000SoftwareVersion 1.3.6.1.4.1.20175.1.313.1.1.10
+- Other useful OIDs: fan status .1.2.1 through .1.2.4, power status .1.2.11 and .1.2.12, reference status .1.3.2, embedded-audio status .1.4.1.3.1 through .1.4.1.3.16. Traps are listed under .1.313.0.
+- SNMP versions: SNMPv2C
+- Notes: The operation manual says the MIB is on the supplied CD-ROM. The public manual prints the OID list. The MIB file was not retrieved.
+- Source: https://manualzz.com/doc/28708572/for-a-urc-4000-4k-up-converter--urc-40ps-redundant-power-...
+
 ## ServiceNow use
 
-Classify TGR-2200 with the product MIB objects after confirming sysObjectID on a walk. For MFR and FA-9600, use the manual OIDs and obtain the login-gated MIB before building a full pattern.
+Classify TGR-2200 with the product MIB objects after confirming sysObjectID on a walk. For MFR, FA-9600, and URC-4000, use the manual OIDs and obtain the login-gated or CD-ROM MIB before building a full pattern.
