@@ -56,3 +56,9 @@ After a walk shows the Selenio tree, read serial and interface version with the 
 - Notes: The Predator II-GRF manual says ZConfigurator enables SNMP with Activate SNMP Agent plus an IP address and subnet mask. The Predator II-GX manual says Community name is a read-only field and does not print the value. The GRF System tab shows serial number and software version in ZConfigurator. Numeric SNMP OIDs were not printed. No public Predator MIB was found.
 - Source: https://www.manualslib.com/manual/3546910/Imagine-Platinum-Predator-Ii-Grf-1ru.html?page=47
 - Source: https://www.manualslib.com/manual/2075533/Imagine-Platinum-Predator-Ii-Gx-2ru.html?page=78
+
+## Selenio 6800+ ETH
+
+- PEN: 29286 for Imagine Communications. Older Leitch notes use PEN 3142. Confirm the enterprise with a walk.
+- Notes: The FR6802+QXF manual says SNMP on 6800+ ETH is optional, default port 161, and that read and write communities must match the MIB browser. Factory community defaults were not printed. Trap destinations use IP Address:Port Address:SNMP version. The manual names `leitch.mib` and `ccsAlarm.mib`. A 6800+ ETHSNMP module can monitor the host frame and up to three other frames. Public MIB copies were not retrieved.
+- Source: https://manualzz.com/doc/6797821/imagine-communications-fr6802-qxf-selenio-6800-frame--680...

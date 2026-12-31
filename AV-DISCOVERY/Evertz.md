@@ -75,3 +75,10 @@ Classify 7800 frame controllers with the sourced sysObjectID prefixes. Use the e
 - SNMP versions: the 7801FC manual documents SNMP v1 and SNMP v3 setup
 - Notes: Factory default read community is `public` and factory default read/write community is `private`. Trap setup accepts a maximum of ten destination IP addresses. SNMP v3 user setup accepts a maximum of ten users. Numeric OIDs were not printed.
 - Source: https://evertz.com/resources/manuals/?id=112
+
+## 500FC-DA-HD and 570FC
+
+- PEN: 6827
+- Notes: The 500FC-DA-HD manual says factory defaults are read-only `public` and read-write `private`, and that trap setup stores a maximum of five destinations. The 570EMR-AG-HUB manual says the 570FC web interface uses username `root` and password `evertz`, and that the home page lists SNMP v1 community strings and trap destinations. Factory community values for the 570FC were not printed on the fetched pages.
+- Source: https://evertz.com/resources/manuals/?id=25
+- Source: https://evertz.com/resources/manuals/?id=651
