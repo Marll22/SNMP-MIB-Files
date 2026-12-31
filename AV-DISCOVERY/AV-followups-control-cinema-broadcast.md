@@ -88,8 +88,9 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## Utah Scientific
 
 - PEN: 11434
-- Notes: The product guide says SC controllers include SNMP support and that UTAH-200/XFD frames are SNMP-enabled through RCONmini. No public MIB file was found.
+- Notes: The product guide says SC controllers include SNMP support and that UTAH-200/XFD frames are SNMP-enabled through RCONmini. The UTAH-100 control software manual says SNMP can perform takes and read status, and that trap destinations are configured on the device. No numeric OID or public MIB file was found.
 - Source: https://utahscientific.com/wp-content/uploads/2024/04/US-Catalog-2502-web.pdf
+- Source: https://utahscientific.com/support/protected/manuals/X-Series%20Control%20Software%20Manual.pdf
 
 ## Epiphan
 
