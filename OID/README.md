@@ -72,11 +72,11 @@ into the corresponding manufacturer `OIDS.csv` files.
 ## Coverage
 
 - Manufacturers covered: **1370**
-- OID rows written (including enterprise roots): **2698073**
-- Unique numeric OIDs: **2461814**
-- MIB files processed: **22136**
+- OID rows written (including enterprise roots): **2700357**
+- Unique numeric OIDs: **2464098**
+- MIB files processed: **22137**
 - IANA PEN records: **68250**
-- Web-documented OID rows (`kind=web-documented`): **15535**
+- Web-documented OID rows (`kind=web-documented`): **15523**
 
 ## Top manufacturers by OID count
 
@@ -105,5 +105,5 @@ into the corresponding manufacturer `OIDS.csv` files.
 | 21 | [Teldat](T/Teldat/) | 24211 |
 | 22 | [Fujitsu](F/Fujitsu/) | 18954 |
 | 23 | [DPS Telecom](D/DPS Telecom/) | 18641 |
-| 24 | [Dell](D/Dell/) | 18078 |
+| 24 | [Dell](D/Dell/) | 18084 |
 | 25 | [Nautel](N/Nautel/) | 17799 |
