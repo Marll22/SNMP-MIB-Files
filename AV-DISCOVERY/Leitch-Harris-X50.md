@@ -24,6 +24,12 @@ SNMP identification notes for ServiceNow Discovery. Every fact below is taken fr
 - Notes: The DataMiner Harris Platinum Router connector uses SNMP on port 161 with connector defaults public and private, and also uses the LRC protocol on port 52116. Those community values are connector defaults, not confirmed factory defaults. The connector status page includes Device Name, Product Type, PSU, sync, fan, and hardware-slot parameters. Numeric OIDs were not printed in the connector overview.
 - Source: https://docs.dataminer.services/connector/doc/Harris_Platinum_Router.html
 
+## Platinum SX Hybrid multiviewer
+
+- PEN: 3142
+- Notes: The Platinum SX Hybrid manual says the multiviewer SNMP agent uses the Windows SNMP service. The trap community example is usually `public`. Named MIB files are `leitch.mib`, `ccsAlarm.mib`, `MULTIVIEWERMODULE.mib`, `MULTIVIEWERSYSTEM.mib`, and `PIP.mib`. Numeric OIDs were not printed, and public copies of those multiviewer MIB files were not retrieved.
+- Source: https://manualzz.com/doc/32152986/imagine-communications-platinum-sx-hybrid-multiviewer-ins...
+
 ## ServiceNow use
 
 Walk MIB-2 first, as the X50 manual suggests. Do not invent Leitch product OIDs that the manuals did not print. Keep Leitch PEN 3142 separate from Harris PEN 290.

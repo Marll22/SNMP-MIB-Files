@@ -32,6 +32,12 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Notes: No public NWORK-MIB file was found.
 - Source: https://www.manualsdir.com/manuals/782182/nevion-multicon-snmp.html
 
+## Virtuoso
+
+- PEN: 8768 and 13130
+- Notes: The Virtuoso user manual revision 2.8.30 lists an SNMPv2c agent and configurable read and write communities. It does not print factory defaults or numeric OIDs. The front panel shows the serial number. Pull request #14 already updates Nevion MIB and OID files, so this branch does not change those files.
+- Source: https://sc-journal.com/view/1414491/nevion-virtuoso-operation-user-s-manual-262/
+
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
