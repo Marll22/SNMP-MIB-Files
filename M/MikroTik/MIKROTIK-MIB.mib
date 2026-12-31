@@ -4,15 +4,15 @@ IMPORTS
 InetAddressType, InetAddress, InetPortNumber FROM INET-ADDRESS-MIB
 MODULE-IDENTITY, OBJECT-TYPE, Integer32, Counter32, Gauge32, IpAddress,
 Counter64, enterprises, NOTIFICATION-TYPE, TimeTicks FROM SNMPv2-SMI
-TEXTUAL-CONVENTION, DisplayString, MacAddress, DateAndTime FROM SNMPv2-TC
+TEXTUAL-CONVENTION, DisplayString, MacAddress, TruthValue, DateAndTime FROM SNMPv2-TC
 OBJECT-GROUP, NOTIFICATION-GROUP FROM SNMPv2-CONF;
 
 mikrotikExperimentalModule MODULE-IDENTITY
-  LAST-UPDATED "202010080000Z"
+  LAST-UPDATED "202609010000Z"
   ORGANIZATION "MikroTik"
   CONTACT-INFO "support@mikrotik.com"
   DESCRIPTION ""
-  REVISION "202010080000Z"
+  REVISION "202609010000Z"
   DESCRIPTION ""
   ::= { mikrotik 1 }
 
@@ -41,6 +41,12 @@ mtxrPartition OBJECT IDENTIFIER ::= { mtXRouterOs 17 }
 mtxrScriptRun OBJECT IDENTIFIER ::= { mtXRouterOs 18 }
 mtxrOptical OBJECT IDENTIFIER ::= { mtXRouterOs 19 }
 mtxrIPSec OBJECT IDENTIFIER ::= { mtXRouterOs 20 }
+mtxrWifi OBJECT IDENTIFIER ::= { mtXRouterOs 21 }
+mtxrCT OBJECT IDENTIFIER ::= { mtXRouterOs 22 }
+mtxrIpPool OBJECT IDENTIFIER ::= { mtXRouterOs 23 }
+mtxrInterface OBJECT IDENTIFIER ::= { mtXRouterOs 24 }
+mtxrVrrp OBJECT IDENTIFIER ::= { mtXRouterOs 25 }
+mtxrNetwatch OBJECT IDENTIFIER ::= { mtXRouterOs 26 }
 
 ObjectIndex ::= TEXTUAL-CONVENTION
     DISPLAY-HINT "x"
@@ -93,6 +99,12 @@ GDiv1000 ::= TEXTUAL-CONVENTION
     STATUS current
     DESCRIPTION "/1000"
     SYNTAX Gauge32
+
+IDiv10 ::= TEXTUAL-CONVENTION
+    DISPLAY-HINT "d-1"
+    STATUS current
+    DESCRIPTION "/10"
+    SYNTAX Integer32 (-2147483648..2147483647)
 
 IDiv1000 ::= TEXTUAL-CONVENTION
     DISPLAY-HINT "d-3"
@@ -722,7 +734,8 @@ MtxrWlCMRemoteEntry ::= SEQUENCE {
     mtxrWlCMRemoteName DisplayString,
     mtxrWlCMRemoteState DisplayString,
     mtxrWlCMRemoteAddress DisplayString,
-    mtxrWlCMRemoteRadios Counter32
+    mtxrWlCMRemoteRadios Counter32,
+    mtxrWlCMRemotePort Integer32
 }
 
 mtxrWlCMRemoteIndex OBJECT-TYPE
@@ -759,6 +772,75 @@ mtxrWlCMRemoteRadios OBJECT-TYPE
     STATUS current
     DESCRIPTION ""
     ::= { mtxrWlCMRemoteEntry 5 }
+
+mtxrWlCMRemotePort OBJECT-TYPE
+    SYNTAX Integer32 (0..65535)
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Remote CAP peer port. Also included at the end of
+        mtxrWlCMRemoteAddress; provided here separately for convenience."
+    ::= { mtxrWlCMRemoteEntry 6 }
+
+-- CAPsMAN radio (/caps-man radio)
+
+mtxrWlCMRadioTable OBJECT-TYPE
+    SYNTAX SEQUENCE OF MtxrWlCMRadioEntry
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION "CAPsMAN radio list"
+    ::= { mtxrWireless 12 }
+
+mtxrWlCMRadioEntry OBJECT-TYPE
+    SYNTAX MtxrWlCMRadioEntry
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION "CAPsMAN radio"
+    INDEX { mtxrWlCMRadioIndex }
+    ::= { mtxrWlCMRadioTable 1 }
+
+MtxrWlCMRadioEntry ::= SEQUENCE {
+    mtxrWlCMRadioIndex ObjectIndex,
+    mtxrWlCMRadioMac MacAddress,
+    mtxrWlCMRadioRemoteCapName DisplayString,
+    mtxrWlCMRadioRemoteCapIdentity DisplayString,
+    mtxrWlCMRadioInterface Integer32
+}
+
+mtxrWlCMRadioIndex OBJECT-TYPE
+    SYNTAX ObjectIndex
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrWlCMRadioEntry 1 }
+
+mtxrWlCMRadioMac OBJECT-TYPE
+    SYNTAX MacAddress
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Radio MAC address (radio-mac)"
+    ::= { mtxrWlCMRadioEntry 2 }
+
+mtxrWlCMRadioRemoteCapName OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Name of the remote CAP this radio belongs to (remote-cap-name)"
+    ::= { mtxrWlCMRadioEntry 3 }
+
+mtxrWlCMRadioRemoteCapIdentity OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "System identity of the remote CAP (remote-cap-identity)"
+    ::= { mtxrWlCMRadioEntry 4 }
+
+mtxrWlCMRadioInterface OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "ifIndex of the bound master CAPsMAN interface, 0 if the radio
+        is not currently bound to a master interface"
+    ::= { mtxrWlCMRadioEntry 5 }
 
 -- W60G
 mtxrWl60GTable OBJECT-TYPE
@@ -835,7 +917,7 @@ mtxrWl60GFreq OBJECT-TYPE
     SYNTAX Integer32
     MAX-ACCESS read-only
     STATUS current
-    DESCRIPTION "Mhz"
+    DESCRIPTION "MHz"
     ::= { mtxrWl60GEntry 6 }
 
 mtxrWl60GMcs OBJECT-TYPE
@@ -1041,7 +1123,12 @@ mtxrWirelessGroup OBJECT-GROUP OBJECTS {
         mtxrWl60GStaRemote,
         mtxrWl60GStaMcs,
         mtxrWl60GStaSignal,
-        mtxrWl60GStaTxSector
+        mtxrWl60GStaTxSector,
+        mtxrWlCMRemotePort,
+        mtxrWlCMRadioMac,
+        mtxrWlCMRadioRemoteCapName,
+        mtxrWlCMRadioRemoteCapIdentity,
+        mtxrWlCMRadioInterface
     }
     STATUS current
     DESCRIPTION ""
@@ -1393,7 +1480,7 @@ mtxrHlProcessorFrequency OBJECT-TYPE
     SYNTAX Integer32
     MAX-ACCESS read-only
     STATUS current
-    DESCRIPTION "Mhz"
+    DESCRIPTION "MHz"
     ::= { mtxrHealth 14 }
 
 mtxrHlPowerSupplyState OBJECT-TYPE
@@ -1424,6 +1511,16 @@ mtxrHlFanSpeed2 OBJECT-TYPE
     DESCRIPTION "rpm"
     ::= { mtxrHealth 18 }
 
+mtxrAlarmSocketStatus OBJECT-TYPE
+    SYNTAX INTEGER {
+        inactive(0),
+        active(1)
+    }
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Alarm socket status"
+    ::= { mtxrHealth 19 }
+
 mtxrGaugeTable OBJECT-TYPE
     SYNTAX SEQUENCE OF MtxrGaugeTableEntry
     MAX-ACCESS not-accessible
@@ -1442,7 +1539,7 @@ mtxrGaugeTableEntry OBJECT-TYPE
 MtxrGaugeTableEntry ::= SEQUENCE {
     mtxrGaugeIndex ObjectIndex,
     mtxrGaugeName DisplayString,
-    mtxrGaugeValue Gauge32,
+    mtxrGaugeValue Integer32,
     mtxrGaugeUnit INTEGER
 }
 
@@ -1461,7 +1558,7 @@ mtxrGaugeName OBJECT-TYPE
     ::= { mtxrGaugeTableEntry 2 }
 
 mtxrGaugeValue OBJECT-TYPE
-    SYNTAX Gauge32
+    SYNTAX Integer32
     MAX-ACCESS read-only
     STATUS current
     DESCRIPTION ""
@@ -1484,12 +1581,12 @@ mtxrGaugeUnit OBJECT-TYPE
 mtxrHealthGroup OBJECT-GROUP OBJECTS {
         mtxrHlCoreVoltage, mtxrHlThreeDotThreeVoltage, mtxrHlFiveVoltage,
         mtxrHlTwelveVoltage, mtxrHlSensorTemperature, mtxrHlCpuTemperature,
-        mtxrHlBoardTemperature, mtxrHlVoltage, mtxrHlActiveFan, 
+        mtxrHlBoardTemperature, mtxrHlVoltage, mtxrHlActiveFan,
 	mtxrHlTemperature, mtxrHlProcessorTemperature,
         mtxrHlCurrent, mtxrHlPower,
         mtxrHlProcessorFrequency,
         mtxrHlPowerSupplyState, mtxrHlBackupPowerSupplyState,
-        mtxrHlFanSpeed1, mtxrHlFanSpeed2,
+        mtxrHlFanSpeed1, mtxrHlFanSpeed2, mtxrAlarmSocketStatus,
         mtxrGaugeName, mtxrGaugeValue, mtxrGaugeUnit
     }
     STATUS current
@@ -1720,6 +1817,20 @@ mtxrHotspotActiveUserBlockedByAdvert OBJECT-TYPE
     DESCRIPTION ""
     ::= { mtxrHotspotActiveUsersTableEntry 20 }
 
+mtxrHotspotActiveUserCount OBJECT-TYPE
+    SYNTAX Gauge32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Number of active (logged-in) HotSpot clients"
+    ::= { mtxrHotspot 2 }
+
+mtxrHotspotHostCount OBJECT-TYPE
+    SYNTAX Gauge32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Number of HotSpot hosts"
+    ::= { mtxrHotspot 3 }
+
 mtxrHotspotActiveUserGroup OBJECT-GROUP OBJECTS {
 	mtxrHotspotActiveUserServerID,
 	mtxrHotspotActiveUserName,
@@ -1744,6 +1855,14 @@ mtxrHotspotActiveUserGroup OBJECT-GROUP OBJECTS {
     STATUS current
     DESCRIPTION ""
     ::= { mtXRouterOsGroups 5 }
+
+mtxrHotspotCountGroup OBJECT-GROUP OBJECTS {
+	mtxrHotspotActiveUserCount,
+	mtxrHotspotHostCount
+    }
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtXRouterOsGroups 26 }
 
 -- DHCP ********************************************************************
 
@@ -1812,12 +1931,19 @@ mtxrFirmwareUpgradeVersion OBJECT-TYPE
     DESCRIPTION "Upgrade firmware version"
     ::= { mtxrSystem 7 }
 
+mtxrDisplayName OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "display name"
+    ::= { mtxrSystem 8 }
+
 mtxrBoardName OBJECT-TYPE
     SYNTAX DisplayString
     MAX-ACCESS read-only
     STATUS current
     DESCRIPTION "board name"
-    ::= { mtxrSystem 8 }
+    ::= { mtxrSystem 9 }
 
 mtxrSystemGroup OBJECT-GROUP OBJECTS {
         mtxrSystemReboot,
@@ -1951,7 +2077,7 @@ MtxrDnStatEntry ::= SEQUENCE {
     mtxrDnStatTxStrength Integer32,
     mtxrDnStatRxStrength Integer32,
     mtxrDnConnected Integer32
-}	
+}
 
 mtxrDnStatIndex OBJECT-TYPE
     SYNTAX ObjectIndex
@@ -2028,7 +2154,9 @@ MtxrNeighborTableEntry ::= SEQUENCE {
 	mtxrNeighborPlatform DisplayString,
 	mtxrNeighborIdentity DisplayString,
 	mtxrNeighborSoftwareID DisplayString,
-        mtxrNeighborInterfaceID ObjectIndex
+    mtxrNeighborInterfaceID ObjectIndex,
+    mtxrNeighborInterfaceName DisplayString,
+    mtxrNeighborIpv6 DisplayString
 }
 
 mtxrNeighborIndex OBJECT-TYPE
@@ -2087,6 +2215,20 @@ mtxrNeighborInterfaceID OBJECT-TYPE
     DESCRIPTION ""
     ::= { mtxrNeighborTableEntry 8 }
 
+mtxrNeighborInterfaceName OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrNeighborTableEntry 9 }
+
+mtxrNeighborIpv6 OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrNeighborTableEntry 10 }
+
 mtxrNeighborGroup OBJECT-GROUP OBJECTS {
 	mtxrNeighborIpAddress,
 	mtxrNeighborMacAddress,
@@ -2094,7 +2236,9 @@ mtxrNeighborGroup OBJECT-GROUP OBJECTS {
 	mtxrNeighborPlatform,
 	mtxrNeighborIdentity,
 	mtxrNeighborSoftwareID,
-	mtxrNeighborInterfaceID
+	mtxrNeighborInterfaceID,
+	mtxrNeighborInterfaceName,
+	mtxrNeighborIpv6
     }
     STATUS current
     DESCRIPTION ""
@@ -2180,9 +2324,97 @@ mtxrWirelessModemSignalECIO OBJECT-TYPE
     DESCRIPTION "signal EC/IO in dB (if first ppp-client modem supports)"
     ::= { mtxrWirelessModem 2 }
 
+mtxrWirelessModemManufacturer OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Modem manufacturer name"
+    ::= { mtxrWirelessModem 3 }
+
+mtxrWirelessModemModel OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Modem model name"
+    ::= { mtxrWirelessModem 4 }
+
+mtxrWirelessModemRevision OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Modem firmware revision"
+    ::= { mtxrWirelessModem 5 }
+
+mtxrWirelessModemIMEI OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Modem serial number"
+    ::= { mtxrWirelessModem 6 }
+
+mtxrWirelessModemIMSI OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "International mobile subscriber identity"
+    ::= { mtxrWirelessModem 7 }
+
+mtxrWirelessModemAccessTechnology OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Access technology"
+    ::= { mtxrWirelessModem 8 }
+
+mtxrWirelessModemFrameErrorRate OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Signal frame error rate"
+    ::= { mtxrWirelessModem 9 }
+
+mtxrWirelessModemRSRP OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Reference Signal Receive Power"
+    ::= { mtxrWirelessModem 10 }
+
+mtxrWirelessModemRSRQ OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Reference Signal Received Quality"
+    ::= { mtxrWirelessModem 11 }
+
+mtxrWirelessModemSINR OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Signal-to-Interference-plus-Noise Ratio"
+    ::= { mtxrWirelessModem 12 }
+
+mtxrWirelessModemPinStatus OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Pin status of the modem"
+    ::= { mtxrWirelessModem 13 }
+
 mtxrWirelessModemGroup OBJECT-GROUP OBJECTS {
         mtxrWirelessModemSignalStrength,
-        mtxrWirelessModemSignalECIO
+        mtxrWirelessModemSignalECIO,
+        mtxrWirelessModemManufacturer,
+        mtxrWirelessModemModel,
+        mtxrWirelessModemRevision,
+        mtxrWirelessModemIMEI,
+        mtxrWirelessModemIMSI,
+        mtxrWirelessModemAccessTechnology,
+        mtxrWirelessModemFrameErrorRate,
+        mtxrWirelessModemRSRP,
+        mtxrWirelessModemRSRQ,
+        mtxrWirelessModemSINR,
+        mtxrWirelessModemPinStatus
     }
     STATUS current
     DESCRIPTION ""
@@ -2279,7 +2511,9 @@ MtxrInterfaceStatsEntry ::= SEQUENCE {
     mtxrInterfaceStatsTxFCSError Counter64,
     mtxrInterfaceStatsTxControl Counter64,
     mtxrInterfaceStatsTxFragment Counter64,
-    mtxrInterfaceStatsLinkDowns Counter32
+    mtxrInterfaceStatsLinkDowns Counter32,
+    mtxrInterfaceStatsTxRx1024ToMax Counter64,
+    mtxrInterfaceStatsTxDropByte Counter64
 }
 
 mtxrInterfaceStatsIndex OBJECT-TYPE
@@ -2379,7 +2613,7 @@ mtxrInterfaceStatsRxBytes OBJECT-TYPE
     STATUS current
     DESCRIPTION ""
     ::= { mtxrInterfaceStatsEntry 31 }
- 
+
 mtxrInterfaceStatsRxPackets OBJECT-TYPE
     SYNTAX Counter64
     MAX-ACCESS read-only
@@ -2758,6 +2992,20 @@ mtxrInterfaceStatsLinkDowns OBJECT-TYPE
     DESCRIPTION ""
     ::= { mtxrInterfaceStatsEntry 90 }
 
+mtxrInterfaceStatsTxRx1024ToMax OBJECT-TYPE
+    SYNTAX Counter64
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrInterfaceStatsEntry 91 }
+
+mtxrInterfaceStatsTxDropByte OBJECT-TYPE
+    SYNTAX Counter64
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Total ethernet-driver tx dropped bytes"
+    ::= { mtxrInterfaceStatsEntry 92 }
+
 mtxrInterfaceStatsGroup OBJECT-GROUP OBJECTS {
         mtxrInterfaceStatsName,
         mtxrInterfaceStatsDriverRxBytes,
@@ -2828,7 +3076,9 @@ mtxrInterfaceStatsGroup OBJECT-GROUP OBJECTS {
         mtxrInterfaceStatsTxFCSError,
         mtxrInterfaceStatsTxControl,
         mtxrInterfaceStatsTxFragment,
-        mtxrInterfaceStatsLinkDowns
+        mtxrInterfaceStatsLinkDowns,
+        mtxrInterfaceStatsTxRx1024ToMax,
+        mtxrInterfaceStatsTxDropByte
     }
     STATUS current
     DESCRIPTION ""
@@ -2879,7 +3129,18 @@ mtxrPOEStatus OBJECT-TYPE
         disabled(1),
         waitingForLoad(2),
         poweredOn(3),
-        overload(4)
+        overload(4),
+        shortCircuit(5),
+        voltageTooLow(6),
+        currentTooLow(7),
+        powerReset(8),
+        voltageTooHigh(9),
+        controllerError(10),
+        controllerUpgrade(11),
+        poeInDetected(12),
+        noValidPsu(13),
+        controllerInit(14),
+        lowVoltageTooLow(15)
     }
     MAX-ACCESS read-only
     STATUS current
@@ -2949,7 +3210,18 @@ MtxrLTEModemEntry ::= SEQUENCE {
     mtxrLTEModemIMEI DisplayString,
     mtxrLTEModemIMSI DisplayString,
     mtxrLTEModemUICC DisplayString,
-    mtxrLTEModemRAT DisplayString
+    mtxrLTEModemRAT DisplayString,
+    mtxrLTEModemPrimaryBand DisplayString,
+    mtxrLTEModemSessionUptime TimeTicks,
+    mtxrLTEModemRegStatus DisplayString,
+    mtxrLTEModemPinStatus DisplayString,
+    mtxrLTEModemModel DisplayString,
+    mtxrLTEModemFirmware DisplayString,
+    mtxrLTEModemCQI Integer32,
+    mtxrLTEModemNrRSRP Integer32,
+    mtxrLTEModemNrRSRQ IDiv10,
+    mtxrLTEModemNrSINR Integer32,
+    mtxrLTEModemSignalRSRQD10 IDiv10
 }
 
 mtxrLTEModemInterfaceIndex OBJECT-TYPE
@@ -2969,7 +3241,7 @@ mtxrLTEModemSignalRSSI OBJECT-TYPE
 mtxrLTEModemSignalRSRQ OBJECT-TYPE
     SYNTAX Integer32
     MAX-ACCESS read-only
-    STATUS current
+    STATUS deprecated
     DESCRIPTION "dB"
     ::= { mtxrLTEModemEntry 3 }
 
@@ -2997,7 +3269,9 @@ mtxrLTEModemAccessTechnology OBJECT-TYPE
         hsdpa(4),
         hsupa(5),
         hsdpahsupa(6),
-        eutran(7)
+        eutran(7),
+        nr-sa(11),
+        nr-nsa(13)
     }
     MAX-ACCESS read-only
     STATUS current
@@ -3060,6 +3334,83 @@ mtxrLTEModemRAT OBJECT-TYPE
     DESCRIPTION ""
     ::= { mtxrLTEModemEntry 14 }
 
+mtxrLTEModemPrimaryBand OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrLTEModemEntry 15 }
+
+mtxrLTEModemSessionUptime OBJECT-TYPE
+    SYNTAX TimeTicks
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrLTEModemEntry 16 }
+
+mtxrLTEModemRegStatus OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrLTEModemEntry 17 }
+
+mtxrLTEModemPinStatus OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrLTEModemEntry 18 }
+
+mtxrLTEModemModel OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrLTEModemEntry 19 }
+
+mtxrLTEModemFirmware OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrLTEModemEntry 20 }
+
+mtxrLTEModemCQI OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrLTEModemEntry 21 }
+
+mtxrLTEModemNrRSRP OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrLTEModemEntry 22 }
+
+mtxrLTEModemNrRSRQ OBJECT-TYPE
+    SYNTAX IDiv10
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrLTEModemEntry 23 }
+
+mtxrLTEModemNrSINR OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrLTEModemEntry 24 }
+
+mtxrLTEModemSignalRSRQD10 OBJECT-TYPE
+    SYNTAX IDiv10
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrLTEModemEntry 25 }
+
 mtxrLTEModemGroup OBJECT-GROUP OBJECTS {
         mtxrLTEModemSignalRSSI,
         mtxrLTEModemSignalRSRQ,
@@ -3073,11 +3424,237 @@ mtxrLTEModemGroup OBJECT-GROUP OBJECTS {
         mtxrLTEModemIMEI,
         mtxrLTEModemIMSI,
         mtxrLTEModemUICC,
-        mtxrLTEModemRAT
+        mtxrLTEModemRAT,
+        mtxrLTEModemPrimaryBand,
+        mtxrLTEModemSessionUptime,
+        mtxrLTEModemRegStatus,
+        mtxrLTEModemPinStatus,
+        mtxrLTEModemModel,
+        mtxrLTEModemFirmware,
+        mtxrLTEModemCQI,
+        mtxrLTEModemNrRSRP,
+        mtxrLTEModemNrRSRQ,
+        mtxrLTEModemNrSINR,
+        mtxrLTEModemSignalRSRQD10
     }
     STATUS current
     DESCRIPTION ""
     ::= { mtXRouterOsGroups 19 }
+
+mtxrLTECarrierAgg OBJECT IDENTIFIER ::= { mtxrLTEModem 2 }
+
+mtxrLTECarrierAggTable OBJECT-TYPE
+    SYNTAX SEQUENCE OF MtxrLTECarrierAggEntry
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrLTECarrierAgg 1 }
+
+mtxrLTECarrierAggEntry OBJECT-TYPE
+    SYNTAX MtxrLTECarrierAggEntry
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION ""
+    INDEX {
+        mtxrLTECarrierAggInterfaceIndex,
+        mtxrLTECarrierAggIndex
+    }
+    ::= { mtxrLTECarrierAggTable 1 }
+
+MtxrLTECarrierAggEntry ::= SEQUENCE {
+    mtxrLTECarrierAggInterfaceIndex ObjectIndex,
+    mtxrLTECarrierAggIndex ObjectIndex,
+    mtxrLTECarrierAggBand Integer32,
+    mtxrLTECarrierAggEARFCN Integer32,
+    mtxrLTECarrierAggBandwidth Integer32,
+    mtxrLTECarrierAggPhyCellId Integer32,
+    mtxrLTECarrierAggRSSI Integer32,
+    mtxrLTECarrierAggRSRP Integer32,
+    mtxrLTECarrierAggRSRQ IDiv10,
+    mtxrLTECarrierAggSINR Integer32,
+    mtxrLTECarrierAggSNR Integer32,
+    mtxrLTECarrierAggNR TruthValue,
+    mtxrLTECarrierAggUplink TruthValue
+}
+
+mtxrLTECarrierAggInterfaceIndex OBJECT-TYPE
+    SYNTAX ObjectIndex
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrLTECarrierAggEntry 1 }
+
+mtxrLTECarrierAggIndex OBJECT-TYPE
+    SYNTAX ObjectIndex
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrLTECarrierAggEntry 2 }
+
+mtxrLTECarrierAggBand OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrLTECarrierAggEntry 3 }
+
+mtxrLTECarrierAggEARFCN OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrLTECarrierAggEntry 4 }
+
+mtxrLTECarrierAggBandwidth OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "MHz"
+    ::= { mtxrLTECarrierAggEntry 5 }
+
+mtxrLTECarrierAggPhyCellId OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrLTECarrierAggEntry 6 }
+
+mtxrLTECarrierAggRSSI OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "dBm"
+    ::= { mtxrLTECarrierAggEntry 7 }
+
+mtxrLTECarrierAggRSRP OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "dBm"
+    ::= { mtxrLTECarrierAggEntry 8 }
+
+mtxrLTECarrierAggRSRQ OBJECT-TYPE
+    SYNTAX IDiv10
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "dB"
+    ::= { mtxrLTECarrierAggEntry 9 }
+
+mtxrLTECarrierAggSINR OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "dB"
+    ::= { mtxrLTECarrierAggEntry 10 }
+
+mtxrLTECarrierAggSNR OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "dB"
+    ::= { mtxrLTECarrierAggEntry 11 }
+
+mtxrLTECarrierAggNR OBJECT-TYPE
+    SYNTAX TruthValue
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrLTECarrierAggEntry 12 }
+
+mtxrLTECarrierAggUplink OBJECT-TYPE
+    SYNTAX TruthValue
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrLTECarrierAggEntry 13 }
+
+mtxrLTECarrierAggGroup OBJECT-GROUP
+    OBJECTS {
+        mtxrLTECarrierAggBand,
+        mtxrLTECarrierAggEARFCN,
+        mtxrLTECarrierAggBandwidth,
+        mtxrLTECarrierAggPhyCellId,
+        mtxrLTECarrierAggRSSI,
+        mtxrLTECarrierAggRSRP,
+        mtxrLTECarrierAggRSRQ,
+        mtxrLTECarrierAggSINR,
+        mtxrLTECarrierAggSNR,
+        mtxrLTECarrierAggNR,
+        mtxrLTECarrierAggUplink
+    }
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtXRouterOsGroups 22 }
+
+
+-- LTE Modem Firmware ************************************************************
+
+mtxrLteFirmware OBJECT IDENTIFIER ::= { mtxrLTEModem 3 }
+
+mtxrLteFirmwareInstalledVersion OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..255))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Firmware version currently installed on the LTE modem."
+    ::= { mtxrLteFirmware 1 }
+
+mtxrLteFirmwareLatestVersion OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..255))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Latest firmware version available for the LTE modem,
+         as determined by the most recent successful version check."
+    ::= { mtxrLteFirmware 2 }
+
+
+mtxrLteFirmwareStatus OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..255))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION ""
+    ::= { mtxrLteFirmware 3 }
+
+mtxrLteFirmwareLastChecked OBJECT-TYPE
+    SYNTAX      Unsigned32
+    UNITS       "seconds since 1970 (epoch)"
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Unix epoch timestamp indicating when the firmware version
+         was last successfully checked online."
+    ::= { mtxrLteFirmware 4 }
+
+mtxrLteFirmwareCheckTrigger OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+        "Write the LTE modem device ID to this object to initiate firmware version check for that modem."
+    ::= { mtxrLteFirmware 5 }
+
+mtxrLteFirmwareInstallTrigger OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+        "Write the LTE modem device ID to this object to initiate firmware upgrade for that modem."
+    ::= { mtxrLteFirmware 6 }
+
+mtxrLteFirmwareGroup OBJECT-GROUP
+    OBJECTS {
+        mtxrLteFirmwareInstalledVersion,
+        mtxrLteFirmwareLatestVersion,
+        mtxrLteFirmwareStatus,
+        mtxrLteFirmwareLastChecked,
+        mtxrLteFirmwareCheckTrigger,
+        mtxrLteFirmwareInstallTrigger
+    }
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtXRouterOsGroups 24 }
+    
 
 -- Partition ************************************************************
 
@@ -3185,7 +3762,16 @@ MtxrOpticalTableEntry ::= SEQUENCE {
         mtxrOpticalSupplyVoltage GDiv1000,
         mtxrOpticalTxBiasCurrent Gauge32,
         mtxrOpticalTxPower IDiv1000,
-        mtxrOpticalRxPower IDiv1000
+        mtxrOpticalRxPower IDiv1000,
+        mtxrOpticalVendorName DisplayString,
+        mtxrOpticalVendorSerial DisplayString,
+        mtxrOpticalModulePresent BoolValue,
+        mtxrOpticalVendorPartNumber DisplayString,
+        mtxrOpticalType INTEGER,
+        mtxrOpticalConnectorType INTEGER,
+        mtxrOpticalLinkLengthCopperOM4 Gauge32,
+        mtxrOpticalSupportedRates DisplayString
+
 }
 
 mtxrOpticalGroup OBJECT-GROUP OBJECTS {
@@ -3197,7 +3783,15 @@ mtxrOpticalGroup OBJECT-GROUP OBJECTS {
         mtxrOpticalSupplyVoltage,
         mtxrOpticalTxBiasCurrent,
         mtxrOpticalTxPower,
-        mtxrOpticalRxPower
+        mtxrOpticalRxPower,
+        mtxrOpticalVendorName,
+        mtxrOpticalVendorSerial,
+        mtxrOpticalModulePresent,
+        mtxrOpticalVendorPartNumber,
+        mtxrOpticalType,
+        mtxrOpticalConnectorType,
+        mtxrOpticalLinkLengthCopperOM4,
+        mtxrOpticalSupportedRates
     }
     STATUS current
     DESCRIPTION ""
@@ -3278,6 +3872,87 @@ mtxrOpticalRxPower OBJECT-TYPE
     STATUS current
     DESCRIPTION ""
     ::= { mtxrOpticalTableEntry 10 }
+
+mtxrOpticalVendorName OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrOpticalTableEntry 11 }
+
+mtxrOpticalVendorSerial OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrOpticalTableEntry 12 }
+
+mtxrOpticalModulePresent OBJECT-TYPE
+    SYNTAX BoolValue
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Whether a transceiver module is inserted in the cage"
+    ::= { mtxrOpticalTableEntry 13 }
+
+mtxrOpticalVendorPartNumber OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Vendor part number of the transceiver module"
+    ::= { mtxrOpticalTableEntry 14 }
+
+mtxrOpticalType OBJECT-TYPE
+    SYNTAX INTEGER {
+        unknown(0),
+        gbic(1),
+        soldered(2),
+        sfp(3),
+        dwdmSfp(11),
+        qsfp(12),
+        qsfpPlus(13),
+        qsfp28(17),
+        qsfpDD(24),
+        qsfpCmis(30)
+    }
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Transceiver module type, SFF-8024 identifier value"
+    ::= { mtxrOpticalTableEntry 15 }
+
+mtxrOpticalConnectorType OBJECT-TYPE
+    SYNTAX INTEGER {
+        unknown(0),
+        sc(1),
+        lc(7),
+        opticalPigtail(11),
+        mpo1x12(12),
+        mpo2x16(13),
+        hssdc2(32),
+        copperPigtail(33),
+        rj45(34),
+        noSeparableConnector(35),
+        mpo2x12(39),
+        mpo1x16(40)
+    }
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Transceiver connector type, SFF-8024 connector value"
+    ::= { mtxrOpticalTableEntry 16 }
+
+mtxrOpticalLinkLengthCopperOM4 OBJECT-TYPE
+    SYNTAX Gauge32
+    UNITS "m"
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Supported link length for copper cable or OM4 fiber"
+    ::= { mtxrOpticalTableEntry 17 }
+
+mtxrOpticalSupportedRates OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Comma separated list of link rates supported by the module"
+    ::= { mtxrOpticalTableEntry 18 }
 
 -- IPSec *****************************************************************
 
@@ -3526,6 +4201,480 @@ mtxrIkeSARxPackets OBJECT-TYPE
     DESCRIPTION "ph2 SA rx packets"
     ::= { mtxrIkeSATableEntry 23 }
 
+mtxrWifiCapsman OBJECT IDENTIFIER ::= { mtxrWifi 1 }
+
+mtxrWifiCapsmanEnabled OBJECT-TYPE
+    SYNTAX TruthValue
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Indicates whether the Capsman is enabled."
+    ::= { mtxrWifiCapsman 1 }
+
+mtxrWifiCapsmanInterfaces OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "List of interfaces associated with Capsman."
+    ::= { mtxrWifiCapsman 2 }
+
+mtxrWifiCapsmanCACertificate OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "The CA certificate used by Capsman."
+    ::= { mtxrWifiCapsman 3 }
+
+mtxrWifiCapsmanCertificate OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "The local certificate used by Capsman."
+    ::= { mtxrWifiCapsman 4 }
+
+mtxrWifiCapsmanRequirePeerCertificate OBJECT-TYPE
+    SYNTAX TruthValue
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Whether a peer certificate is required."
+    ::= { mtxrWifiCapsman 5 }
+
+mtxrWifiCapsmanPackagePath OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Path to the Capsman package directory."
+    ::= { mtxrWifiCapsman 6 }
+
+mtxrWifiCapsmanUpgradePolicy OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Capsman upgrade policy."
+    ::= { mtxrWifiCapsman 7 }
+
+mtxrWifiCapsmanGeneratedCaCertificate OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Automatically generated CA certificate."
+    ::= { mtxrWifiCapsman 8 }
+
+mtxrWifiCapsmanGeneratedCertificate OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Automatically generated local certificate."
+    ::= { mtxrWifiCapsman 9 }
+
+mtxrWifiCap OBJECT IDENTIFIER ::= { mtxrWifi 2 }
+
+mtxrCapEnabled OBJECT-TYPE
+    SYNTAX TruthValue
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Indicates whether the CAP is enabled."
+    ::= { mtxrWifiCap 1 }
+
+mtxrCapInterfaces OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "List of interfaces used by the CAP."
+    ::= { mtxrWifiCap 2 }
+
+mtxrCapCertificate OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "The local certificate used by the CAP."
+    ::= { mtxrWifiCap 3 }
+
+mtxrCapCapsManAddresses OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Addresses of associated CapsMan controllers."
+    ::= { mtxrWifiCap 4 }
+
+mtxrCapCapsManNames OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Names of associated CapsMan controllers."
+    ::= { mtxrWifiCap 5 }
+
+mtxrCapCapsManCertificateCommonNames OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Common names of CapsMan certificates."
+    ::= { mtxrWifiCap 6 }
+
+mtxrCapLockToCapsMan OBJECT-TYPE
+    SYNTAX TruthValue
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Indicates if the CAP is locked to a specific CapsMan."
+    ::= { mtxrWifiCap 7 }
+
+mtxrCapSlavesStatic OBJECT-TYPE
+    SYNTAX TruthValue
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Indicates if CAP slaves are set to static mode."
+    ::= { mtxrWifiCap 8 }
+
+mtxrCapSlavesDatapath OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Datapath configuration of CAP slaves."
+    ::= { mtxrWifiCap 9 }
+
+mtxrCapRequestedCertificate OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Requested certificate for the CAP."
+    ::= { mtxrWifiCap 10 }
+
+mtxrCapLockedCapsManCommonName OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Locked CapsMan common name."
+    ::= { mtxrWifiCap 11 }
+
+mtxrCapCurrentCapsManAddress OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Current CapsMan address being used."
+    ::= { mtxrWifiCap 12 }
+
+mtxrCapCurrentCapsManIdentity OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Current identity of the connected CapsMan."
+    ::= { mtxrWifiCap 13 }
+
+-- Remote Caps *************************************************
+
+mtxrRemoteCapTable OBJECT-TYPE
+    SYNTAX SEQUENCE OF MtxrWifiRemoteCapEntry
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrWifi 3 }
+
+mtxrWifiRemoteCapEntry OBJECT-TYPE
+    SYNTAX MtxrWifiRemoteCapEntry
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION "Entry containing remote CAP statistics"
+    INDEX { mtxrRemoteCapId }
+    ::= { mtxrRemoteCapTable 1 }
+
+MtxrWifiRemoteCapEntry ::= SEQUENCE {
+    mtxrRemoteCapId                ObjectIndex,
+    mtxrRemoteCapAddress           DisplayString,
+    mtxrRemoteCapIdentity          DisplayString,
+    mtxrRemoteCapBoardName         DisplayString,
+    mtxrRemoteCapSerial            DisplayString,
+    mtxrRemoteCapVersion           DisplayString,
+    mtxrRemoteCapBaseMac           MacAddress,
+    mtxrRemoteCapCommonName        DisplayString,
+    mtxrRemoteCapState             DisplayString
+}
+
+mtxrRemoteCapId OBJECT-TYPE
+    SYNTAX ObjectIndex
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION "ID of the remote CAP."
+    ::= { mtxrWifiRemoteCapEntry 1 }
+
+mtxrRemoteCapAddress OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "IP address of the remote CAP."
+    ::= { mtxrWifiRemoteCapEntry 2 }
+
+mtxrRemoteCapIdentity OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Identity name of the remote CAP."
+    ::= { mtxrWifiRemoteCapEntry 3 }
+
+mtxrRemoteCapBoardName OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Board name of the remote CAP."
+    ::= { mtxrWifiRemoteCapEntry 4 }
+
+mtxrRemoteCapSerial OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Serial number of the remote CAP."
+    ::= { mtxrWifiRemoteCapEntry 5 }
+
+mtxrRemoteCapVersion OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "RouterOS version of the remote CAP."
+    ::= { mtxrWifiRemoteCapEntry 6 }
+
+mtxrRemoteCapBaseMac OBJECT-TYPE
+    SYNTAX MacAddress
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Base MAC address of the remote CAP."
+    ::= { mtxrWifiRemoteCapEntry 7 }
+
+mtxrRemoteCapCommonName OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Certificate common name of the remote CAP."
+    ::= { mtxrWifiRemoteCapEntry 8 }
+
+mtxrRemoteCapState OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "State of the remote CAP (e.g., connected, disconnected)."
+    ::= { mtxrWifiRemoteCapEntry 9 }
+
+-- Wifi Registration Table *************************************************
+
+mtxrWifiRegistrationTable        OBJECT-TYPE
+    SYNTAX SEQUENCE OF MtxrWifiRegistrationTableEntry
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrWifi 4 }
+
+mtxrWifiRegistrationTableEntry OBJECT-TYPE
+    SYNTAX MtxrWifiRegistrationTableEntry
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION "Entry containing wifi registration statistics"
+    INDEX { mtxrWifiRegistrationMacAddress, mtxrWifiRegistrationInterface }
+    ::= { mtxrWifiRegistrationTable 1 }
+
+MtxrWifiRegistrationTableEntry ::= SEQUENCE {
+    mtxrWifiRegistrationMacAddress         MacAddress,
+    mtxrWifiRegistrationInterface          ObjectIndex,
+    mtxrWifiRegistrationSsid               DisplayString,
+    mtxrWifiRegistrationUptime             TimeTicks,
+    mtxrWifiRegistrationLastActivity       Integer32,
+    mtxrWifiRegistrationSignal             Integer32,
+    mtxrWifiRegistrationAuthType           DisplayString,
+    mtxrWifiRegistrationBand               DisplayString,
+    mtxrWifiRegistrationTxRate             Gauge32,
+    mtxrWifiRegistrationRxRate             Gauge32,
+    mtxrWifiRegistrationTxPackets          Counter64,
+    mtxrWifiRegistrationRxPackets          Counter64,
+    mtxrWifiRegistrationTxBytes            Counter64,
+    mtxrWifiRegistrationRxBytes            Counter64,
+    mtxrWifiRegistrationTxBitsPerSecond    Integer32,
+    mtxrWifiRegistrationRxBitsPerSecond    Integer32,
+    mtxrWifiRegistrationVlanId             Integer32,
+    mtxrWifiRegistrationAuthorized         TruthValue
+}
+
+mtxrWifiRegistrationMacAddress OBJECT-TYPE
+    SYNTAX MacAddress
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "MAC address of the registered device."
+    ::= { mtxrWifiRegistrationTableEntry 1 }
+
+mtxrWifiRegistrationInterface OBJECT-TYPE
+    SYNTAX ObjectIndex
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION "Interface id of the registered device."
+    ::= { mtxrWifiRegistrationTableEntry 2 }
+
+mtxrWifiRegistrationSsid OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "SSID of the connected access point."
+    ::= { mtxrWifiRegistrationTableEntry 3 }
+
+mtxrWifiRegistrationUptime OBJECT-TYPE
+    SYNTAX TimeTicks
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Uptime of the registered connection."
+    ::= { mtxrWifiRegistrationTableEntry 4 }
+
+mtxrWifiRegistrationLastActivity OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Time since the last activity of the registered device."
+    ::= { mtxrWifiRegistrationTableEntry 5 }
+
+mtxrWifiRegistrationSignal OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Signal strength of the registered device."
+    ::= { mtxrWifiRegistrationTableEntry 6 }
+
+mtxrWifiRegistrationAuthType OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Authentication type used by the registered device."
+    ::= { mtxrWifiRegistrationTableEntry 7 }
+
+mtxrWifiRegistrationBand OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Wireless band used by the registered device."
+    ::= { mtxrWifiRegistrationTableEntry 8 }
+
+mtxrWifiRegistrationTxRate OBJECT-TYPE
+    SYNTAX Gauge32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Transmission rate of the registered device."
+    ::= { mtxrWifiRegistrationTableEntry 9 }
+
+mtxrWifiRegistrationRxRate OBJECT-TYPE
+    SYNTAX Gauge32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Reception rate of the registered device."
+    ::= { mtxrWifiRegistrationTableEntry 10 }
+
+mtxrWifiRegistrationTxPackets OBJECT-TYPE
+    SYNTAX Counter64
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Number of transmitted packets."
+    ::= { mtxrWifiRegistrationTableEntry 11 }
+
+mtxrWifiRegistrationRxPackets OBJECT-TYPE
+    SYNTAX Counter64
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Number of received packets."
+    ::= { mtxrWifiRegistrationTableEntry 12 }
+
+mtxrWifiRegistrationTxBytes OBJECT-TYPE
+    SYNTAX Counter64
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Number of transmitted bytes."
+    ::= { mtxrWifiRegistrationTableEntry 13 }
+
+mtxrWifiRegistrationRxBytes OBJECT-TYPE
+    SYNTAX Counter64
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Number of received bytes."
+    ::= {mtxrWifiRegistrationTableEntry 14 }
+
+mtxrWifiRegistrationTxBitsPerSecond OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Transmission rate in bits per second."
+    ::= { mtxrWifiRegistrationTableEntry 15 }
+
+mtxrWifiRegistrationRxBitsPerSecond OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Reception rate in bits per second."
+    ::= { mtxrWifiRegistrationTableEntry 16 }
+
+mtxrWifiRegistrationVlanId OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "VLAN ID of the registered device."
+    ::= { mtxrWifiRegistrationTableEntry 17 }
+
+mtxrWifiRegistrationAuthorized OBJECT-TYPE
+    SYNTAX TruthValue
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Indicates whether the device is authorized."
+    ::= { mtxrWifiRegistrationTableEntry 18 }
+
+-- Wifi Interfaces ***********************************************
+
+mtxrWifiInterfaces        OBJECT-TYPE
+    SYNTAX SEQUENCE OF MtxrWifiInterfacesEntry
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrWifi 5 }
+
+mtxrWifiInterfacesEntry OBJECT-TYPE
+    SYNTAX MtxrWifiInterfacesEntry
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION "An entry representing WiFi interface"
+    INDEX { mtxrWifiInterfacesId }
+    ::= { mtxrWifiInterfaces 1 }
+
+MtxrWifiInterfacesEntry ::= SEQUENCE {
+    mtxrWifiInterfacesId             ObjectIndex,
+    mtxrWifiInterfacesName           DisplayString,
+    mtxrWifiInterfacesSsid           DisplayString,
+    mtxrWifiInterfacesFreq           DisplayString,
+    mtxrWifiInterfacesCurrentChannel DisplayString
+}
+
+mtxrWifiInterfacesId OBJECT-TYPE
+    SYNTAX      ObjectIndex
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION "Unique identifier for each WiFi interface"
+    ::= { mtxrWifiInterfacesEntry 1 }
+
+mtxrWifiInterfacesName OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Name of the WiFi interface"
+    ::= { mtxrWifiInterfacesEntry 2 }
+
+mtxrWifiInterfacesSsid OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "SSID associated with the WiFi interface"
+    ::= { mtxrWifiInterfacesEntry 3 }
+
+mtxrWifiInterfacesFreq OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Frequency used by the WiFi interface"
+    ::= { mtxrWifiInterfacesEntry 4 }
+
+mtxrWifiInterfacesCurrentChannel OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Channel currently in use by the WiFi interface. Empty when the interface is not running"
+    ::= { mtxrWifiInterfacesEntry 5 }
+
 -- TRAPS **********************************************************************
 
 mtxrNotifications OBJECT IDENTIFIER ::= { mtxrTraps 0 }
@@ -3548,6 +4697,581 @@ mtxrTrapGroup NOTIFICATION-GROUP NOTIFICATIONS {
     DESCRIPTION ""
     ::= { mtXRouterOsGroups 14 }
 
+-- Connection Tracking ********************************************************
+
+mtxrCtTotalEntries OBJECT-TYPE
+    SYNTAX Counter32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Total number of connections"
+    ::= { mtxrCT 1 }
+
+mtxrCtIP4Entries OBJECT-TYPE
+    SYNTAX Counter32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Total number of ipv4 connections"
+    ::= { mtxrCT 2 }
+
+mtxrCtIP6Entries OBJECT-TYPE
+    SYNTAX Counter32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Total number of ipv6 connections"
+    ::= { mtxrCT 3 }
+
+-- IP Pool ********************************************************************
+
+mtxrIpPoolTable OBJECT-TYPE
+    SYNTAX SEQUENCE OF MtxrIpPoolEntry
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION "IP pool usage information"
+    ::= { mtxrIpPool 1 }
+
+mtxrIpPoolEntry OBJECT-TYPE
+    SYNTAX MtxrIpPoolEntry
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION ""
+    INDEX { mtxrIpPoolIndex }
+    ::= { mtxrIpPoolTable 1 }
+
+MtxrIpPoolEntry ::= SEQUENCE {
+    mtxrIpPoolIndex ObjectIndex,
+    mtxrIpPoolName DisplayString,
+    mtxrIpPoolTotalAddresses Gauge32,
+    mtxrIpPoolUsedAddresses Gauge32,
+    mtxrIpPoolAvailableAddresses Gauge32
+}
+
+mtxrIpPoolIndex OBJECT-TYPE
+    SYNTAX ObjectIndex
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtxrIpPoolEntry 1 }
+
+mtxrIpPoolName OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "IP pool name"
+    ::= { mtxrIpPoolEntry 2 }
+
+mtxrIpPoolTotalAddresses OBJECT-TYPE
+    SYNTAX Gauge32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Total number of addresses in the pool"
+    ::= { mtxrIpPoolEntry 3 }
+
+mtxrIpPoolUsedAddresses OBJECT-TYPE
+    SYNTAX Gauge32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Number of used addresses in the pool"
+    ::= { mtxrIpPoolEntry 4 }
+
+mtxrIpPoolAvailableAddresses OBJECT-TYPE
+    SYNTAX Gauge32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Number of available addresses in the pool"
+    ::= { mtxrIpPoolEntry 5 }
+
+mtxrIpPoolGroup OBJECT-GROUP OBJECTS {
+        mtxrIpPoolName,
+        mtxrIpPoolTotalAddresses,
+        mtxrIpPoolUsedAddresses,
+        mtxrIpPoolAvailableAddresses
+    }
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtXRouterOsGroups 25 }
+
+-- Interface ******************************************************************
+
+mtxrInterfaceTable OBJECT-TYPE
+    SYNTAX SEQUENCE OF MtxrInterfaceEntry
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION "General interface information.
+    Values that are not available or not applicable for
+    an interface are reported as zero (for numeric columns)
+    or as an empty string."
+    ::= { mtxrInterface 1 }
+
+mtxrInterfaceEntry OBJECT-TYPE
+    SYNTAX MtxrInterfaceEntry
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION ""
+    INDEX { mtxrInterfaceIndex }
+    ::= { mtxrInterfaceTable 1 }
+
+MtxrInterfaceEntry ::= SEQUENCE {
+    mtxrInterfaceIndex ObjectIndex,
+    mtxrInterfaceName DisplayString,
+    mtxrInterfaceComment DisplayString,
+    mtxrInterfaceType DisplayString,
+    mtxrInterfaceMtu Integer32,
+    mtxrInterfaceActualMtu Integer32,
+    mtxrInterfaceL2Mtu Integer32,
+    mtxrInterfaceMaxL2Mtu Integer32,
+    mtxrInterfaceMacAddress MacAddress,
+    mtxrInterfaceFlags DisplayString,
+    mtxrInterfaceLastLinkDownTime TimeTicks,
+    mtxrInterfaceLastLinkUpTime TimeTicks,
+    mtxrInterfaceLinkDowns Counter32,
+    mtxrInterfaceVrf DisplayString
+}
+
+mtxrInterfaceIndex OBJECT-TYPE
+    SYNTAX ObjectIndex
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION "Interface index, same as used in ifTable"
+    ::= { mtxrInterfaceEntry 1 }
+
+mtxrInterfaceName OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Interface name"
+    ::= { mtxrInterfaceEntry 2 }
+
+mtxrInterfaceComment OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Interface comment"
+    ::= { mtxrInterfaceEntry 3 }
+
+mtxrInterfaceType OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Interface type name (ether, bridge, vlan, ...)"
+    ::= { mtxrInterfaceEntry 4 }
+
+mtxrInterfaceMtu OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Configured layer-3 MTU.
+    0 when MTU is set to auto or is not configurable
+    for this interface."
+    ::= { mtxrInterfaceEntry 5 }
+
+mtxrInterfaceActualMtu OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Actual layer-3 MTU currently used
+    by the interface, same as ifMtu."
+    ::= { mtxrInterfaceEntry 6 }
+
+mtxrInterfaceL2Mtu OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Layer-2 MTU (maximum frame payload the interface
+    can handle without fragmentation).
+    0 when not supported by this interface."
+    ::= { mtxrInterfaceEntry 7 }
+
+mtxrInterfaceMaxL2Mtu OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Maximum layer-2 MTU that can be configured
+    on this interface.
+    0 when not supported by this interface."
+    ::= { mtxrInterfaceEntry 8 }
+
+mtxrInterfaceMacAddress OBJECT-TYPE
+    SYNTAX MacAddress
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Interface MAC address,
+    empty for interfaces without one"
+    ::= { mtxrInterfaceEntry 9 }
+
+mtxrInterfaceFlags OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Comma separated list of active interface flags:
+    dynamic, disabled, inactive, running, slave,
+    passthrough, power-limited"
+    ::= { mtxrInterfaceEntry 10 }
+
+mtxrInterfaceLastLinkDownTime OBJECT-TYPE
+    SYNTAX TimeTicks
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Value of sysUpTime when the link last went down.
+    0 if the link has not gone down since last reboot."
+    ::= { mtxrInterfaceEntry 11 }
+
+mtxrInterfaceLastLinkUpTime OBJECT-TYPE
+    SYNTAX TimeTicks
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Value of sysUpTime when the link last went up.
+    0 if the link has not come up since last reboot."
+    ::= { mtxrInterfaceEntry 12 }
+
+mtxrInterfaceLinkDowns OBJECT-TYPE
+    SYNTAX Counter32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Number of times the link went down"
+    ::= { mtxrInterfaceEntry 13 }
+
+mtxrInterfaceVrf OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Name of the VRF the interface belongs to,
+    'main' for the main routing table"
+    ::= { mtxrInterfaceEntry 14 }
+
+mtxrInterfaceGroup OBJECT-GROUP OBJECTS {
+        mtxrInterfaceName,
+        mtxrInterfaceComment,
+        mtxrInterfaceType,
+        mtxrInterfaceMtu,
+        mtxrInterfaceActualMtu,
+        mtxrInterfaceL2Mtu,
+        mtxrInterfaceMaxL2Mtu,
+        mtxrInterfaceMacAddress,
+        mtxrInterfaceFlags,
+        mtxrInterfaceLastLinkDownTime,
+        mtxrInterfaceLastLinkUpTime,
+        mtxrInterfaceLinkDowns,
+        mtxrInterfaceVrf
+    }
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtXRouterOsGroups 27 }
+
+-- VRRP ******************************************************************
+
+mtxrVrrpTable OBJECT-TYPE
+    SYNTAX SEQUENCE OF MtxrVrrpEntry
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION "VRRP interface status"
+    ::= { mtxrVrrp 1 }
+
+mtxrVrrpEntry OBJECT-TYPE
+    SYNTAX MtxrVrrpEntry
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION ""
+    INDEX { mtxrVrrpIndex }
+    ::= { mtxrVrrpTable 1 }
+
+MtxrVrrpEntry ::= SEQUENCE {
+    mtxrVrrpIndex ObjectIndex,
+    mtxrVrrpName DisplayString,
+    mtxrVrrpVrId Integer32,
+    mtxrVrrpPriority Integer32,
+    mtxrVrrpState INTEGER,
+    mtxrVrrpVersion Integer32
+}
+
+mtxrVrrpIndex OBJECT-TYPE
+    SYNTAX ObjectIndex
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION "Interface index, matches ifIndex of the VRRP interface"
+    ::= { mtxrVrrpEntry 1 }
+
+mtxrVrrpName OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "VRRP interface name"
+    ::= { mtxrVrrpEntry 2 }
+
+mtxrVrrpVrId OBJECT-TYPE
+    SYNTAX Integer32 (0..255)
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Virtual router id (VRID)"
+    ::= { mtxrVrrpEntry 3 }
+
+mtxrVrrpPriority OBJECT-TYPE
+    SYNTAX Integer32 (0..255)
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Configured VRRP priority (255 = address owner, 100 = default)"
+    ::= { mtxrVrrpEntry 4 }
+
+mtxrVrrpState OBJECT-TYPE
+    SYNTAX INTEGER { init(0), master(1), backup(2), fail(3) }
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "VRRP redundancy state of this interface. master(1) means this
+        router is currently forwarding for the virtual router; backup(2) means
+        another router is master; fail(3) indicates a failure; init(0) means the
+        instance is not running."
+    ::= { mtxrVrrpEntry 5 }
+
+mtxrVrrpVersion OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "VRRP protocol version (2 or 3)"
+    ::= { mtxrVrrpEntry 6 }
+
+mtxrVrrpGroup OBJECT-GROUP OBJECTS {
+        mtxrVrrpName,
+        mtxrVrrpVrId,
+        mtxrVrrpPriority,
+        mtxrVrrpState,
+        mtxrVrrpVersion
+    }
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtXRouterOsGroups 28 }
+
+-- Netwatch ******************************************************************
+
+mtxrNetwatchTable OBJECT-TYPE
+    SYNTAX SEQUENCE OF MtxrNetwatchEntry
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION "Netwatch probe status and statistics"
+    ::= { mtxrNetwatch 1 }
+
+mtxrNetwatchEntry OBJECT-TYPE
+    SYNTAX MtxrNetwatchEntry
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION ""
+    INDEX { mtxrNetwatchIndex }
+    ::= { mtxrNetwatchTable 1 }
+
+MtxrNetwatchEntry ::= SEQUENCE {
+    mtxrNetwatchIndex ObjectIndex,
+    mtxrNetwatchName DisplayString,
+    mtxrNetwatchHost DisplayString,
+    mtxrNetwatchType INTEGER,
+    mtxrNetwatchStatus INTEGER,
+    mtxrNetwatchSince Gauge32,
+    mtxrNetwatchDoneTests Counter32,
+    mtxrNetwatchFailedTests Counter32,
+    mtxrNetwatchSentCount Gauge32,
+    mtxrNetwatchResponseCount Gauge32,
+    mtxrNetwatchLossCount Gauge32,
+    mtxrNetwatchLossRate Gauge32,
+    mtxrNetwatchRttAvg Gauge32,
+    mtxrNetwatchRttMin Gauge32,
+    mtxrNetwatchRttMax Gauge32,
+    mtxrNetwatchRttJitter Gauge32,
+    mtxrNetwatchRttStdev Gauge32,
+    mtxrNetwatchTcpConnectTime Gauge32,
+    mtxrNetwatchHttpStatusCode Integer32,
+    mtxrNetwatchHttpRespTime Gauge32
+}
+
+mtxrNetwatchIndex OBJECT-TYPE
+    SYNTAX ObjectIndex
+    MAX-ACCESS not-accessible
+    STATUS current
+    DESCRIPTION "Netwatch entry id (stable while the entry exists)"
+    ::= { mtxrNetwatchEntry 1 }
+
+mtxrNetwatchName OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Netwatch entry name; empty if the entry is unnamed"
+    ::= { mtxrNetwatchEntry 2 }
+
+mtxrNetwatchHost OBJECT-TYPE
+    SYNTAX DisplayString
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Probed host as configured: DNS name, or literal IPv4/IPv6
+        address"
+    ::= { mtxrNetwatchEntry 3 }
+
+mtxrNetwatchType OBJECT-TYPE
+    SYNTAX INTEGER { simple(0), icmp(1), tcpConn(2), httpGet(3),
+        httpsGet(4), dns(5) }
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Probe type"
+    ::= { mtxrNetwatchEntry 4 }
+
+mtxrNetwatchStatus OBJECT-TYPE
+    SYNTAX INTEGER { unknown(0), down(1), up(2) }
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Result of the last test. unknown(0) means the entry is
+        disabled or has not completed a test yet"
+    ::= { mtxrNetwatchEntry 5 }
+
+mtxrNetwatchSince OBJECT-TYPE
+    SYNTAX Gauge32
+    UNITS "seconds"
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Time of the last status change, as seconds since
+        1970-01-01 in router local time; 0 if no status change happened yet"
+    ::= { mtxrNetwatchEntry 6 }
+
+mtxrNetwatchDoneTests OBJECT-TYPE
+    SYNTAX Counter32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Number of tests performed. Resets when the entry is
+        disabled/re-enabled or the router reboots"
+    ::= { mtxrNetwatchEntry 7 }
+
+mtxrNetwatchFailedTests OBJECT-TYPE
+    SYNTAX Counter32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Number of failed tests. Resets when the entry is
+        disabled/re-enabled or the router reboots"
+    ::= { mtxrNetwatchEntry 8 }
+
+mtxrNetwatchSentCount OBJECT-TYPE
+    SYNTAX Gauge32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Probes sent in the last test window; icmp probes only,
+        0 for other types"
+    ::= { mtxrNetwatchEntry 9 }
+
+mtxrNetwatchResponseCount OBJECT-TYPE
+    SYNTAX Gauge32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Responses received in the last test window; icmp probes
+        only, 0 for other types"
+    ::= { mtxrNetwatchEntry 10 }
+
+mtxrNetwatchLossCount OBJECT-TYPE
+    SYNTAX Gauge32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Probes lost in the last test window; icmp probes only,
+        0 for other types"
+    ::= { mtxrNetwatchEntry 11 }
+
+mtxrNetwatchLossRate OBJECT-TYPE
+    SYNTAX Gauge32
+    UNITS "1/1000"
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Packet loss in the last test window in per-mille
+        (0..1000, divide by 10 for percent); icmp probes only"
+    ::= { mtxrNetwatchEntry 12 }
+
+mtxrNetwatchRttAvg OBJECT-TYPE
+    SYNTAX Gauge32
+    UNITS "microseconds"
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Average round trip time in the last test window; icmp
+        probes only, 0 when no responses were received"
+    ::= { mtxrNetwatchEntry 13 }
+
+mtxrNetwatchRttMin OBJECT-TYPE
+    SYNTAX Gauge32
+    UNITS "microseconds"
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Minimal round trip time in the last test window; icmp
+        probes only, 0 when no responses were received"
+    ::= { mtxrNetwatchEntry 14 }
+
+mtxrNetwatchRttMax OBJECT-TYPE
+    SYNTAX Gauge32
+    UNITS "microseconds"
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Maximal round trip time in the last test window; icmp
+        probes only, 0 when no responses were received"
+    ::= { mtxrNetwatchEntry 15 }
+
+mtxrNetwatchRttJitter OBJECT-TYPE
+    SYNTAX Gauge32
+    UNITS "microseconds"
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Round trip time jitter (max - min) in the last test
+        window; icmp probes only, 0 when no responses were received"
+    ::= { mtxrNetwatchEntry 16 }
+
+mtxrNetwatchRttStdev OBJECT-TYPE
+    SYNTAX Gauge32
+    UNITS "microseconds"
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Round trip time standard deviation in the last test
+        window; icmp probes only, 0 when no responses were received"
+    ::= { mtxrNetwatchEntry 17 }
+
+mtxrNetwatchTcpConnectTime OBJECT-TYPE
+    SYNTAX Gauge32
+    UNITS "microseconds"
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Time to establish the TCP connection in the last test;
+        tcp-conn, http-get and https-get probes only, 0 for other types"
+    ::= { mtxrNetwatchEntry 18 }
+
+mtxrNetwatchHttpStatusCode OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "HTTP status code of the last test; http-get and
+        https-get probes only, 0 when no response was received"
+    ::= { mtxrNetwatchEntry 19 }
+
+mtxrNetwatchHttpRespTime OBJECT-TYPE
+    SYNTAX Gauge32
+    UNITS "microseconds"
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "Time until the HTTP response was received in the last
+        test; http-get and https-get probes only"
+    ::= { mtxrNetwatchEntry 20 }
+
+mtxrNetwatchGroup OBJECT-GROUP OBJECTS {
+        mtxrNetwatchName,
+        mtxrNetwatchHost,
+        mtxrNetwatchType,
+        mtxrNetwatchStatus,
+        mtxrNetwatchSince,
+        mtxrNetwatchDoneTests,
+        mtxrNetwatchFailedTests,
+        mtxrNetwatchSentCount,
+        mtxrNetwatchResponseCount,
+        mtxrNetwatchLossCount,
+        mtxrNetwatchLossRate,
+        mtxrNetwatchRttAvg,
+        mtxrNetwatchRttMin,
+        mtxrNetwatchRttMax,
+        mtxrNetwatchRttJitter,
+        mtxrNetwatchRttStdev,
+        mtxrNetwatchTcpConnectTime,
+        mtxrNetwatchHttpStatusCode,
+        mtxrNetwatchHttpRespTime
+    }
+    STATUS current
+    DESCRIPTION ""
+    ::= { mtXRouterOsGroups 29 }
+
 -- ***************************************************************************
 
 END
+

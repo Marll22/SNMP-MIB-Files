@@ -7,12 +7,10 @@ RADIO-BRIDGE-MIB DEFINITIONS ::= BEGIN
 IMPORTS
 	enterprises
 		FROM RFC1155-SMI
-	TruthValue, DisplayString, RowStatus
-		, TEXTUAL-CONVENTION
-        FROM SNMPv2-TC
+	TruthValue, DisplayString, RowStatus, MacAddress
+		FROM SNMPv2-TC
 	OBJECT-TYPE, Integer32, Gauge32, Counter64, IpAddress, TimeTicks, Unsigned32
-		, NOTIFICATION-TYPE
-        FROM SNMPv2-SMI
+		FROM SNMPv2-SMI
 	ifIndex
         FROM IF-MIB
 	InterfaceIndex
@@ -21,9 +19,24 @@ IMPORTS
 		FROM  IEEE8021-CFM-MIB
 	ieee8021QBridgeTpFdbEntry
 		FROM  IEEE8021-Q-BRIDGE-MIB
+	sysUpTime
+		FROM SNMPv2-MIB 
 
 	OBJECT-GROUP
 		FROM SNMPv2-CONF;
+
+
+ModulationName ::= TEXTUAL-CONVENTION
+    STATUS       current
+    DESCRIPTION
+            "new style modulation"
+    SYNTAX       INTEGER { qpsk1(1), qpsk2(2), qpsk3(3), qam16(4), qam64(5), qam32(6), bpsk1(7), bpsk2(8), qam128(9), m8psk(10) }
+
+ExtendMmPathOperStatus ::= TEXTUAL-CONVENTION
+    STATUS       current
+    DESCRIPTION
+            "Represents a path operational status"
+    SYNTAX       INTEGER {  down(0), active(1), standby(2), forced-active(3), forced-standby(4)}
 
 
 -- Siklu Root
@@ -55,6 +68,18 @@ radioBridgePcpProfile	OBJECT IDENTIFIER ::= { radioBridgeRoot 23 }
 radioBridgeSyslog		OBJECT IDENTIFIER ::= { radioBridgeRoot 24 }
 radioBridgeNtp			OBJECT IDENTIFIER ::= { radioBridgeRoot 25 }
 radioBridgeLicense		OBJECT IDENTIFIER ::= { radioBridgeRoot 26 }
+radioBridgeMultiHaulRadio	OBJECT IDENTIFIER ::= { radioBridgeRoot 27 }
+radioBridgeMultiHaulNetwork	OBJECT IDENTIFIER ::= { radioBridgeRoot 28 }
+radioBridge8021x		OBJECT IDENTIFIER ::= { radioBridgeRoot 29 }
+radioBridgeTuConfig		OBJECT IDENTIFIER ::= { radioBridgeRoot 30 }
+
+radioBridgeRules		OBJECT IDENTIFIER ::= { radioBridgeRoot 31 }
+
+radioBridgeSfp			OBJECT IDENTIFIER ::= { radioBridgeRoot 32 }
+radioBridgeIeee1588		OBJECT IDENTIFIER ::= { radioBridgeRoot 33 }
+radioBridgeExtendMm     OBJECT IDENTIFIER ::= { radioBridgeRoot 34 }
+
+-- OID { radioBridgeRoot 35 } is reserved for MultiHaul TG
 
 -- ===========================================================
 -- Radio Bridge system extension
@@ -207,6 +232,107 @@ rbTime OBJECT-TYPE
                ""
        ::= { radioBridgeSystem 16 }
 
+rbSystemBridgeMode OBJECT-TYPE
+		SYNTAX      OCTET STRING
+       MAX-ACCESS  read-write
+       STATUS      current
+       DESCRIPTION
+               "first byte: pipe(1), transparent(2), port-isolation(3), out-of-band(4);
+			    second byte: for port-isolation and out-of-band only - eth port"
+       ::= { radioBridgeSystem 17 }
+
+rbSystemEthIsolation OBJECT-TYPE
+       SYNTAX TruthValue
+       MAX-ACCESS  read-write
+       STATUS      current
+       DESCRIPTION
+               ""
+       ::= { radioBridgeSystem 18 }
+
+rbSystemTuIsolation OBJECT-TYPE
+       SYNTAX TruthValue
+       MAX-ACCESS  read-write
+       STATUS      current
+       DESCRIPTION
+               ""
+       ::= { radioBridgeSystem 19 }
+	   
+rbSystemAdjustedDateTime OBJECT-TYPE
+	   SYNTAX DisplayString
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+               ""
+       ::= { radioBridgeSystem 20 }
+	 
+	 
+rbSystemEquipmentModel OBJECT-TYPE
+	   SYNTAX DisplayString
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+               ""
+       ::= { radioBridgeSystem 30 }
+	 
+rbSystemEquipmentSourceId OBJECT-TYPE
+	   SYNTAX OCTET STRING
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+               "host mac address"
+       ::= { radioBridgeSystem 31 }
+	 
+rbSystemConfigChange OBJECT-TYPE
+	   SYNTAX INTEGER
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+               ""
+       ::= { radioBridgeSystem 32 }
+	 
+rbSystemNumOfAlarms OBJECT-TYPE
+	   SYNTAX INTEGER
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+               ""
+       ::= { radioBridgeSystem 33 }
+	 
+rbSystemHeartbeatPeriod OBJECT-TYPE
+	   SYNTAX INTEGER
+       MAX-ACCESS  read-write
+       STATUS      current
+       DESCRIPTION
+               ""
+       ::= { radioBridgeSystem 34 }
+
+
+rbSystemIpv4List OBJECT-TYPE
+	   SYNTAX OCTET STRING
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+               "List of IPv4 addresses of the device. Each address is represented by 4 bytes."
+       ::= { radioBridgeSystem 35 }
+	 
+rbSystemIpv6List OBJECT-TYPE
+	   SYNTAX OCTET STRING
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+               "List of IPv6 addresses of the device. Each address is represented by 16 bytes."
+       ::= { radioBridgeSystem 36 }
+
+rbSystemHostname OBJECT-TYPE
+       SYNTAX      DisplayString
+       MAX-ACCESS  read-write
+       STATUS      current
+       DESCRIPTION
+               "System's hostname"
+       ::= { radioBridgeSystem 37 }
+	 
+	 
+	 
 -- ===========================================================
 -- Radio Bridge RF table
 -- ===========================================================
@@ -239,6 +365,8 @@ RbRfEntry ::= SEQUENCE {
 	rfNumOfSubchannels	Integer32,
 	rfNumOfRepetitions		Integer32,
 	rfFecRate			INTEGER,
+	rfModulationName	ModulationName,
+
 	rfOperationalState		TruthValue,
 	rfAverageCinr		Integer32,
 	rfAverageRssi		Integer32,
@@ -255,6 +383,7 @@ RbRfEntry ::= SEQUENCE {
 	rfLowestNumOfSubchannels	Integer32,
 	rfLowestNumOfRepetitions	Integer32,
 	rfLowestFecRate				INTEGER,
+	rfLowestModulationName	ModulationName,
 
 	rfTxMute		TruthValue,
 	rfRoleStatus	INTEGER,
@@ -265,11 +394,18 @@ RbRfEntry ::= SEQUENCE {
 	rfLoopNumOfSubchannels	Integer32,
 	rfLoopNumOfRepetitions		Integer32,
 	rfLoopFecRate			INTEGER,
+	rfLoopModulationName	ModulationName,
+	
 	rfLoopTimeout			Integer32,
 
 	rfTxPower				Integer32,
 	rfTxMuteTimeout			Integer32,
-	rfAlignmentStatus		INTEGER
+	rfAlignmentStatus		INTEGER,
+	
+	rfAverageCinrFractional		Integer32,
+
+	rfAirCapacity                   Integer32,
+	rfRxFrequency			Integer32
 }
 
 
@@ -293,7 +429,11 @@ rfChannelWidth OBJECT-TYPE
 	SYNTAX      INTEGER
 	{
 		rfWidth250(1),
-		rfWidth500(2)
+		rfWidth500(2),
+		rfWidth750(3),
+		rfWidth1250(4),
+		rfWidth125(5),
+		rfWidth2000(6)
 	}
 	MAX-ACCESS  read-write
 	STATUS      current
@@ -340,7 +480,9 @@ rfModulationType OBJECT-TYPE
 	{
 		rfModulationQPSK(1),
 		rfModulationQAM-16(2),
-		rfModulationQAM-64(3)
+		rfModulationQAM-64(3),
+		rfModulationQAM-32(4),
+		rfModulationBPSK(5)
 	}
 	MAX-ACCESS  read-write
 	STATUS      current
@@ -496,7 +638,9 @@ rfLowestModulationType OBJECT-TYPE
 	{
 		rfModulationQPSK(1),
 		rfModulationQAM-16(2),
-		rfModulationQAM-64(3)
+		rfModulationQAM-64(3),
+		rfModulationQAM-32(4),
+		rfModulationBPSK(5)
 	}
 	MAX-ACCESS  read-write
 	STATUS      current
@@ -571,7 +715,9 @@ rfLoopModulationType OBJECT-TYPE
 	{
 		rfModulationQPSK(1),
 		rfModulationQAM-16(2),
-		rfModulationQAM-64(3)
+		rfModulationQAM-64(3),
+		rfModulationQAM-32(4),
+		rfModulationBPSK(5)
 	}
 	MAX-ACCESS  read-write
 	STATUS      current
@@ -617,7 +763,7 @@ rfLoopTimeout OBJECT-TYPE
 	::= {  rbRfEntry 41 }
 
 rfTxPower OBJECT-TYPE
-	SYNTAX      Integer32 (-35 .. 8)
+	SYNTAX      Integer32
 	MAX-ACCESS  read-write
 	STATUS      current
 	DESCRIPTION
@@ -656,7 +802,59 @@ rfLoopDirection OBJECT-TYPE
 	""
 	::= {  rbRfEntry 45 }
 
-	
+
+rfModulationName OBJECT-TYPE
+	SYNTAX      ModulationName
+	MAX-ACCESS  read-write
+	STATUS      current
+	DESCRIPTION
+	""
+	::= {  rbRfEntry 46 }
+
+rfLowestModulationName OBJECT-TYPE
+	SYNTAX      ModulationName
+	MAX-ACCESS  read-write
+	STATUS      current
+	DESCRIPTION
+	""
+	::= {  rbRfEntry 47 }
+
+rfLoopModulationName OBJECT-TYPE
+	SYNTAX      ModulationName
+	MAX-ACCESS  read-write
+	STATUS      current
+	DESCRIPTION
+	""
+	::= {  rbRfEntry 48 }
+
+rfAverageCinrFractional OBJECT-TYPE
+	SYNTAX      Integer32
+	MAX-ACCESS  read-only
+	STATUS      current
+	DESCRIPTION
+	""
+	::= {  rbRfEntry 49 }
+
+rfAirCapacity OBJECT-TYPE
+	SYNTAX      Integer32
+	MAX-ACCESS  read-only
+	STATUS      current
+	DESCRIPTION
+	"Air-capacity is the maximal traffic speed
+         that can be transmitted through the air.
+         Air-capacity's calculation is based on the modulation,
+         and should be limited by the data rate limit.
+         Air-capacity value zero means something is wrong with the RF link."
+	::= {  rbRfEntry 50 }
+
+rfRxFrequency OBJECT-TYPE
+	SYNTAX      Integer32
+	MAX-ACCESS  read-only
+	STATUS      current
+	DESCRIPTION
+	""
+	::= {  rbRfEntry 51 }
+
 -- ===========================================================
 -- Radio Bridge RF statistics table
 -- ===========================================================
@@ -701,7 +899,15 @@ RbRfStatisticsEntry ::= SEQUENCE {
 	rfValid				TruthValue,
 
 	rfArqInLoss			Counter64,
-	rfArqOutLoss		Counter64
+	rfArqOutLoss		Counter64,
+	
+	rfMinModulationName		Counter64,
+	rfMaxModulationName		Counter64,
+
+	rfMinCinrFractional		Counter64,
+	rfMaxCinrFractional		Counter64,
+	
+	rfUptime			Counter64	
 }
 
 
@@ -876,6 +1082,47 @@ rfArqOutLoss OBJECT-TYPE
 	""
 	::= {  rbRfStatisticsEntry 23 }
 
+
+rfMinModulationName OBJECT-TYPE
+	SYNTAX      Counter64
+	MAX-ACCESS  read-only
+	STATUS      current
+	DESCRIPTION
+	"see ModulationName notation"
+	::= {  rbRfStatisticsEntry 24 }
+
+rfMaxModulationName OBJECT-TYPE
+	SYNTAX      Counter64
+	MAX-ACCESS  read-only
+	STATUS      current
+	DESCRIPTION
+	"see ModulationName notation"
+	::= {  rbRfStatisticsEntry 25 }
+
+rfMinCinrFractional OBJECT-TYPE
+	SYNTAX      Counter64
+	MAX-ACCESS  read-only
+	STATUS      current
+	DESCRIPTION
+	"fractional part rounded to 0.1"
+	::= {  rbRfStatisticsEntry 26 }
+
+rfMaxCinrFractional OBJECT-TYPE
+	SYNTAX      Counter64
+	MAX-ACCESS  read-only
+	STATUS      current
+	DESCRIPTION
+	"fractional part rounded to 0.1"
+	::= {  rbRfStatisticsEntry 27 }
+
+rfUptime OBJECT-TYPE
+	SYNTAX      Counter64
+	MAX-ACCESS  read-only
+	STATUS      current
+	DESCRIPTION
+	"rf uptime in seconds"
+	::= {  rbRfStatisticsEntry 28 }
+
 -- ===========================================================
 	
 rbRfStatisticsDaysTable OBJECT-TYPE
@@ -920,7 +1167,13 @@ RbRfStatisticsDaysEntry ::= SEQUENCE {
 	rfDaysValid				TruthValue,
 
 	rfDaysArqInLoss			Counter64,
-	rfDaysArqOutLoss		Counter64
+	rfDaysArqOutLoss		Counter64,
+	
+	rfDaysMinModulationName		Counter64,
+	rfDaysMaxModulationName		Counter64,
+
+	rfDaysMinCinrFractional		Counter64,
+	rfDaysMaxCinrFractional		Counter64
 }
 
 rfDayIndex OBJECT-TYPE
@@ -1111,6 +1364,38 @@ rfDaysArqOutLoss OBJECT-TYPE
 	""
 	::= {  rbRfStatisticsDaysEntry 23 }
 
+rfDaysMinModulationName OBJECT-TYPE
+	SYNTAX      Counter64
+	MAX-ACCESS  read-only
+	STATUS      current
+	DESCRIPTION
+	"see ModulationName notation"
+	::= {  rbRfStatisticsDaysEntry 24 }
+
+rfDaysMaxModulationName OBJECT-TYPE
+	SYNTAX      Counter64
+	MAX-ACCESS  read-only
+	STATUS      current
+	DESCRIPTION
+	"see ModulationName notation"
+	::= {  rbRfStatisticsDaysEntry 25 }
+
+rfDaysMinCinrFractional OBJECT-TYPE
+	SYNTAX      Counter64
+	MAX-ACCESS  read-only
+	STATUS      current
+	DESCRIPTION
+	"fractional part rounded to 0.1"
+	::= {  rbRfStatisticsDaysEntry 26 }
+
+rfDaysMaxCinrFractional OBJECT-TYPE
+	SYNTAX      Counter64
+	MAX-ACCESS  read-only
+	STATUS      current
+	DESCRIPTION
+	"fractional part rounded to 0.1"
+	::= {  rbRfStatisticsDaysEntry 27 }
+
 -- ===========================================================
 -- Radio Bridge reference clock table
 -- ===========================================================
@@ -1234,7 +1519,11 @@ RbEthernetEntry ::= SEQUENCE {
 	ethernetLoopTimeout			INTEGER,
 	ethernetNetworkType			INTEGER,
 	ethernetPcpWriteProfileId	Integer32,
-	ethernetClassifierMode		INTEGER
+	ethernetClassifierMode		INTEGER,
+	ethernetAlarmPropagationRemotePort	INTEGER,
+
+	ethernetTxThroughput			Counter64,
+	ethernetRxThroughput			Counter64
 }
 
 ethernetAlarmPropagation OBJECT-TYPE
@@ -1308,6 +1597,31 @@ ethernetClassifierMode OBJECT-TYPE
 	""
 	::= {  rbEthernetEntry 7 }
 
+ethernetAlarmPropagationRemotePort OBJECT-TYPE
+	SYNTAX      INTEGER
+	MAX-ACCESS  read-write
+	STATUS      current
+	DESCRIPTION
+	""
+	::= {  rbEthernetEntry 8 }
+
+ethernetTxThroughput OBJECT-TYPE
+	SYNTAX      Counter64
+	MAX-ACCESS  read-only
+	STATUS      current
+	DESCRIPTION
+	""
+	::= {  rbEthernetEntry 9 }
+
+ethernetRxThroughput OBJECT-TYPE
+	SYNTAX      Counter64
+	MAX-ACCESS  read-only
+	STATUS      current
+	DESCRIPTION
+	""
+	::= {  rbEthernetEntry 10 }
+
+	
 -- ===========================================================
 -- Radio Bridge classifier cos table
 -- ===========================================================
@@ -2046,7 +2360,18 @@ AlarmType ::= TEXTUAL-CONVENTION
 		poe-incompatible(9),
 		rssi-out-of-range(10),
 		cinr-out-of-range(11),
-		lowest-modulation(12)
+		lowest-modulation(12),
+		pse-error(13),
+		sfp-ddm-tx-power-low(18),
+		sfp-ddm-tx-power-high(19),
+		sfp-ddm-bias-low(20),
+		sfp-ddm-bias-high(21),
+		sfp-ddm-vcc-low(22),
+		sfp-ddm-vcc-high(23),
+		sfp-ddm-temperature-low(24),
+		sfp-ddm-temperature-high(25),
+		sfp-ddm-rx-power-low(26),
+		sfp-ddm-rx-power-high(27)
 	}
 
 rbAlarmsCommon 	OBJECT IDENTIFIER ::= { radioBridgeAlarms 1 }
@@ -2335,6 +2660,30 @@ trapNoLowestModulation NOTIFICATION-TYPE
     DESCRIPTION
             ""
     ::= { radioBridgeTraps 24 }
+
+trapAdjustedDateTime NOTIFICATION-TYPE
+    OBJECTS { rbSystemAdjustedDateTime }
+    STATUS  current
+    DESCRIPTION
+            ""
+    ::= { radioBridgeTraps 25 }
+
+trapHeartBeat NOTIFICATION-TYPE
+    OBJECTS
+    { 
+    	sysUpTime,
+    	rbSystemEquipmentModel,
+    	rbSystemEquipmentSourceId,
+    	rbSystemConfigChange,
+		rbSystemNumOfAlarms,    	
+		rbSystemIpv4List,    	
+		rbSystemIpv6List    	
+    }
+    STATUS  current
+    DESCRIPTION
+            ""
+    ::= { radioBridgeTraps 32 }
+	
 	
 -- ===========================================================
 -- Radio Bridge scheduler
@@ -2353,6 +2702,18 @@ rbSchedulerMode OBJECT-TYPE
        DESCRIPTION
                ""
        ::= { radioBridgeScheduler 1 }
+
+rbClassifierMode OBJECT-TYPE
+	SYNTAX      INTEGER
+	{
+		dscp(1),
+		pcp(2)
+	}
+	MAX-ACCESS  read-write
+	STATUS      current
+	DESCRIPTION
+	""
+	::= { radioBridgeScheduler 2 }
 
 -- ===========================================================
 -- Radio Bridge meter
@@ -2726,7 +3087,9 @@ RbLldpPortExtensionEntry ::= SEQUENCE
 	{
 		rbLldpPortIfIndex             	InterfaceIndex,
 		rbLldpPortDestAddressIndex		Unsigned32,
-		rbLldpPortVid					Unsigned32
+		rbLldpPortVid					Unsigned32,
+		rbLldpPortAddrType				INTEGER,
+		rbLldpPortIpIndex				INTEGER
 	}
 
 rbLldpPortIfIndex   OBJECT-TYPE
@@ -2755,6 +3118,37 @@ rbLldpPortVid   OBJECT-TYPE
     ::= { rbLldpPortExtensionEntry 3 } 	
 
 
+rbLldpPortAddrType   OBJECT-TYPE
+    SYNTAX INTEGER { 
+       mac(0), 
+       ipv4(1),
+       ipv6(2)
+    }
+    MAX-ACCESS  	 read-write
+    STATUS      	 current
+    DESCRIPTION
+            "In case of mac then rbLldpPortIpIndex is not relevant"
+    ::= { rbLldpPortExtensionEntry 4 }
+    
+    
+rbLldpPortIpIndex   OBJECT-TYPE
+    SYNTAX INTEGER { 
+       lowest(0), 
+       first(1),
+       second(2),
+       third(3),
+       forth(4),
+       highest(5)
+    }
+    MAX-ACCESS  		read-write
+    STATUS      		current
+    DESCRIPTION
+            "first-forth choose the configured ip to send to the other side.
+            lowest is the lower configured ip address.
+            highest the the highest configured ip address.
+            In rbLldpPortAddrType we choose to use ipv4 or ipv6 addresses"
+    ::= { rbLldpPortExtensionEntry 5 }  
+    
 -- ===========================================================
 -- Radio Bridge WRED
 -- ===========================================================
@@ -2886,7 +3280,7 @@ rbAuthServersEntry   OBJECT-TYPE
 RbAuthServersEntry ::= SEQUENCE
 	{
 		rbAuthServerId			Integer32,
-		rbAuthServerIpAddress	IpAddress,
+		rbAuthServerIpAddress	OCTET STRING,
 		rbAuthServerPort		Integer32,
 		rbAuthServerRowStatus	RowStatus
 	}
@@ -2900,11 +3294,11 @@ rbAuthServerId   OBJECT-TYPE
     ::= { rbAuthServersEntry 1 } 	
 
 rbAuthServerIpAddress   OBJECT-TYPE
-	SYNTAX      IpAddress
+	SYNTAX      OCTET STRING
     MAX-ACCESS  read-create
     STATUS      current
     DESCRIPTION
-            ""
+	"4 for ipv4 or 16 bytes for ipv6"
     ::= { rbAuthServersEntry 2 } 	
 
 rbAuthServerPort   OBJECT-TYPE
@@ -3198,7 +3592,7 @@ rbSyslogEntry   OBJECT-TYPE
 RbSyslogEntry ::= SEQUENCE
 	{
 		rbSyslogId			Integer32,
-		rbSyslogServerIp	IpAddress,
+		rbSyslogServerIp	OCTET STRING,
 		rbSyslogRowStatus	RowStatus
 	}
 
@@ -3211,11 +3605,11 @@ rbSyslogId   OBJECT-TYPE
     ::= { rbSyslogEntry 1 } 	
 	
 rbSyslogServerIp OBJECT-TYPE
-	SYNTAX      IpAddress
+	SYNTAX      OCTET STRING
 	MAX-ACCESS  read-create
 	STATUS      current
 	DESCRIPTION
-	""
+	"4 for ipv4 or 16 bytes for ipv6"
 	::= {  rbSyslogEntry 2 }
 
 rbSyslogRowStatus OBJECT-TYPE
@@ -3251,8 +3645,8 @@ rbNtpEntry   OBJECT-TYPE
 RbNtpEntry ::= SEQUENCE
 	{
 		rbNtpId			Integer32,
-		rbNtpServerIp	IpAddress,
-		rbNtpSecondaryServerIp	IpAddress,
+		rbNtpServerIp	OCTET STRING,
+		rbNtpSecondaryServerIp	OCTET STRING,
 		rbNtpTmz			Integer32,
 		rbNtpRowStatus	RowStatus
 	}
@@ -3266,25 +3660,25 @@ rbNtpId   OBJECT-TYPE
     ::= { rbNtpEntry 1 } 	
 	
 rbNtpServerIp OBJECT-TYPE
-	SYNTAX      IpAddress
+	SYNTAX      OCTET STRING
 	MAX-ACCESS  read-create
 	STATUS      current
 	DESCRIPTION
-	""
+	"4 bytes for ipv4 or 16 bytes for ipv6"
 	::= {  rbNtpEntry 2 }
 
 rbNtpSecondaryServerIp OBJECT-TYPE
-	SYNTAX      IpAddress
+	SYNTAX      OCTET STRING
 	MAX-ACCESS  read-create
 	STATUS      current
 	DESCRIPTION
-	""
+	"4 bytes for ipv4 or 16 bytes for ipv6"
 	::= {  rbNtpEntry 3 }
 
 rbNtpTmz OBJECT-TYPE
 	SYNTAX      Integer32 (-12..14)
 	MAX-ACCESS  read-create
-	STATUS      current
+	STATUS      deprecated
 	DESCRIPTION
 	""
 	::= {  rbNtpEntry 4 }
@@ -3348,8 +3742,1667 @@ rbLicenseMaxValue   OBJECT-TYPE
     STATUS      current
     DESCRIPTION
             ""
-    ::= { rbLicenseEntry 3 } 	
-	
-	
-END
+    ::= { rbLicenseEntry 3 } 
 
+-- ===========================================================
+-- Radio Bridge MultiHaul radio
+-- ===========================================================
+
+rbMhBaseUnitTable   OBJECT-TYPE
+    SYNTAX      SEQUENCE OF RbMhBaseUnitEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { radioBridgeMultiHaulRadio 1 }
+
+rbMhBaseUnitEntry   OBJECT-TYPE
+    SYNTAX      RbMhBaseUnitEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        ""
+    INDEX  { buNumber }
+    ::= { rbMhBaseUnitTable 1 }
+
+RbMhBaseUnitEntry ::= SEQUENCE
+	{
+		buNumber		INTEGER,
+		buSelfMac		MacAddress,
+		buSSID			DisplayString,
+		buUserPassword	DisplayString,
+		buFrequency		INTEGER,
+		buSsidVisible		TruthValue,
+		buGuestConnection		TruthValue,
+		buMaxTerminalUnits		Integer32,
+		buTxThroughput		INTEGER,
+		buRxThroughput		INTEGER,
+		buReset 			Integer32,
+		buAccessControl		INTEGER,
+
+		buRxOctets		Counter64,
+		buTxOctets		Counter64,
+		buRxPackets		Counter64,
+		buTxPackets		Counter64,
+		buRxDiscards		Counter64,
+		buTxDiscards		Counter64,
+		buRxErrors		Counter64,
+		buTxErrors		Counter64
+	}
+
+buNumber   OBJECT-TYPE
+	SYNTAX      INTEGER
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBaseUnitEntry 1 } 
+
+buSelfMac   OBJECT-TYPE
+	SYNTAX      MacAddress
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBaseUnitEntry 2 } 
+	
+buSSID   OBJECT-TYPE
+	SYNTAX      DisplayString
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBaseUnitEntry 3 } 
+
+buUserPassword   OBJECT-TYPE
+	SYNTAX      DisplayString
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBaseUnitEntry 4 } 
+	
+buFrequency   OBJECT-TYPE
+	SYNTAX      INTEGER
+	{
+		channel-1(1),
+		channel-2(2),
+		channel-3(3)
+	}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBaseUnitEntry 5 } 
+
+buSsidVisible   OBJECT-TYPE
+	SYNTAX      TruthValue
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBaseUnitEntry 6 } 
+	
+buGuestConnection   OBJECT-TYPE
+	SYNTAX      TruthValue
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBaseUnitEntry 7 } 
+
+buMaxTerminalUnits   OBJECT-TYPE
+	SYNTAX      Integer32(1..8)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBaseUnitEntry 8 } 
+
+buTxThroughput   OBJECT-TYPE
+	SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBaseUnitEntry 9 } 
+
+buRxThroughput   OBJECT-TYPE
+	SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBaseUnitEntry 10 } 
+	
+buReset OBJECT-TYPE
+       SYNTAX      Integer32
+       MAX-ACCESS  read-write
+       STATUS      current
+       DESCRIPTION
+               "Read the variable value and then write this value for reset"
+    ::= { rbMhBaseUnitEntry 11 } 
+
+buAccessControl   OBJECT-TYPE
+	SYNTAX      INTEGER
+	{
+		by-mac(1),
+		by-name(2)
+	}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBaseUnitEntry 12 } 
+
+
+buRxOctets   OBJECT-TYPE
+    SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBaseUnitEntry 31 } 
+
+buTxOctets   OBJECT-TYPE
+    SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBaseUnitEntry 32 } 
+
+buRxPackets   OBJECT-TYPE
+    SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBaseUnitEntry 33 } 
+
+buTxPackets   OBJECT-TYPE
+    SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBaseUnitEntry 34 } 
+
+buRxDiscards   OBJECT-TYPE
+    SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBaseUnitEntry 35 } 
+
+buTxDiscards   OBJECT-TYPE
+    SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBaseUnitEntry 36 } 
+
+buRxErrors   OBJECT-TYPE
+    SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBaseUnitEntry 37 } 
+
+buTxErrors   OBJECT-TYPE
+    SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBaseUnitEntry 38 } 
+
+-- =========================================
+
+rbMhTerminalUnitTable   OBJECT-TYPE
+    SYNTAX      SEQUENCE OF RbMhTerminalUnitEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { radioBridgeMultiHaulRadio 2 }
+
+rbMhTerminalUnitEntry   OBJECT-TYPE
+    SYNTAX      RbMhTerminalUnitEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        ""
+    INDEX  { tuNumber }
+    ::= { rbMhTerminalUnitTable 1 }
+
+RbMhTerminalUnitEntry ::= SEQUENCE
+	{
+		tuNumber		INTEGER,
+		tuSelfMac		MacAddress,
+		tuSSID			DisplayString,
+		tuUserPassword	DisplayString,
+		tuFrequency		INTEGER,
+		tuTxThroughput	INTEGER,
+		tuRxThroughput	INTEGER,
+		tuScanMode		TruthValue,
+		tuStatus		INTEGER,
+		tuBuMac			MacAddress,
+		tuTxMcs			INTEGER,
+		tuSignalQuality	INTEGER,
+		tuRssi	INTEGER,
+		tuTxRateLimiter	Integer32,
+		tuBuScan		DisplayString,
+		tuReset 		Integer32,
+		tuConnectTime	TimeTicks,
+
+		tuTxPackets   	Counter64,
+		tuRxPackets   	Counter64,
+		tuTxBytes   	Counter64,
+		tuRxBytes   	Counter64,
+		tuTxErrors   	Counter64,
+		tuRxDropped   	Counter64
+	}
+
+tuNumber   OBJECT-TYPE
+	SYNTAX      INTEGER
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhTerminalUnitEntry 1 } 
+
+tuSelfMac   OBJECT-TYPE
+	SYNTAX      MacAddress
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhTerminalUnitEntry 2 } 
+	
+tuSSID   OBJECT-TYPE
+	SYNTAX      DisplayString
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhTerminalUnitEntry 3 } 
+
+tuUserPassword   OBJECT-TYPE
+	SYNTAX      DisplayString
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhTerminalUnitEntry 4 } 
+	
+tuFrequency   OBJECT-TYPE
+	SYNTAX      INTEGER
+	{
+		channel-1(1),
+		channel-2(2),
+		channel-3(3)
+	}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhTerminalUnitEntry 5 } 
+
+tuTxThroughput   OBJECT-TYPE
+	SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhTerminalUnitEntry 6 } 
+
+tuRxThroughput   OBJECT-TYPE
+	SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhTerminalUnitEntry 7 } 
+	
+tuScanMode   OBJECT-TYPE
+	SYNTAX      TruthValue
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhTerminalUnitEntry 8 } 
+	
+tuStatus   OBJECT-TYPE
+	SYNTAX      INTEGER
+	{
+		scanning(1),
+		authentication(2),
+		association(3),
+		association-rejected(4),
+		authentication-rejected(5),
+		cannot-connect-guests(6),
+		connected(7)
+	}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhTerminalUnitEntry 9 } 
+
+tuBuMac   OBJECT-TYPE
+	SYNTAX      MacAddress
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhTerminalUnitEntry 10 } 
+
+tuTxMcs   OBJECT-TYPE
+	SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhTerminalUnitEntry 11 } 
+
+tuSignalQuality   OBJECT-TYPE
+	SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhTerminalUnitEntry 12 } 
+	
+tuTxRateLimiter   OBJECT-TYPE
+	SYNTAX      Integer32(1..2500)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhTerminalUnitEntry 13 } 
+
+tuBuScan   OBJECT-TYPE
+	SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhTerminalUnitEntry 14 } 
+
+tuReset OBJECT-TYPE
+       SYNTAX      Integer32
+       MAX-ACCESS  read-write
+       STATUS      current
+       DESCRIPTION
+               "Read the variable value and then write this value for reset"
+    ::= { rbMhTerminalUnitEntry 15 } 
+
+tuConnectTime OBJECT-TYPE
+        SYNTAX TimeTicks
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+        ""
+    ::= { rbMhTerminalUnitEntry 16 } 
+		
+
+tuRssi   OBJECT-TYPE
+	SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhTerminalUnitEntry 17 } 
+	
+
+tuTxPackets   OBJECT-TYPE
+	SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhTerminalUnitEntry 31 } 
+
+tuRxPackets   OBJECT-TYPE
+	SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhTerminalUnitEntry 32 } 
+
+tuTxBytes   OBJECT-TYPE
+	SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhTerminalUnitEntry 33 } 
+	
+tuRxBytes   OBJECT-TYPE
+	SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhTerminalUnitEntry 34 } 
+	
+tuTxErrors   OBJECT-TYPE
+	SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhTerminalUnitEntry 35 } 
+
+tuRxDropped   OBJECT-TYPE
+	SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhTerminalUnitEntry 36 } 
+
+-- =========================================
+
+rbMhTerminalUnitMcsTable   OBJECT-TYPE
+    SYNTAX      SEQUENCE OF RbMhTerminalUnitMcsEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { radioBridgeMultiHaulRadio 3 }
+
+rbMhTerminalUnitMcsEntry   OBJECT-TYPE
+    SYNTAX      RbMhTerminalUnitMcsEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        ""
+    INDEX  { tuNumber, mcsIndex }
+    ::= { rbMhTerminalUnitMcsTable 1 }
+
+RbMhTerminalUnitMcsEntry ::= SEQUENCE
+	{
+		mcsIndex		INTEGER,
+		tuRxMcs  			Counter64
+	}
+
+mcsIndex   OBJECT-TYPE
+	SYNTAX      INTEGER
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhTerminalUnitMcsEntry 1 } 
+
+tuRxMcs   OBJECT-TYPE
+	SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhTerminalUnitMcsEntry 2 } 
+
+	
+-- =========================================
+
+rbMhRemTerminalUnitTable   OBJECT-TYPE
+    SYNTAX      SEQUENCE OF RbMhRemTerminalUnitEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { radioBridgeMultiHaulRadio 4 }
+
+rbMhRemTerminalUnitEntry   OBJECT-TYPE
+    SYNTAX      RbMhRemTerminalUnitEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        ""
+    INDEX  { remTuNumber }
+    ::= { rbMhRemTerminalUnitTable 1 }
+
+RbMhRemTerminalUnitEntry ::= SEQUENCE
+	{
+		remTuNumber			INTEGER,
+		remTuPort	 		Integer32,
+		remTuMac			MacAddress,
+		remTuName			DisplayString,
+		remTuStatus			INTEGER,
+		remTuAssociation	INTEGER,
+		remTuTxMcs   		INTEGER,
+		remTuSignalQuality  INTEGER,
+		remTuTxRateLimiter	Integer32,
+		remTuRowStatus		RowStatus,
+		remTuConnectTime	TimeTicks,
+		remTuRssi   		INTEGER,
+		remTuTxSector  		INTEGER,
+		remTuRemTxSector  	INTEGER,
+		
+		remTuTxPackets   	Counter64,
+		remTuRxPackets   	Counter64,
+		remTuTxBytes   		Counter64,
+		remTuRxBytes   		Counter64,
+		remTuTxErrors   	Counter64,
+		remTuRxDropped   	Counter64
+	}
+
+remTuNumber   OBJECT-TYPE
+	SYNTAX      INTEGER
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhRemTerminalUnitEntry 1 } 
+
+remTuPort OBJECT-TYPE
+	SYNTAX      Integer32
+	MAX-ACCESS  not-accessible
+	STATUS      current
+	DESCRIPTION
+	""
+    ::= { rbMhRemTerminalUnitEntry 2 } 
+
+remTuMac   OBJECT-TYPE
+	SYNTAX      MacAddress
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhRemTerminalUnitEntry 3 } 
+
+remTuName  OBJECT-TYPE
+	SYNTAX      DisplayString
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhRemTerminalUnitEntry 4 } 
+
+remTuStatus   OBJECT-TYPE
+	SYNTAX      INTEGER
+	{
+		disconnected(1),
+		connected(2)
+	}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhRemTerminalUnitEntry 5 } 
+	
+remTuAssociation   OBJECT-TYPE
+	SYNTAX      INTEGER
+	{
+		managed(1),
+		guest(2)
+	}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            "cannot be assigned on creation but can be changed from guest to managed"
+    ::= { rbMhRemTerminalUnitEntry 6 } 
+
+remTuTxMcs   OBJECT-TYPE
+	SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhRemTerminalUnitEntry 7 } 
+	
+remTuSignalQuality   OBJECT-TYPE
+	SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhRemTerminalUnitEntry 8 } 
+	
+remTuTxRateLimiter   OBJECT-TYPE
+	SYNTAX      Integer32(1..2500)
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhRemTerminalUnitEntry 9 } 
+
+remTuRowStatus OBJECT-TYPE
+    SYNTAX      RowStatus
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        ""
+    ::= { rbMhRemTerminalUnitEntry 10 } 
+
+remTuConnectTime OBJECT-TYPE
+        SYNTAX TimeTicks
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+        ""
+    ::= { rbMhRemTerminalUnitEntry 11 } 
+		
+remTuRssi   OBJECT-TYPE
+	SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhRemTerminalUnitEntry 12 } 
+	
+remTuTxSector   OBJECT-TYPE
+	SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhRemTerminalUnitEntry 13 } 
+
+remTuRemTxSector   OBJECT-TYPE
+	SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhRemTerminalUnitEntry 14 } 
+	
+	
+	
+remTuTxPackets   OBJECT-TYPE
+	SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhRemTerminalUnitEntry 31 } 
+
+remTuRxPackets   OBJECT-TYPE
+	SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhRemTerminalUnitEntry 32 } 
+
+remTuTxBytes   OBJECT-TYPE
+	SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhRemTerminalUnitEntry 33 } 
+	
+remTuRxBytes   OBJECT-TYPE
+	SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhRemTerminalUnitEntry 34 } 
+	
+remTuTxErrors   OBJECT-TYPE
+	SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhRemTerminalUnitEntry 35 } 
+
+remTuRxDropped   OBJECT-TYPE
+	SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhRemTerminalUnitEntry 36 } 
+
+-- =========================================
+
+rbMhRemTerminalUnitMcsTable   OBJECT-TYPE
+    SYNTAX      SEQUENCE OF RbMhRemTerminalUnitMcsEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { radioBridgeMultiHaulRadio 5 }
+
+rbMhRemTerminalUnitMcsEntry   OBJECT-TYPE
+    SYNTAX      RbMhRemTerminalUnitMcsEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        ""
+    INDEX  { tuNumber, mcsIndex }
+    ::= { rbMhRemTerminalUnitMcsTable 1 }
+
+RbMhRemTerminalUnitMcsEntry ::= SEQUENCE
+	{
+		remTuRxMcs  			Counter64
+	}
+
+remTuRxMcs   OBJECT-TYPE
+	SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhRemTerminalUnitMcsEntry 2 } 
+
+-- ===========================================================
+-- Radio Bridge MultiHaul networking
+-- ===========================================================
+
+MhBridgePort ::= TEXTUAL-CONVENTION
+    DISPLAY-HINT "2d.2d.2d"
+    STATUS       current
+    DESCRIPTION
+            "6 bytes:
+				0,1 bytes - eth port ifIndex
+				2,3 bytes - s-vlan, zero means not used
+				4,5 bytes - vlan (c-vlan), zero means not used
+				in each field first byte is most significant
+			"
+    SYNTAX       OCTET STRING (SIZE (6))
+
+MhBridgePortsList ::= TEXTUAL-CONVENTION
+    DISPLAY-HINT "2d."
+    STATUS       current
+    DESCRIPTION
+            "list of MhBridgePort"
+    SYNTAX       OCTET STRING
+	
+rbMhBridgeTable   OBJECT-TYPE
+    SYNTAX      SEQUENCE OF RbMhBridgeEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { radioBridgeMultiHaulNetwork 1 }
+
+rbMhBridgeEntry   OBJECT-TYPE
+    SYNTAX      RbMhBridgeEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        ""
+    INDEX  { mhBridgeId }
+    ::= { rbMhBridgeTable 1 }
+
+RbMhBridgeEntry ::= SEQUENCE
+	{
+		mhBridgeId		INTEGER,
+		mhBridgeName		DisplayString,
+		mhBridgePorts		MhBridgePortsList,
+		mhBridgePortsCli	DisplayString,
+		mhBridgeRowStatus	RowStatus
+	}
+
+mhBridgeId   OBJECT-TYPE
+	SYNTAX      INTEGER
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBridgeEntry 1 } 
+
+mhBridgeName  OBJECT-TYPE
+	SYNTAX      DisplayString
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBridgeEntry 2 } 
+
+mhBridgePorts  OBJECT-TYPE
+	SYNTAX      MhBridgePortsList
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBridgeEntry 3 } 
+	
+mhBridgePortsCli  OBJECT-TYPE
+	SYNTAX      DisplayString
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+            "cli string"
+    ::= { rbMhBridgeEntry 4 } 
+
+mhBridgeRowStatus OBJECT-TYPE
+    SYNTAX      RowStatus
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        ""
+    ::= { rbMhBridgeEntry 5 } 
+	
+	
+-- =========================================
+
+rbMhBridgePortTable   OBJECT-TYPE
+    SYNTAX      SEQUENCE OF RbMhBridgePortEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { radioBridgeMultiHaulNetwork 2 }
+
+rbMhBridgePortEntry   OBJECT-TYPE
+    SYNTAX      RbMhBridgePortEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        ""
+    INDEX  { mhBridgePortId }
+    ::= { rbMhBridgePortTable 1 }
+
+RbMhBridgePortEntry ::= SEQUENCE
+	{
+		mhBridgePortId			MhBridgePort,
+		mhBridgePortEthType		DisplayString,
+		mhBridgePortOwner		INTEGER,
+		mhBridgePortCliName		DisplayString,
+
+		mhBridgePortInOctets   			Counter64,
+		mhBridgePortInPackets  			Counter64,
+		mhBridgePortInMcastPackets  	Counter64,
+		mhBridgePortInErrorPackets  	Counter64,
+		mhBridgePortInDiscardPackets	Counter64,
+		mhBridgePortOutOctets   		Counter64,
+		mhBridgePortOutPackets  		Counter64,
+		mhBridgePortOutErrorPackets  	Counter64,
+		mhBridgePortOutDiscardPackets	Counter64
+	}
+	
+mhBridgePortId   OBJECT-TYPE
+	SYNTAX      MhBridgePort
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBridgePortEntry 1 } 
+
+mhBridgePortEthType  OBJECT-TYPE
+	SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBridgePortEntry 3 } 
+	
+mhBridgePortOwner  OBJECT-TYPE
+	SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "bridge id of owner bridge"
+    ::= { rbMhBridgePortEntry 4 } 
+
+mhBridgePortCliName  OBJECT-TYPE
+	SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBridgePortEntry 5 } 
+
+	
+mhBridgePortInOctets   OBJECT-TYPE
+	SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBridgePortEntry 31 } 
+
+mhBridgePortInPackets   OBJECT-TYPE
+	SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBridgePortEntry 32 } 
+
+mhBridgePortInMcastPackets   OBJECT-TYPE
+	SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBridgePortEntry 33 } 
+
+mhBridgePortInErrorPackets   OBJECT-TYPE
+	SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBridgePortEntry 34 } 
+
+mhBridgePortInDiscardPackets   OBJECT-TYPE
+	SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBridgePortEntry 35 } 
+	
+mhBridgePortOutOctets   OBJECT-TYPE
+	SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBridgePortEntry 36 } 
+
+mhBridgePortOutPackets   OBJECT-TYPE
+	SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBridgePortEntry 37 } 
+
+mhBridgePortOutErrorPackets   OBJECT-TYPE
+	SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBridgePortEntry 38 } 
+
+mhBridgePortOutDiscardPackets   OBJECT-TYPE
+	SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhBridgePortEntry 39 } 
+
+-- =========================================
+
+rbMhFdbTable   OBJECT-TYPE
+    SYNTAX      SEQUENCE OF RbMhFdbEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { radioBridgeMultiHaulNetwork 3 }
+
+
+rbMhFdbEntry   OBJECT-TYPE
+    SYNTAX      RbMhFdbEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        ""
+    INDEX  { mhFdbBridgeId, mhFdbAddress }
+    ::= { rbMhFdbTable 1 }
+
+RbMhFdbEntry ::= SEQUENCE
+	{
+		mhFdbBridgeId		INTEGER,
+        mhFdbAddress  		MacAddress,
+		mhFdbPortId			MhBridgePort,
+        mhFdbStatus			INTEGER
+	}
+
+mhFdbBridgeId  OBJECT-TYPE
+       SYNTAX      INTEGER
+	   MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+               ""
+    ::= { rbMhFdbEntry 1 } 
+
+mhFdbAddress   OBJECT-TYPE
+	SYNTAX      MacAddress
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhFdbEntry 2 } 
+	
+mhFdbPortId   OBJECT-TYPE
+	SYNTAX      MhBridgePort
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbMhFdbEntry 3 } 
+
+mhFdbStatus  OBJECT-TYPE
+    SYNTAX      INTEGER
+    {
+		learned(3),
+        self(4),
+        mgmt(5)
+    }
+	MAX-ACCESS  read-only
+	STATUS      current
+    DESCRIPTION
+               ""
+    ::= { rbMhFdbEntry 4 } 
+
+
+
+-- ===========================================================
+-- ===========================================================
+
+rb8021xCommonTable     OBJECT-TYPE 
+    SYNTAX      SEQUENCE OF Rb8021xCommonEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { radioBridge8021x 1 }
+
+rb8021xCommonEntry   OBJECT-TYPE
+    SYNTAX      Rb8021xCommonEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        ""
+    INDEX  { rb8021xCommonNumber }
+    ::= { rb8021xCommonTable 1 }
+
+Rb8021xCommonEntry ::= SEQUENCE
+	{
+	    rb8021xCommonNumber		INTEGER,
+	    rb8021xCommonNasId  	DisplayString,
+	    rb8021xCommonNasIpIndex  	INTEGER,
+	    rb8021xCommonReauthPeriod	INTEGER
+	}
+
+rb8021xCommonNumber  OBJECT-TYPE
+       SYNTAX      INTEGER
+       MAX-ACCESS  not-accessible
+       STATUS      current
+       DESCRIPTION
+               ""
+       ::= { rb8021xCommonEntry  1 }
+
+rb8021xCommonNasId  OBJECT-TYPE
+       SYNTAX      DisplayString
+       MAX-ACCESS  read-write
+       STATUS      current
+       DESCRIPTION
+               ""
+       ::= { rb8021xCommonEntry  2 }
+
+rb8021xCommonNasIpIndex  OBJECT-TYPE
+       SYNTAX      INTEGER
+       MAX-ACCESS  read-write
+       STATUS      current
+       DESCRIPTION
+               ""
+       ::= { rb8021xCommonEntry  3 }
+
+rb8021xCommonReauthPeriod  OBJECT-TYPE
+       SYNTAX      INTEGER
+       MAX-ACCESS  read-write
+       STATUS      current
+       DESCRIPTION
+               ""
+       ::= { rb8021xCommonEntry  4 }
+
+-- ==================
+
+rb8021xServerTable     OBJECT-TYPE 
+    SYNTAX      SEQUENCE OF Rb8021xServerEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { radioBridge8021x 2 }
+
+rb8021xServerEntry   OBJECT-TYPE
+    SYNTAX      Rb8021xServerEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        ""
+    INDEX  { rb8021xServerId }
+    ::= { rb8021xServerTable 1 }
+
+Rb8021xServerEntry ::= SEQUENCE
+	{
+	    rb8021xServerId		INTEGER,
+	    rb8021xServerIpAddr		IpAddress,
+	    rb8021xServerPort		INTEGER,
+	    rb8021xServerSharedSecret	DisplayString
+	}
+
+rb8021xServerId  OBJECT-TYPE
+      SYNTAX      INTEGER
+      MAX-ACCESS  not-accessible
+      STATUS      current
+      DESCRIPTION
+               ""
+      ::= { rb8021xServerEntry  1 }
+	
+
+rb8021xServerIpAddr  OBJECT-TYPE
+      SYNTAX      IpAddress
+      MAX-ACCESS  read-write
+      STATUS      current
+      DESCRIPTION
+               ""
+      ::= { rb8021xServerEntry  2 }
+
+rb8021xServerPort  OBJECT-TYPE
+      SYNTAX      INTEGER
+      MAX-ACCESS  read-write
+      STATUS      current
+      DESCRIPTION
+               ""
+      ::= { rb8021xServerEntry  3 }
+	
+rb8021xServerSharedSecret  OBJECT-TYPE
+      SYNTAX      DisplayString
+      MAX-ACCESS  read-write
+      STATUS      current
+      DESCRIPTION
+               ""
+      ::= { rb8021xServerEntry  4 }
+	
+
+
+-- ==================
+
+rb8021xTable     OBJECT-TYPE 
+    SYNTAX      SEQUENCE OF Rb8021xEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { radioBridge8021x 3 }
+
+rb8021xEntry   OBJECT-TYPE
+    SYNTAX      Rb8021xEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        ""
+    INDEX { rb8021xEthNum }
+    ::= { rb8021xTable 1 }
+
+Rb8021xEntry ::= SEQUENCE
+	{
+	    rb8021xEthNum	INTEGER,
+	    rb8021xAdmin	INTEGER,
+	    rb8021xStatus	INTEGER
+	}
+
+rb8021xEthNum   OBJECT-TYPE
+    SYNTAX      INTEGER
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rb8021xEntry 1 } 
+	
+
+rb8021xAdmin   OBJECT-TYPE
+    SYNTAX      INTEGER
+    {
+	enabled(1),
+	disabled(2)
+    }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rb8021xEntry 2 } 
+	
+rb8021xStatus   OBJECT-TYPE
+    SYNTAX      INTEGER
+    {
+	not-controlled(1),
+	controlled-open(2),
+	controlled-closed(3)
+    }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rb8021xEntry 3 } 
+	
+
+-- ===========================================================
+-- ===========================================================
+
+rbTuConfigTable     OBJECT-TYPE 
+    SYNTAX      SEQUENCE OF RbTuConfigEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { radioBridgeTuConfig 1 }
+
+rbTuConfigEntry   OBJECT-TYPE
+    SYNTAX      RbTuConfigEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        ""
+    INDEX { tuConfigSnmpIndex }
+    ::= { rbTuConfigTable 1 }
+
+RbTuConfigEntry ::= SEQUENCE
+	{
+	    tuConfigSnmpIndex	INTEGER,
+	    tuConfigTuId		INTEGER,
+	    tuConfigString		DisplayString,
+	    tuConfigStatus		DisplayString,
+	    tuConfigRowStatus	RowStatus
+	}
+
+
+tuConfigSnmpIndex  OBJECT-TYPE
+    SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbTuConfigEntry 1 } 
+	
+tuConfigTuId   OBJECT-TYPE
+	SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbTuConfigEntry 2 } 
+
+tuConfigString   OBJECT-TYPE
+	SYNTAX      DisplayString
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbTuConfigEntry 3 } 
+
+tuConfigStatus   OBJECT-TYPE
+	SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbTuConfigEntry 4 } 
+
+tuConfigRowStatus OBJECT-TYPE
+    SYNTAX      RowStatus
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        ""
+    ::= { rbTuConfigEntry 5 } 
+
+
+-- ===========================================================
+-- ===========================================================
+
+RulesVlansList ::= TEXTUAL-CONVENTION
+    DISPLAY-HINT "2d."
+    STATUS       current
+    DESCRIPTION
+            "list of MhBridgePort"
+    SYNTAX       OCTET STRING
+
+
+rbRulesBridgePortTable  OBJECT-TYPE 
+    SYNTAX      SEQUENCE OF RbRulesBridgePortEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { radioBridgeRules 1 }
+
+
+rbRulesBridgePortEntry   OBJECT-TYPE
+    SYNTAX      RbRulesBridgePortEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        ""
+    INDEX { rbRulesBridgePortId }
+    ::= { rbRulesBridgePortTable 1 }
+
+
+RbRulesBridgePortEntry ::= SEQUENCE
+	{
+	    rbRulesBridgePortId				INTEGER,
+	    rbRulesBridgePortType			INTEGER,
+	    rbRulesBridgePortMemberVlans	RulesVlansList,
+	    rbRulesBridgePortPvid			INTEGER,
+	    rbRulesBridgePortExcludeVlans	OCTET STRING,
+	    rbRulesBridgePortOutOfBand		TruthValue
+	}
+
+rbRulesBridgePortId  OBJECT-TYPE
+    SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbRulesBridgePortEntry 1 } 
+
+rbRulesBridgePortType  OBJECT-TYPE
+    SYNTAX      INTEGER   { customer(0), provider(1) }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbRulesBridgePortEntry 2 } 
+
+rbRulesBridgePortMemberVlans  OBJECT-TYPE
+    SYNTAX      RulesVlansList
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbRulesBridgePortEntry 3 } 
+
+rbRulesBridgePortPvid  OBJECT-TYPE
+    SYNTAX      INTEGER
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            "0..4094, 4097 for none"
+    ::= { rbRulesBridgePortEntry 4 } 
+
+
+rbRulesBridgePortExcludeVlans  OBJECT-TYPE
+    SYNTAX      OCTET STRING
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbRulesBridgePortEntry 5 } 
+
+rbRulesBridgePortOutOfBand  OBJECT-TYPE
+    SYNTAX      TruthValue
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbRulesBridgePortEntry 6 } 
+
+-- ===================
+
+
+rbRulesBridgeRuleTable  OBJECT-TYPE 
+    SYNTAX      SEQUENCE OF RbRulesBridgeRuleEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { radioBridgeRules 2 }
+
+rbRulesBridgeRuleEntry   OBJECT-TYPE
+    SYNTAX      RbRulesBridgeRuleEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        ""
+    INDEX { rbRulesBridgePortId, rbRulesBridgeRuleId }
+    ::= { rbRulesBridgeRuleTable 1 }
+
+RbRulesBridgeRuleEntry ::= SEQUENCE
+	{
+	    rbRulesBridgeRulePortId			INTEGER,
+	    rbRulesBridgeRuleId				INTEGER,
+	    rbRulesBridgeRuleRowStatus		RowStatus,
+	    rbRulesBridgeRuleClassifyVlans	RulesVlansList,
+	    rbRulesBridgeRuleType			INTEGER,
+	    rbRulesBridgeRuleEgressVlan		INTEGER
+	}
+
+rbRulesBridgeRulePortId  OBJECT-TYPE
+    SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbRulesBridgeRuleEntry 1 } 
+
+
+rbRulesBridgeRuleId  OBJECT-TYPE
+    SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbRulesBridgeRuleEntry 2 } 
+
+
+rbRulesBridgeRuleRowStatus OBJECT-TYPE
+    SYNTAX      RowStatus
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+        ""
+    ::= { rbRulesBridgeRuleEntry 3 } 
+
+rbRulesBridgeRuleClassifyVlans  OBJECT-TYPE
+    SYNTAX      RulesVlansList
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbRulesBridgeRuleEntry 4 } 
+
+rbRulesBridgeRuleType  OBJECT-TYPE
+    SYNTAX      INTEGER   { add(1), translate(2) }
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbRulesBridgeRuleEntry 5 } 
+
+rbRulesBridgeRuleEgressVlan  OBJECT-TYPE
+    SYNTAX      INTEGER
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { rbRulesBridgeRuleEntry 6 } 
+
+-- ===================
+
+rbSfpDdmTable  OBJECT-TYPE 
+    SYNTAX      SEQUENCE OF RbSfpDdmEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            "A list of SFP interface entries.
+            The table includes one entry for each SFP interface,
+            where the SFP module is present."
+    ::= { radioBridgeSfp 1 }
+
+rbSfpDdmEntry   OBJECT-TYPE
+    SYNTAX      RbSfpDdmEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+            "An entry containing Digital Diagnostics Monitoring information
+            applicable to a particular SFP interface."
+    INDEX { rbSfpIndex }
+    ::= { rbSfpDdmTable 1 }
+
+RbSfpDdmEntry ::= SEQUENCE
+	{
+	    rbSfpIndex				Unsigned32,
+	    rbSfpTemperature		Integer32,
+	    rbSfpVcc				Unsigned32,
+	    rbSfpTxBias				Unsigned32,
+	    rbSfpTxPower			Unsigned32,
+	    rbSfpRxPower			Unsigned32
+	}
+
+rbSfpIndex  OBJECT-TYPE
+    SYNTAX      Unsigned32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "Specifies the index of the entry in the IF-MIB table
+            associated with the current SFP interface."
+    ::= { rbSfpDdmEntry 1 } 
+
+rbSfpTemperature  OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "Internally measured transceiver temperature.
+			Represented as a 16 bit signed twos complement value
+			in increments of 1/256 degrees Celsius,
+			yielding a total range of -128C to +128C."
+    ::= { rbSfpDdmEntry 2 } 
+
+rbSfpVcc  OBJECT-TYPE
+    SYNTAX      Unsigned32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "Internally measured transceiver supply voltage.
+			Represented as a 16 bit unsigned integer with the voltage defined
+			as the full 16 bit value (0 - 65535) with LSB equal to 100 uVolt,
+			yielding a total range of 0 to +6.55 Volts."
+    ::= { rbSfpDdmEntry 3 } 
+
+rbSfpTxBias  OBJECT-TYPE
+    SYNTAX      Unsigned32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "Measured TX bias current in uA.
+			Represented as a 16 bit unsigned integer with the current
+			defined as the full 16 bit value (0 - 65535) with LSB equal to 2 uA,
+			yielding a total range of 0 to 131 mA."
+    ::= { rbSfpDdmEntry 4 } 
+
+rbSfpTxPower  OBJECT-TYPE
+    SYNTAX      Unsigned32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "Measured TX output power in mW.
+			Represented as a 16 bit unsigned integer with the power defined
+			as the full 16 bit value (0 - 65535) with LSB equal to 0.1 uW,
+			yielding a total range of 0 to 6.5535 mW (~ -40 to +8.2 dBm)."
+    ::= { rbSfpDdmEntry 5 } 
+
+rbSfpRxPower  OBJECT-TYPE
+    SYNTAX      Unsigned32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "Measured RX received optical power in mW.
+			Value can represent either average received power or
+			OMA depending upon how bit 3 of byte 92 (A0h) is set.
+			Represented as a 16 bit unsigned integer with the power defined
+			as the full 16 bit value (0 - 65535) with LSB equal to 0.1 uW,
+			yielding a total range of 0 to 6.5535 mW (~ -40 to +8.2 dBm)."
+    ::= { rbSfpDdmEntry 6 } 
+
+rbIeee1588Admin  OBJECT-TYPE
+    SYNTAX      INTEGER
+    {
+        up(1),
+        down(2)
+    }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { radioBridgeIeee1588 1 }
+
+rbIeee1588Operational  OBJECT-TYPE
+    SYNTAX      INTEGER
+    {
+        up(1),
+        down(2),
+        unknown(3)
+    }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { radioBridgeIeee1588 2 }
+
+rbExtendMmAdminStatus  OBJECT-TYPE
+    SYNTAX      INTEGER
+    {
+        enabled(1),
+        disabled(2)
+    }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { radioBridgeExtendMm 1 }
+
+rbExtendMmMainPathOperStatus  OBJECT-TYPE
+    SYNTAX      ExtendMmPathOperStatus
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { radioBridgeExtendMm 2 }
+
+rbExtendMmBackupPathOperStatus  OBJECT-TYPE
+    SYNTAX      ExtendMmPathOperStatus
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { radioBridgeExtendMm 3 }
+
+rbExtendMmRole  OBJECT-TYPE
+    SYNTAX      INTEGER
+    {
+        slave(1),
+        master(2)
+    }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { radioBridgeExtendMm 4 }
+
+rbExtendMmPortNum  OBJECT-TYPE
+    SYNTAX      INTEGER
+    {
+        eth1(2),
+        eth2(3)
+    }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { radioBridgeExtendMm 5 }
+
+rbExtendMmSwitchMode  OBJECT-TYPE
+    SYNTAX      INTEGER
+    {
+        auto(0),
+        main(1),
+        backup(2)
+    }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+            ""
+    ::= { radioBridgeExtendMm 6 }
+
+END

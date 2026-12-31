@@ -1,0 +1,1056 @@
+--
+-- SVN: $Rev: 28704 $ - $Date: 2012-06-15 16:37:00 +0200 (fr, 15 jun 2012) $
+--
+
+VIGW-PLAT-TS-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+  MODULE-IDENTITY, OBJECT-TYPE, Integer32, Counter32, Counter64
+    FROM SNMPv2-SMI
+  DisplayString, TEXTUAL-CONVENTION, DateAndTime, TruthValue
+    FROM SNMPv2-TC
+  OBJECT-GROUP, MODULE-COMPLIANCE
+    FROM SNMPv2-CONF
+  vigwPlatformMIBs
+    FROM VIGW-BASE-MIB
+  AlarmStatus, Uint32, UTF8String, OnOffFlag
+    FROM VIGW-TC-MIB;
+
+
+vigwPlatformTsMIB MODULE-IDENTITY
+  LAST-UPDATED  "201001280000Z"  -- January 28, 2010
+  ORGANIZATION  "N.A."
+  CONTACT-INFO  "N.A."  
+  DESCRIPTION   "This MIB module describes objects to extract information
+                 from a DVB/MPEG-2 transport stream processing entity
+                 within a product."                                      
+
+  REVISION      "201001280000Z"  -- January 28, 2010
+  DESCRIPTION   "Added tsPcrStatusTable."
+                 
+  REVISION      "200911260000Z"  -- November 26, 2009
+  DESCRIPTION   "Added tsPacketLength to tsStatusEntry. Added tsInConfigTable."
+                 
+  REVISION      "200903050000Z"  -- March 5, 2009
+  DESCRIPTION   "Added tsFormat and tsTsMode as new parameters."
+
+  REVISION      "200806030000Z"  -- June 3, 2008
+  DESCRIPTION   "Version 0.9 - Final draft."
+
+  REVISION      "200804270000Z"  -- April 27, 2008
+  DESCRIPTION   "Updated with reset statistics option and alarm ID status export."
+
+  REVISION      "200711260000Z"  -- November 26, 2007
+  DESCRIPTION   "Second draft version with PID and Service info"
+  ::= { vigwPlatformMIBs 1 }
+
+
+tsNotifications OBJECT IDENTIFIER ::= { vigwPlatformTsMIB 0 }
+tsObjects       OBJECT IDENTIFIER ::= { vigwPlatformTsMIB 1 }
+tsConformance   OBJECT IDENTIFIER ::= { vigwPlatformTsMIB 2 }
+
+
+tsPidObjects      OBJECT IDENTIFIER ::= { tsObjects 2 }
+tsServiceObjects  OBJECT IDENTIFIER ::= { tsObjects 3 }
+
+
+--
+-- Textual conventions
+--
+
+PIDPlusOne ::= TEXTUAL-CONVENTION
+  DISPLAY-HINT  "x"
+  STATUS        current
+  DESCRIPTION   "An object of type PIDPlusOne represents an MPEG-2 PID number.
+                 The numeric value of the object is the PID + 1, to allow for
+                 its use as a table index."
+  REFERENCE     "ISO 13818-1 2.1.32"
+  SYNTAX        Integer32 (1..8192)
+
+
+PIDValue ::= TEXTUAL-CONVENTION
+  DISPLAY-HINT  "x"
+  STATUS        current
+  DESCRIPTION   "A PID value as defined in the MPEG-2 system specification."
+  REFERENCE     "ISO 13818-1 2.1.32"
+  SYNTAX        Integer32 (0..8191)
+
+
+ServiceId ::= TEXTUAL-CONVENTION
+  DISPLAY-HINT  "x"
+  STATUS        current
+  DESCRIPTION   "Allowed values of program_number/service_id. Note that zero
+                 is used in the PAT to represent the NIT PID and so will never
+                 occur as a service_id in any of the tables in this document."
+  SYNTAX        Integer32 (1..65535)
+
+
+GlobalPortId ::= TEXTUAL-CONVENTION
+  DISPLAY-HINT  "d"
+  STATUS        current
+  DESCRIPTION   "Defines an integer that uniquely identifies a transport stream 
+                 within a unit. May correspond to an external physical port, but this
+                 is not a requirement."
+  SYNTAX        Integer32 (1..65535)
+
+
+--
+-- Objects
+--
+
+
+-- Overall TS status
+
+tsStatusTable  OBJECT-TYPE
+  SYNTAX       SEQUENCE OF TsStatusEntry
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION  "Main transport stream status table. Contains top level information
+                for an MPEG-2 transport stream."
+::= { tsObjects 1 }
+
+
+tsStatusEntry OBJECT-TYPE
+  SYNTAX      TsStatusEntry
+  MAX-ACCESS  not-accessible
+  STATUS      current
+  DESCRIPTION "An entry in the tsStatusTable."
+  INDEX       { tsGlobalPortId }
+::= { tsStatusTable 1 }
+
+
+TsStatusEntry ::= SEQUENCE {
+  tsGlobalPortId      GlobalPortId,
+  tsSyncDetected      INTEGER,
+  tsAlarmStatus       AlarmStatus,
+  tsAlarmStatusText   DisplayString,
+  tsTotalBitrate      Uint32,
+  tsEffectiveBitrate  Uint32,
+  tsLabel             DisplayString,
+  tsResetStatistics   Uint32,
+  tsFormat            INTEGER,
+  tsTsMode            INTEGER,
+  tsResetStatisticsT1 DateAndTime,
+  tsResetStatisticsT2 DateAndTime,
+  tsPacketLength      INTEGER
+  
+}
+
+tsGlobalPortId OBJECT-TYPE
+  SYNTAX       GlobalPortId
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION "This is a unique index that describes this TS entry within the product.
+               It may e.g. be a physical port number, but the allocation of this ID is
+               product specific."
+  ::= { tsStatusEntry 1 }
+
+
+tsSyncDetected OBJECT-TYPE
+  SYNTAX       INTEGER { noSync(0), sync(1) }
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION "This flag indicates whether the actual transport stream is in sync or not.
+               For output streams, the value is always sync(1)."
+  ::= { tsStatusEntry 2 }
+
+
+tsAlarmStatus  OBJECT-TYPE
+  SYNTAX       AlarmStatus
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION "This value indicates the top level alarm status for this particular 
+               transport stream."
+  ::= { tsStatusEntry 3 }
+
+
+tsAlarmStatusText  OBJECT-TYPE
+  SYNTAX       DisplayString
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "Text describing the top level (most severe) alarm status."
+  ::= { tsStatusEntry 4 }
+
+
+tsTotalBitrate  OBJECT-TYPE
+  SYNTAX       Uint32
+  UNITS        "bit/s"  
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The total bitrate of the transport stream, including NULL packets.
+                The rate is measured in bits per second."
+  ::= { tsStatusEntry 5 }
+
+  
+tsEffectiveBitrate  OBJECT-TYPE
+  SYNTAX       Uint32
+  UNITS        "bit/s"  
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The effective bitrate of the transport stream, excluding NULL packets.
+                The rate is measured in bits per second."
+  ::= { tsStatusEntry 6 }
+
+
+tsLabel OBJECT-TYPE
+  SYNTAX       DisplayString
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "A textual label that describes the TS source."
+  ::= { tsStatusEntry 7 }
+
+
+tsResetStatistics OBJECT-TYPE
+  SYNTAX       Uint32
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "A write to this variable forces a global reset of all alarm counters for
+                the port."
+  ::= { tsStatusEntry 8 }
+                              
+tsFormat  OBJECT-TYPE
+  SYNTAX       INTEGER {
+                  dvbasi(0),
+                  smpte310m(1)
+               }
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "Specifies the input format which will be used. 
+                The device needs to be in the ATSC + DVB mode 
+                for this parameter to have an effect."
+  ::= { tsStatusEntry 9 }
+
+tsTsMode  OBJECT-TYPE
+  SYNTAX       INTEGER {
+                  dvb(2),
+                  atsc(3)
+               }
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "Specifies the table configuration to use.
+                The device needs to be in the ATSC + DVB mode 
+                for this parameter to have an effect."
+  ::= { tsStatusEntry 10 }
+
+
+tsResetStatisticsT1 OBJECT-TYPE
+  SYNTAX        DateAndTime
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Local time of last counter reset on top level"
+  ::= { tsStatusEntry 11 }
+
+tsResetStatisticsT2 OBJECT-TYPE
+  SYNTAX        DateAndTime
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Local time of last counter reset on any sub-node. 
+                T2 may be different from T1 if counters are cleared 
+                from GUI on a sub-node."
+  ::= { tsStatusEntry 12 }
+
+tsPacketLength OBJECT-TYPE
+  SYNTAX          INTEGER {
+                  packetLength188(188),
+                  packetLength204(204)
+                  }
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "MPEG-2 TS packet length."
+  ::= { tsStatusEntry 13 }
+  
+
+-- PID information
+
+
+tsPidStatusTable OBJECT-TYPE
+  SYNTAX       SEQUENCE OF TsPidStatusEntry
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION  "Status table for PIDs detected for a particular transport stream."
+::= { tsPidObjects 1 }
+
+
+tsPidStatusEntry OBJECT-TYPE
+  SYNTAX        TsPidStatusEntry
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "An entry in the PID status table"
+  INDEX         { tsPidGlobalPortId, tsPidValue }
+::= { tsPidStatusTable 1 }
+
+
+TsPidStatusEntry ::= SEQUENCE {
+  tsPidGlobalPortId          GlobalPortId,
+  tsPidValue                 PIDPlusOne,
+  tsPidBitrate               Uint32,
+  tsPidMaxBitrate            Uint32,
+  tsPidMinBitrate            Uint32,
+  tsPidHasPcr                INTEGER,
+  tsPidScramblingBits        Integer32,
+  tsPidHasCCErrors           INTEGER,
+  tsPidNumCCErrors           Uint32,
+  tsPidPriority              Integer32,
+  tsPidAverageBitrate        Uint32,
+  tsPidAverageMaxBitrate     Uint32,
+  tsPidAverageMinBitrate     Uint32
+  }
+
+
+tsPidGlobalPortId OBJECT-TYPE
+  SYNTAX        GlobalPortId
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "The identity of the transport stream this entry belongs to."
+::= { tsPidStatusEntry 1 }
+
+
+tsPidValue OBJECT-TYPE
+  SYNTAX        PIDPlusOne
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "PID value + 1 for the PID entry this node applies for."
+::= { tsPidStatusEntry 2 }
+
+
+tsPidBitrate OBJECT-TYPE
+  SYNTAX        Uint32
+  UNITS         "bit/s"
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The current bitrate for this PID"
+::= { tsPidStatusEntry 3 }
+
+
+tsPidMaxBitrate OBJECT-TYPE
+  SYNTAX        Uint32
+  UNITS         "bit/s"
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The maximum value of the PID bitrate since the counter was last reset."
+::= { tsPidStatusEntry 4 }
+
+
+tsPidMinBitrate OBJECT-TYPE
+  SYNTAX        Uint32
+  UNITS         "bit/s"
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The minimum value of the PID bitrate since the counter was last reset."
+::= { tsPidStatusEntry 5 }
+
+
+tsPidHasPcr OBJECT-TYPE
+  SYNTAX        INTEGER { pcrNotPresent(0), pcrPresent(1)  }
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Indicates if PCR is present or not for this PID."
+::= { tsPidStatusEntry 6 }
+
+
+tsPidScramblingBits OBJECT-TYPE
+  SYNTAX        Integer32 (0..3)
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Contains the two scrambling bits for this PID."
+::= { tsPidStatusEntry 7 }
+
+
+tsPidHasCCErrors OBJECT-TYPE
+  SYNTAX        INTEGER { noError(0), error(1) }
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Indicates if CC errors are currently present for this PID."
+::= { tsPidStatusEntry 8 }
+
+
+tsPidNumCCErrors OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "PID CC error counter."
+::= { tsPidStatusEntry 9 }
+
+
+tsPidPriority   OBJECT-TYPE
+  SYNTAX        Integer32 (0..1)
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The value of the PID priority bit."
+::= { tsPidStatusEntry 10 }
+
+tsPidAverageBitrate OBJECT-TYPE
+  SYNTAX        Uint32
+  UNITS         "bit/s"
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The average current bitrate for this PID"
+::= { tsPidStatusEntry 11 }
+
+
+tsPidAverageMaxBitrate OBJECT-TYPE
+  SYNTAX        Uint32
+  UNITS         "bit/s"
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The average maximum value of the PID bitrate since the counter was last reset."
+::= { tsPidStatusEntry 12 }
+
+
+tsPidAverageMinBitrate OBJECT-TYPE
+  SYNTAX        Uint32
+  UNITS         "bit/s"
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The average minimum value of the PID bitrate since the counter was last reset."
+::= { tsPidStatusEntry 13 }
+
+
+
+-- Service information
+
+
+tsServiceStatusTable OBJECT-TYPE
+  SYNTAX       SEQUENCE OF TsServiceStatusEntry
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION  "Status table for services detected for a particular transport stream."
+::= { tsServiceObjects 1 }
+
+
+tsServiceStatusEntry OBJECT-TYPE
+  SYNTAX        TsServiceStatusEntry
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "An entry in the Service status table"
+  INDEX         { tsServiceGlobalPortId, tsServiceId }
+::= { tsServiceStatusTable 1 }
+
+
+TsServiceStatusEntry ::= SEQUENCE {
+  tsServiceGlobalPortId     GlobalPortId,
+  tsServiceId               ServiceId,
+  tsServiceAlarmStatus      AlarmStatus,
+  tsServiceAlarmStatusText  UTF8String,
+  tsServiceName             UTF8String,
+  tsServiceProvider         UTF8String,
+  tsServiceBitrate          Uint32,
+  tsServiceMaxBitrate       Uint32,
+  tsServiceMinBitrate       Uint32,
+  tsServicePcrPid           PIDValue,
+  tsServicePMTPid           PIDValue,
+  tsServiceType             Integer32,
+  tsServiceScrambled        INTEGER
+  }
+
+
+tsServiceGlobalPortId OBJECT-TYPE
+  SYNTAX        GlobalPortId
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "The identity of the transport stream this entry belongs to."
+::= { tsServiceStatusEntry 1 }
+
+
+tsServiceId OBJECT-TYPE
+  SYNTAX        ServiceId
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "The service ID / program number for the service that 
+                 this entry belongs to."
+::= { tsServiceStatusEntry 2 }
+
+
+tsServiceAlarmStatus OBJECT-TYPE
+  SYNTAX        AlarmStatus
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The alarm status for this service."
+::= { tsServiceStatusEntry 3 }
+
+
+tsServiceAlarmStatusText OBJECT-TYPE
+  SYNTAX        UTF8String
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "A textual description of the most important alarm
+                 status for this service."
+::= { tsServiceStatusEntry 4 }
+
+
+tsServiceName OBJECT-TYPE
+  SYNTAX        UTF8String
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Name of the service as described in SDT tables (DVB) or MGT (ATSC)."
+::= { tsServiceStatusEntry 5 }
+
+
+tsServiceProvider OBJECT-TYPE
+  SYNTAX        UTF8String
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Name of the service provider as described in the DVB SDT table."
+::= { tsServiceStatusEntry 6 }
+
+
+tsServiceBitrate OBJECT-TYPE
+  SYNTAX        Uint32
+  UNITS         "bit/s"
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The current bitrate for this service (inclucing all components)"
+::= { tsServiceStatusEntry 7 }
+
+
+tsServiceMaxBitrate OBJECT-TYPE
+  SYNTAX        Uint32
+  UNITS         "bit/s"
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The maximum value of the service bitrate since the counter was last reset."
+::= { tsServiceStatusEntry 8 }
+
+
+tsServiceMinBitrate OBJECT-TYPE
+  SYNTAX        Uint32
+  UNITS         "bit/s"
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The minimum value of the service bitrate since the counter was last reset."
+::= { tsServiceStatusEntry 9 }
+
+
+tsServicePcrPid OBJECT-TYPE
+  SYNTAX        PIDValue
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The PCR PID signalled for this service in the PMT table."
+::= { tsServiceStatusEntry 10 }
+
+
+tsServicePMTPid OBJECT-TYPE
+  SYNTAX        PIDValue
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The PMT PID signalled for this service in the PAT table."
+::= { tsServiceStatusEntry 11 }
+
+
+tsServiceType  OBJECT-TYPE
+  SYNTAX        Integer32 (0..255)
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The type of this service as signalled in the SDT table (DVB)."
+  REFERENCE     "EN 300 468 - DVB SI specification"
+::= { tsServiceStatusEntry 12 }
+
+
+tsServiceScrambled OBJECT-TYPE
+  SYNTAX        INTEGER { notScrambled(0), scrambled(1) }
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Indicates if this service is scrambled or not."
+::= { tsServiceStatusEntry 13 }
+
+
+
+
+
+
+
+
+
+
+tsServiceComponentsTable OBJECT-TYPE
+  SYNTAX       SEQUENCE OF TsServiceComponentsEntry
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION  "Table that contains information about components for a particular service."
+::= { tsServiceObjects 2 }
+
+
+tsServiceComponentsEntry OBJECT-TYPE
+  SYNTAX        TsServiceComponentsEntry
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "An entry in the Service compoments table."
+  INDEX         { tsServiceCompGlobalPortId, tsServiceCompServiceId, tsServiceCompPid }
+::= { tsServiceComponentsTable 1 }
+
+
+TsServiceComponentsEntry ::= SEQUENCE {
+  tsServiceCompGlobalPortId     GlobalPortId,
+  tsServiceCompServiceId        ServiceId,
+  tsServiceCompPid              PIDPlusOne,
+  tsServiceCompType             Integer32,
+  tsServiceCompTypeText         UTF8String,
+  tsServiceCompTag              Integer32
+}
+
+tsServiceCompGlobalPortId OBJECT-TYPE
+  SYNTAX        GlobalPortId
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "The identity of the transport stream this entry belongs to."
+::= { tsServiceComponentsEntry 1 }
+
+
+tsServiceCompServiceId OBJECT-TYPE
+  SYNTAX        ServiceId
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "The service ID / program number for the service that 
+                 this entry belongs to."
+::= { tsServiceComponentsEntry 2 }
+
+
+tsServiceCompPid OBJECT-TYPE
+  SYNTAX        PIDPlusOne
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "The alarm status for this service."
+::= { tsServiceComponentsEntry 3 }
+
+
+tsServiceCompType  OBJECT-TYPE
+  SYNTAX        Integer32 (0..255)
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The stream type of this service component from PMT"
+  REFERENCE     "ISO 13818-1"
+::= { tsServiceComponentsEntry 4 }
+
+
+tsServiceCompTypeText OBJECT-TYPE
+  SYNTAX        UTF8String
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Type description based on stream type and descriptors."
+::= { tsServiceComponentsEntry 5 }
+
+tsServiceCompTag OBJECT-TYPE
+  SYNTAX        Integer32 (-1..255)
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Component tag from stream identifier descriptor, -1 if not present."
+::= { tsServiceComponentsEntry 6 }
+
+
+
+-- Define alarm summary for transport stream
+
+tsAlarmStatusTable  OBJECT-TYPE
+  SYNTAX       SEQUENCE OF TsAlarmStatusEntry
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION  "Contains alarm information for all alarms related to a particular
+                transport stream. The table lists all available alarms and the status
+                for each alarm (on/off). The alarm counters are also available. To reset
+                the alarm counters, use the tsResetStatistics object."
+::= { tsObjects 4 }
+
+
+tsAlarmStatusEntry OBJECT-TYPE
+  SYNTAX      TsAlarmStatusEntry
+  MAX-ACCESS  not-accessible
+  STATUS      current
+  DESCRIPTION "An entry in the tsStatusTable."
+  INDEX       { tsAlaGlobalPortId, tsAlaAlarmId }
+::= { tsAlarmStatusTable 1 }
+
+
+TsAlarmStatusEntry ::= SEQUENCE {
+  tsAlaGlobalPortId       GlobalPortId,
+  tsAlaAlarmId            Uint32,
+  tsAlaText               DisplayString,
+  tsAlaCurrentlyOn        OnOffFlag,
+  tsAlaCurrentStatus      AlarmStatus,
+  tsAlaConfiguredSeverity AlarmStatus,
+  tsAlaOnCount            Counter32,
+  tsAlaErrorCount         Counter32
+}
+
+
+tsAlaGlobalPortId OBJECT-TYPE
+  SYNTAX       GlobalPortId
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION "This is a unique index that describes this TS entry within the product.
+               It may e.g. be a physical port number, but the allocation of this ID is
+               product specific."
+  ::= { tsAlarmStatusEntry 1 }
+
+
+tsAlaAlarmId OBJECT-TYPE
+  SYNTAX       Uint32
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION "This is the unique ID for this alarm type. The alarm ID is the same as 
+               the ID used in external reporting."
+  ::= { tsAlarmStatusEntry 2 }
+
+
+tsAlaText      OBJECT-TYPE
+  SYNTAX       DisplayString
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION "A fixed text string that describes the alarm ID."
+  ::= { tsAlarmStatusEntry 3 }
+
+
+tsAlaCurrentlyOn OBJECT-TYPE
+  SYNTAX       OnOffFlag
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION "Indicates whether the alarm is currently ON or OFF. The same information can be 
+               fetched from the tsAlaCurrentStatus variable."
+  ::= { tsAlarmStatusEntry 4 }
+
+
+tsAlaCurrentStatus OBJECT-TYPE
+  SYNTAX       AlarmStatus
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION "Indicates the current alarm status level for this alarm type."
+  ::= { tsAlarmStatusEntry 5 }
+
+
+tsAlaConfiguredSeverity OBJECT-TYPE
+  SYNTAX       AlarmStatus
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION "Indicates the currently configured level for this alarm type. If the alarm is turned on, the
+               tsAlaCurrentStatus variable will get this level."
+  ::= { tsAlarmStatusEntry 6 }
+
+
+tsAlaOnCount OBJECT-TYPE
+  SYNTAX       Counter32
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION "The number of times this alarm has been turned on."
+  ::= { tsAlarmStatusEntry 7 }
+
+
+tsAlaErrorCount OBJECT-TYPE
+  SYNTAX       Counter32
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION "The low level error counter for this alarm type. Counts the number of times the error
+               has been detected by low level analysis. Will typically be higher than the tsAlaOnCount
+               value."
+  ::= { tsAlarmStatusEntry 8 }
+                                                  
+
+-- Overall TS config
+
+tsInConfigTable  OBJECT-TYPE
+  SYNTAX       SEQUENCE OF TsInConfigEntry
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION  "Main transport stream configuration table. Contains top level information
+                for an MPEG-2 transport stream."
+::= { tsObjects 5 }
+
+
+tsInConfigEntry OBJECT-TYPE
+  SYNTAX      TsInConfigEntry
+  MAX-ACCESS  not-accessible
+  STATUS      current
+  DESCRIPTION "An entry in the tsInConfigTable."
+  INDEX       { tsConfigGlobalPortId }
+::= { tsInConfigTable 1 }
+
+
+TsInConfigEntry ::= SEQUENCE {
+  tsConfigGlobalPortId      GlobalPortId, 
+  tsInLabel                 DisplayString,
+  tsEnable                  TruthValue,
+  tsMaxInputRate            Uint32
+}
+
+tsConfigGlobalPortId OBJECT-TYPE
+  SYNTAX       GlobalPortId
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION "This is a unique index that describes this TS entry within the product.
+               It may e.g. be a physical port number, but the allocation of this ID is
+               product specific."
+  ::= { tsInConfigEntry 1 }
+
+tsInLabel OBJECT-TYPE
+  SYNTAX       DisplayString
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "A textual label that describes the TS source."
+  ::= { tsInConfigEntry 2 }
+
+tsEnable OBJECT-TYPE
+  SYNTAX        TruthValue
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "Enable/disable the MPEG-2 transport stream."
+  ::= { tsInConfigEntry 3 }
+
+tsMaxInputRate OBJECT-TYPE
+  SYNTAX       Uint32
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION "The maximum allowed total MPEG2 TS bitrate for the ASI input. If this 
+               bitrate is exceeded, TS packets will be discarded and an alarm will 
+               be raised."
+  ::= { tsInConfigEntry 4 }
+
+                                                  
+
+
+-- PCR information
+
+
+tsPcrStatusTable OBJECT-TYPE
+  SYNTAX       SEQUENCE OF TsPcrStatusEntry
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION  "Status table for PCR for a particular transport stream."
+::= { tsPidObjects 6 }
+
+
+tsPcrStatusEntry OBJECT-TYPE
+  SYNTAX        TsPcrStatusEntry
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "An entry in the PCR status table"
+  INDEX         { tsPcrGlobalPortId, tsPcrPidValue }
+::= { tsPcrStatusTable 1 }
+
+
+TsPcrStatusEntry ::= SEQUENCE {
+  tsPcrGlobalPortId    GlobalPortId,
+  tsPcrPidValue        PIDPlusOne,
+  tsPcrSamples         Uint32,
+  tsPcrMaxJitter       Uint32,
+  tsPcrFreqOffset      Integer32,
+  tsPcrIntervalMin     Uint32,
+  tsPcrIntervalMax     Uint32,
+  tsPcrPcrTime         Counter64,
+  tsPcrLocalTime       Counter64,
+  tsPcrDiscontinuities Integer32
+  }
+
+
+tsPcrGlobalPortId OBJECT-TYPE
+  SYNTAX        GlobalPortId
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "The identity of the transport stream this entry belongs to."
+::= { tsPcrStatusEntry 1 }
+
+
+tsPcrPidValue OBJECT-TYPE
+  SYNTAX        PIDPlusOne
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "PID value + 1 for the PCR entry this node applies for."
+::= { tsPcrStatusEntry 2 }
+
+
+tsPcrSamples OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The total number of PCR samples received for this PID."
+::= { tsPcrStatusEntry 3 }
+
+
+tsPcrMaxJitter OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "This is the maximum jitter measured for this PID. It is an absolute number."
+::= { tsPcrStatusEntry 4 }
+
+
+tsPcrFreqOffset OBJECT-TYPE
+  SYNTAX        Integer32
+  UNITS         "ppb"
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Frequency offset between the local clock and the clock that generated
+                 the PCR timestamp in the incoming data. A negative value indicates 
+                 that the local clock is faster."
+::= { tsPcrStatusEntry 5 }
+
+
+tsPcrIntervalMin OBJECT-TYPE
+  SYNTAX        Uint32
+  UNITS         "us"
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The minimum interval between PCR values in this PID."
+::= { tsPcrStatusEntry 6 }
+                             
+
+tsPcrIntervalMax OBJECT-TYPE
+  SYNTAX        Uint32
+  UNITS         "us"
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The maximum interval between PCR values in this PID."
+::= { tsPcrStatusEntry 7 }
+
+
+tsPcrPcrTime OBJECT-TYPE
+  SYNTAX        Counter64
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The number of 27 MHz ticks on the incoming PCR. The 
+                 maximum value is 2576980377599."  
+                               
+::= { tsPcrStatusEntry 8 }
+
+
+tsPcrLocalTime OBJECT-TYPE
+  SYNTAX        Counter64
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The number of 27 MHz ticks on the local clock. The 
+                 maximum value is 2576980377599."
+::= { tsPcrStatusEntry 9 }
+
+tsPcrDiscontinuities OBJECT-TYPE
+  SYNTAX        Integer32
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The number of signalled PCR discontinuities."
+::= { tsPcrStatusEntry  10 }
+
+
+                             
+--
+-- Define conformance and object groups
+--
+
+tsCompliances OBJECT IDENTIFIER ::= { tsConformance 1 } 
+tsGroups      OBJECT IDENTIFIER ::= { tsConformance 2 }
+
+tsMainGroup OBJECT-GROUP
+  OBJECTS {
+    tsSyncDetected,
+    tsAlarmStatus,
+    tsAlarmStatusText,
+    tsTotalBitrate,
+    tsEffectiveBitrate,
+    tsLabel,
+    tsResetStatistics,
+    tsFormat,
+    tsTsMode,
+    tsResetStatisticsT1,
+    tsResetStatisticsT2,
+    tsPacketLength,
+	
+    tsAlaText,
+    tsAlaCurrentlyOn,
+    tsAlaCurrentStatus,
+    tsAlaConfiguredSeverity,
+    tsAlaOnCount,
+    tsAlaErrorCount
+  }
+  STATUS current
+  DESCRIPTION "This is the main group. All devices that supports this MIB 
+               must implement these objects."
+::= { tsGroups 1 }
+
+
+tsPidGroup OBJECT-GROUP
+  OBJECTS {
+    tsPidBitrate,
+    tsPidMaxBitrate,
+    tsPidMinBitrate,
+    tsPidHasPcr,
+    tsPidScramblingBits,
+    tsPidHasCCErrors,
+    tsPidNumCCErrors,
+    tsPidPriority,
+    tsPidAverageBitrate,
+    tsPidAverageMaxBitrate,
+    tsPidAverageMinBitrate
+                                      
+  }
+  STATUS current
+  DESCRIPTION "Group of PID related objects."
+::= { tsGroups 2 }
+
+
+tsServiceGroup OBJECT-GROUP
+  OBJECTS {
+    tsServiceAlarmStatus,
+    tsServiceAlarmStatusText,
+    tsServiceName,
+    tsServiceProvider,
+    tsServiceBitrate,
+    tsServiceMaxBitrate,
+    tsServiceMinBitrate,
+    tsServicePcrPid,
+    tsServicePMTPid,
+    tsServiceType,
+    tsServiceScrambled,
+    
+    tsServiceCompType,
+    tsServiceCompTypeText,
+    tsServiceCompTag              
+  }
+  STATUS current
+  DESCRIPTION "Group of service related objects."
+::= { tsGroups 3 }
+
+tsInConfigGroup OBJECT-GROUP
+  OBJECTS {
+    tsInLabel,
+    tsEnable,
+    tsMaxInputRate
+  }
+  STATUS current
+  DESCRIPTION "Group of MPEG-2 TS input configuration objects."
+::= { tsGroups 4 }
+
+tsPcrGroup OBJECT-GROUP
+  OBJECTS {
+    tsPcrSamples,
+    tsPcrMaxJitter,
+    tsPcrFreqOffset,
+    tsPcrIntervalMin,
+    tsPcrIntervalMax,
+    tsPcrPcrTime,
+    tsPcrLocalTime,
+    tsPcrDiscontinuities
+  }
+  STATUS current
+  DESCRIPTION "Group of PCR related objects."
+::= { tsGroups 5 }
+
+vigwPlatformTsMIBCompliance MODULE-COMPLIANCE 
+  STATUS        current
+  DESCRIPTION   "The compliance statement for the vigwPlatformTsMIB module."
+
+  MODULE     -- This module
+
+    MANDATORY-GROUPS { tsMainGroup }
+
+    GROUP         tsPidGroup
+    DESCRIPTION   "This group should be supported by units that provide PID analysis."
+
+    GROUP         tsServiceGroup
+    DESCRIPTION   "This group should be supported by units that provide Service analysis."
+
+    GROUP         tsInConfigGroup
+    DESCRIPTION   "This group should be supported by units that provide configuration 
+                   of input MPEG-2 transport streams."
+
+    GROUP         tsPcrGroup
+    DESCRIPTION   "This group should be supported by units that provide PCR analysis."
+
+  ::= { tsCompliances 1 }
+
+
+END

@@ -1,0 +1,1276 @@
+--
+-- SVN: $Rev: 20713 $ - $Date: 2010-11-02 15:41:06 +0100 (ti, 02 nov 2010) $
+--
+
+VIGW-PLAT-IPTRANSPORT-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+  MODULE-IDENTITY, OBJECT-TYPE, Integer32, Counter32, IpAddress
+    FROM SNMPv2-SMI
+  TEXTUAL-CONVENTION, TruthValue, PhysAddress, DisplayString
+    FROM SNMPv2-TC
+  OBJECT-GROUP, MODULE-COMPLIANCE
+    FROM SNMPv2-CONF
+  vigwPlatformMIBs
+    FROM VIGW-BASE-MIB
+  videoGlobalVPortId, GlobalVPortId
+    FROM VIGW-PLAT-VIDEO-MIB
+  Uint8, Uint16, Uint32
+    FROM VIGW-TC-MIB;
+
+
+vigwPlatformIpTransportMIB MODULE-IDENTITY
+  LAST-UPDATED  "201010210000Z"  -- October 21, 2010
+  ORGANIZATION  "N.A."
+  CONTACT-INFO  "N.A."  
+  DESCRIPTION   "This MIB module describes objects to handle transport
+                 of streams of various kinds over IP, normally using RTP."
+                                
+  REVISION      "201010210000Z"  -- October 21, 2010
+  DESCRIPTION   "Corrected max-access and description for iptrRxTsPktPerFrame."
+                                
+  REVISION      "201002220000Z"  -- February 22, 2010
+  DESCRIPTION   "Added RTP statistics: frames lost, max burst loss and
+                 sequence error."
+
+  REVISION      "201001050000Z"  -- January 5, 2010
+  DESCRIPTION   "Version 0.8:
+                 Added selection of interface to IP transport transmit 
+                 and receive tables. Added global video port ID to IP
+                 receive table. Added index to iptrReceiveTsExtTable."
+
+  REVISION      "200911260000Z"  -- November 26, 2009
+  DESCRIPTION   "Version 0.6 beta:
+                 Added the iptrTransmitTsExtTable which extends the 
+                 iptrTransmitTable using the same indexes. Added the 
+                 iptrReceiveTsExtTable which extends the iptrReceiveTable
+                 using the same index."
+
+  REVISION      "200906130000Z"  -- June 13, 2009
+  DESCRIPTION   "Version 0.3 beta:
+                 Changed FEC rates to read-only"
+
+  REVISION      "200904040000Z"  -- April 4, 2009
+  DESCRIPTION   "Version 0.1 beta:
+                 Initial draft version"
+  ::= { vigwPlatformMIBs 5 }
+
+
+iptrNotifications OBJECT IDENTIFIER ::= { vigwPlatformIpTransportMIB 0 }
+iptrObjects       OBJECT IDENTIFIER ::= { vigwPlatformIpTransportMIB 1 }
+iptrConformance   OBJECT IDENTIFIER ::= { vigwPlatformIpTransportMIB 2 }
+
+
+--
+-- Textual conventions
+--
+
+FecMode ::= TEXTUAL-CONVENTION
+  STATUS        current
+  DESCRIPTION   "Specifies the Forward Error Correction mode."
+  SYNTAX        INTEGER { 
+                  noFec         (0),
+                  columnOnly    (1),
+                  columnAndRow  (3) 
+                }
+
+--
+-- Objects related to control of IP transmission.
+--
+
+iptrTransmitTable  OBJECT-TYPE
+  SYNTAX       SEQUENCE OF IptrTransmitEntry
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION  "Table that lists all IP transmissions from the unit. This table provides 
+                a common place to configure all IP destinations. The current version of this
+                table does not support addition/removal of entries by the user. A RowStatus column
+                may however be added in future revisions to allow users to add/remove IP destinations
+                as needed."
+::= { iptrObjects 1 }
+
+
+iptrTransmitEntry OBJECT-TYPE
+  SYNTAX      IptrTransmitEntry
+  MAX-ACCESS  not-accessible
+  STATUS      current
+  DESCRIPTION "An entry in the iptrTransmitTable."
+  INDEX       { videoGlobalVPortId, iptrTxIndex }
+::= { iptrTransmitTable 1 }
+
+
+IptrTransmitEntry ::= SEQUENCE {
+  iptrTxIndex               Integer32,
+  iptrTxEnable              TruthValue,
+  iptrTxDestinationIp       IpAddress,
+  iptrTxSourceIp            IpAddress,
+  iptrTxDestinationUdpPort  Uint16,
+  iptrTxSourceUdpPort       Uint16,
+  iptrTxTypeOfService       Uint8,
+  iptrTxTimeToLive          Uint8,
+  iptrTxAddressResolved     INTEGER,
+  iptrTxDestinationMac      PhysAddress,
+  iptrTxTotalRate           Uint32,
+  iptrTxPayloadRate         Uint32,
+  iptrTxUseMulticastRouter  TruthValue,
+  iptrTxStaticMACEnable     TruthValue,
+  iptrTxStaticMAC           PhysAddress,
+  iptrTxIpSrcOverrideEnable TruthValue,
+  iptrTxIpSrcOverride       IpAddress,
+  iptrTxUdpOnly             TruthValue,
+  iptrTxIfRouteMode         INTEGER,
+  iptrTxIfNameMan           DisplayString,
+  iptrTxIfNameCurr          DisplayString
+}
+
+
+iptrTxIndex OBJECT-TYPE
+  SYNTAX       Integer32 (1..1)
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION "This index is used to identify the sub-entry for a given 'videoGlobalVPortId' value."
+  ::= { iptrTransmitEntry 1 }
+
+
+iptrTxEnable OBJECT-TYPE
+  SYNTAX       TruthValue
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "Enables/disable IP transmission for this entry.
+                CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL"
+  ::= { iptrTransmitEntry 2 }
+
+
+iptrTxDestinationIp OBJECT-TYPE
+  SYNTAX       IpAddress
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION "The destination IPv4 address for the transmitted stream.
+               CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL"
+  ::= { iptrTransmitEntry 3 }
+
+
+iptrTxSourceIp OBJECT-TYPE
+  SYNTAX       IpAddress
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION "The ip address used as source for this stream. This value is provided for status information only
+               and is normally set to the IP address assigned to the network interface used for the transmission.
+               The iptrIpSrcOverride object provides a means of overriding the source IP address."
+  ::= { iptrTransmitEntry 4 }
+
+
+iptrTxDestinationUdpPort OBJECT-TYPE
+  SYNTAX       Uint16
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "The UDP destination port to be used for the transmission.
+                CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL"
+  ::= { iptrTransmitEntry 5 }
+
+
+iptrTxSourceUdpPort OBJECT-TYPE
+  SYNTAX       Uint16
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "The UDP source port to be used for the transmission.
+                CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL"
+  ::= { iptrTransmitEntry 6 }
+
+
+iptrTxTypeOfService OBJECT-TYPE
+  SYNTAX       Uint8
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "The value of the DiffServ/ToS byte in the transmitted IP headers for this stream.
+                CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL"
+  ::= { iptrTransmitEntry 7 }
+
+
+iptrTxTimeToLive OBJECT-TYPE
+  SYNTAX       Uint8
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "The value of TTL field in the transmitted IP headers for this stream.
+                CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL"
+  ::= { iptrTransmitEntry 8 }
+  
+
+iptrTxAddressResolved OBJECT-TYPE
+  SYNTAX       TruthValue
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "Indicates if the IP address is resolved correctly to a layer 2 MAC address."
+  ::= { iptrTransmitEntry 9 }
+
+
+iptrTxDestinationMac OBJECT-TYPE
+  SYNTAX       PhysAddress
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The resolved MAC address used for the transmitted data."
+  ::= { iptrTransmitEntry 10 }
+
+
+iptrTxTotalRate OBJECT-TYPE
+  SYNTAX       Uint32
+  UNITS        "bits per second"
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The total bitrate (including Ethernet/IP/RTP overhead) for this stream."
+  ::= { iptrTransmitEntry 11}
+
+
+iptrTxPayloadRate OBJECT-TYPE
+  SYNTAX       Uint32
+  UNITS        "bits per second"  
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The effective payload bitrate (excluding Ethernet/IP/RTP overhead) for this stream."
+  ::= { iptrTransmitEntry 12 }
+
+
+iptrTxUseMulticastRouter OBJECT-TYPE
+  SYNTAX       TruthValue
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "Controls whether multicast router should be used or not. If set to true, all packets
+                will be forwarded on layer 2 to the gateway (using router's MAC-address on layer 2).
+                CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL"
+  ::= { iptrTransmitEntry 13 }
+
+
+iptrTxStaticMACEnable OBJECT-TYPE
+  SYNTAX       TruthValue
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "Flag to control override of normal ARP mechanism to manually force a static MAC
+                address in the outgoing layer 2 frames.
+                CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL"
+  ::= { iptrTransmitEntry 14 }
+
+
+iptrTxStaticMAC OBJECT-TYPE
+  SYNTAX       PhysAddress
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "Manual/static MAC address to be used for the transmission. 'iptrTxStaticMACEnable' 
+                has to be set to true in order for this parameter to have any effect.
+                CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL"
+  ::= { iptrTransmitEntry 15 }
+
+
+iptrTxIpSrcOverrideEnable OBJECT-TYPE
+  SYNTAX       TruthValue
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "Flag to control manual override of IP source address in outgoing IP frames."
+  ::= { iptrTransmitEntry 16 }
+
+
+iptrTxIpSrcOverride OBJECT-TYPE
+  SYNTAX       IpAddress
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "Manual IP source address. 'iptrTxIpSrcOverrideEnable' must be set to true
+                in order for this parameter to have any effect."
+  ::= { iptrTransmitEntry 17 }
+
+
+iptrTxUdpOnly OBJECT-TYPE
+  SYNTAX       TruthValue
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "Disables RTP encapsulation if set to true. This flag is not supported for 
+               all stream types.
+               CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL"
+  ::= { iptrTransmitEntry 18 }
+
+
+iptrTxIfRouteMode OBJECT-TYPE
+  SYNTAX        INTEGER {
+                  routeAuto           (0),
+                  routeManual         (1)
+                }
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "Interface routing mode"
+  ::= { iptrTransmitEntry 19 }
+      
+      
+iptrTxIfNameMan OBJECT-TYPE
+  SYNTAX       DisplayString
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "Name of manually assigned interface"
+  ::= { iptrTransmitEntry 20 }
+      
+      
+iptrTxIfNameCurr OBJECT-TYPE
+  SYNTAX       DisplayString
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "Name of currently assigned interface"
+  ::= { iptrTransmitEntry 21 }   
+  
+
+--
+-- Objects related to control of IP stream reception.
+--
+
+
+iptrReceiveTable  OBJECT-TYPE
+  SYNTAX       SEQUENCE OF IptrReceiveEntry
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION  "Table that lists all IP destinations from the unit. This table provides 
+                a place to configure IP destinations for streams within the unit."
+::= { iptrObjects 2 }
+
+
+iptrReceiveEntry OBJECT-TYPE
+  SYNTAX      IptrReceiveEntry
+  MAX-ACCESS  not-accessible
+  STATUS      current
+  DESCRIPTION "An entry in the iptrReceiveTable."
+  INDEX       { videoGlobalVPortId, iptrRxIndex }
+::= { iptrReceiveTable 1 }
+
+
+IptrReceiveEntry ::= SEQUENCE {
+  iptrRxIndex                       Integer32,
+  iptrRxEnable                      TruthValue,
+  iptrRxUdpPort                     Uint16,
+  iptrRxSourceIp                    IpAddress,
+  iptrRxMcastIp                     IpAddress,
+  iptrRxMcastEnable                 TruthValue,
+  iptrRxMcastSourceIp               IpAddress,
+  iptrRxLocked                      TruthValue,
+  iptrRxTotalRate                   Uint32,
+  iptrRxPayloadRate                 Uint32, 
+  iptrRxLostFrames                  Counter32,
+  iptrRxMaxBurstLoss                Uint32,
+  iptrRxDuplicatedFrames            Counter32,
+  iptrRxSequenceErrors              Counter32,
+  iptrRxPresumedNetworkJitter       Uint32,
+  iptrRxActualLatency               Uint32,
+  iptrRxProtocol                    INTEGER,
+  iptrRxIfNameMan                   DisplayString,
+  iptrRxGlobalVPortId               GlobalVPortId
+}
+
+iptrRxIndex OBJECT-TYPE
+  SYNTAX       Integer32 (1..1)
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION "This index is used to identify the sub-entry for a given 'videoGlobalVPortId' value."
+  ::= { iptrReceiveEntry 1 }
+
+iptrRxEnable OBJECT-TYPE
+  SYNTAX       TruthValue
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "Enables/disable IP receive for this entry.
+                CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL"
+  ::= { iptrReceiveEntry 2 }
+
+
+iptrRxUdpPort OBJECT-TYPE
+  SYNTAX       Uint16
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "The UDP port to listen to for data connections.
+                CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL"
+  ::= { iptrReceiveEntry 3 }
+
+
+iptrRxSourceIp OBJECT-TYPE
+  SYNTAX       IpAddress
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "IP address where data was last received from."
+  ::= { iptrReceiveEntry 4 }
+
+
+iptrRxMcastIp OBJECT-TYPE
+  SYNTAX       IpAddress
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "Multicast address to join. The 'iptrRxMcastEnable' flag must be set to join
+                the multicast.
+                CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL"
+  ::= { iptrReceiveEntry 5 }
+
+
+iptrRxMcastEnable OBJECT-TYPE
+  SYNTAX       TruthValue
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "Enable receive from multicast address.
+                CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL"
+  ::= { iptrReceiveEntry 6 }
+
+
+iptrRxMcastSourceIp OBJECT-TYPE
+  SYNTAX       IpAddress
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "Select the source address to join. Only multicast streams from this specific source will
+                then be received. Only valid for IGMPv3.
+                CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL"
+  ::= { iptrReceiveEntry 7 }
+
+
+iptrRxLocked OBJECT-TYPE
+  SYNTAX       TruthValue
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "This flag is set to true when a valid stream is received on this interface"
+  ::= { iptrReceiveEntry 8 }
+
+
+iptrRxTotalRate OBJECT-TYPE  
+  SYNTAX       Uint32
+  UNITS        "bits per second"
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The total received bitrate (including Ethernet/IP/RTP overhead) for this stream."
+  ::= { iptrReceiveEntry 9 }
+
+
+iptrRxPayloadRate OBJECT-TYPE  
+  SYNTAX       Uint32
+  UNITS        "bits per second"
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The effective payload bitrate (excluding Ethernet/IP/RTP overhead) for this stream."
+  ::= { iptrReceiveEntry 10 }
+
+
+iptrRxLostFrames OBJECT-TYPE  
+  SYNTAX       Counter32
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The number of lost IP frames. If IP frames are corrected due to FEC processing,
+                this counter will not register these frames."
+  ::= { iptrReceiveEntry 11 }
+
+
+iptrRxMaxBurstLoss OBJECT-TYPE  
+  SYNTAX       Uint32
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The maximum number of packets in a burst loss sequence."
+  ::= { iptrReceiveEntry 12 }
+
+
+iptrRxDuplicatedFrames OBJECT-TYPE  
+  SYNTAX       Counter32
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The number of duplicated IP frames detected."
+  ::= { iptrReceiveEntry 13 }
+
+
+iptrRxSequenceErrors OBJECT-TYPE  
+  SYNTAX       Counter32
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The number of RTP sequence errors detected."
+  ::= { iptrReceiveEntry 14 }
+
+
+iptrRxPresumedNetworkJitter OBJECT-TYPE  
+  SYNTAX       Uint32
+  UNITS        "ms"
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "The presumed network jitter. The receive logic adjusts its buffer delay
+                based on this value to tolerate network jitter."
+  ::= { iptrReceiveEntry 15 }
+
+
+iptrRxActualLatency OBJECT-TYPE
+  SYNTAX       Uint32
+  UNITS        "100 us"
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The current latency (delay) caused by the buffering in the IP receive logic."
+  ::= { iptrReceiveEntry 16 }
+
+
+iptrRxProtocol OBJECT-TYPE  
+  SYNTAX       INTEGER {
+                 rtp(0),
+                 udp(1)
+               }
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The received stream format. RTP is the normal protocol."
+  ::= { iptrReceiveEntry 17 }
+
+                      
+iptrRxIfNameMan OBJECT-TYPE
+  SYNTAX       DisplayString
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "Name of manually assigned interface."
+  ::= { iptrReceiveEntry 18 }
+
+                      
+iptrRxGlobalVPortId OBJECT-TYPE
+  SYNTAX       GlobalVPortId
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "Globally unique video port id for this IP source."
+  ::= { iptrReceiveEntry 19 }
+                      
+                 
+                      
+--
+-- Define FEC related objects for IP transmit and receive
+--
+
+
+
+--
+-- FEC transmit table
+--
+
+iptrTransmitFecTable  OBJECT-TYPE
+  SYNTAX       SEQUENCE OF IptrTransmitFecEntry
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION  "Table that contains Forward Error Correction settings and status 
+                for the iptrTransmitTable."
+::= { iptrObjects 3 }
+
+
+iptrTransmitFecEntry OBJECT-TYPE
+  SYNTAX      IptrTransmitFecEntry
+  MAX-ACCESS  not-accessible
+  STATUS      current
+  DESCRIPTION "An entry in the iptrTransmitFecTable."
+  INDEX       { videoGlobalVPortId, iptrTxIndex }
+::= { iptrTransmitFecTable 1 }
+
+
+IptrTransmitFecEntry ::= SEQUENCE {
+  iptrTxFecMode            FecMode,
+  iptrTxFecColumns         Uint32,
+  iptrTxFecRows            Uint32,
+  iptrTxEthernetColFecRate Uint32,
+  iptrTxEthernetRowFecRate Uint32,
+  iptrTxFecColUdpPort      Uint16,
+  iptrTxFecRowUdpPort      Uint16,
+  iptrTxFecEnableSkew      TruthValue
+}
+
+
+iptrTxFecMode  OBJECT-TYPE  
+  SYNTAX       FecMode
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "Controls the FEC mode for this channel."
+  ::= { iptrTransmitFecEntry 1 }
+
+
+iptrTxFecColumns OBJECT-TYPE
+  SYNTAX       Uint32
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "The number of FEC columns to be used for stream."
+  ::= { iptrTransmitFecEntry 2 }
+
+
+iptrTxFecRows OBJECT-TYPE
+  SYNTAX       Uint32
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "The number of FEC rows to be used for stream."
+  ::= { iptrTransmitFecEntry 3 }
+
+
+iptrTxEthernetColFecRate OBJECT-TYPE
+  SYNTAX       Uint32
+  UNITS        "bits per second"
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The total bitrate of the FEC column data stream."
+  ::= { iptrTransmitFecEntry 4 }
+
+
+iptrTxEthernetRowFecRate OBJECT-TYPE
+  SYNTAX       Uint32
+  UNITS        "bits per second"
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The total bitrate of the FEC row data stream."
+  ::= { iptrTransmitFecEntry 5 }
+
+
+iptrTxFecColUdpPort OBJECT-TYPE
+  SYNTAX       Uint16
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The UDP port to be used for the FEC column data stream"
+  ::= { iptrTransmitFecEntry 6 }
+
+
+iptrTxFecRowUdpPort OBJECT-TYPE
+  SYNTAX       Uint16
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The UDP port to be used for the FEC row data stream"
+  ::= { iptrTransmitFecEntry 7 }
+
+
+iptrTxFecEnableSkew OBJECT-TYPE
+  SYNTAX       TruthValue
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "Enables skew FEC mode. This is not supported by all products."
+  ::= { iptrTransmitFecEntry 8 }
+
+
+--
+-- FEC receive table
+--
+
+iptrReceiveFecTable  OBJECT-TYPE
+  SYNTAX       SEQUENCE OF IptrReceiveFecEntry
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION  "Table that contains Forward Error Correction settings and status
+               for the iptrReceiveTable."
+::= { iptrObjects 4 }
+
+
+iptrReceiveFecEntry OBJECT-TYPE
+  SYNTAX      IptrReceiveFecEntry
+  MAX-ACCESS  not-accessible
+  STATUS      current
+  DESCRIPTION "An entry in the iptrReceiveFecTable."
+  INDEX       { videoGlobalVPortId, iptrRxIndex }
+::= { iptrReceiveFecTable 1 }
+
+
+IptrReceiveFecEntry ::= SEQUENCE {
+  iptrRxFecEnable                   TruthValue,
+  iptrRxFecColumns                  Uint32,
+  iptrRxFecRows                     Uint32,
+  iptrRxEthernetColFecRate          Uint32,
+  iptrRxEthernetRowFecRate          Uint32,
+  iptrRxFecColUdpPort               Uint16,
+  iptrRxFecRowUdpPort               Uint16,
+  iptrRxFecCorrectedFrames          Counter32,
+  iptrRxFecColStreamSequenceErrors  Counter32,
+  iptrRxFecRowStreamSequenceErrors  Counter32,
+  iptrRxFecMaxDelay                 Uint32
+}
+
+
+iptrRxFecEnable OBJECT-TYPE
+  SYNTAX       TruthValue
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "Enable/disable FEC processing for a received stream."
+  ::= { iptrReceiveFecEntry 1 }
+
+
+iptrRxFecColumns OBJECT-TYPE
+  SYNTAX       Uint32
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "Number of columns detected in received FEC stream."
+  ::= { iptrReceiveFecEntry 2 }
+
+
+iptrRxFecRows OBJECT-TYPE
+  SYNTAX       Uint32
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "Number of rows detected in received FEC stream."
+  ::= { iptrReceiveFecEntry 3 }
+
+
+iptrRxEthernetColFecRate OBJECT-TYPE
+  SYNTAX       Uint32
+  UNITS        "bits per second"
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The total bitrate of the received FEC column data stream."
+  ::= { iptrReceiveFecEntry 4 }
+
+
+iptrRxEthernetRowFecRate OBJECT-TYPE
+  SYNTAX       Uint32
+  UNITS        "bits per second"
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The total bitrate of the received FEC row data stream."
+  ::= { iptrReceiveFecEntry 5 }
+
+
+iptrRxFecColUdpPort OBJECT-TYPE
+  SYNTAX       Uint16
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "UDP port used for received FEC column stream."
+  ::= { iptrReceiveFecEntry 6 }
+
+
+iptrRxFecRowUdpPort OBJECT-TYPE
+  SYNTAX       Uint16
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "UDP port used for received FEC row stream."
+  ::= { iptrReceiveFecEntry 7 }
+
+
+iptrRxFecCorrectedFrames OBJECT-TYPE
+  SYNTAX       Counter32
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The number of IP frames corrected by the FEC receive logic."
+  ::= { iptrReceiveFecEntry 8 }
+
+
+iptrRxFecColStreamSequenceErrors OBJECT-TYPE
+  SYNTAX       Counter32
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The number of RTP sequence errors detected on the FEC column stream."
+  ::= { iptrReceiveFecEntry 9 }
+
+
+iptrRxFecRowStreamSequenceErrors OBJECT-TYPE
+  SYNTAX       Counter32
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The number of RTP sequence errors detected on the FEC row stream."
+  ::= { iptrReceiveFecEntry 10 }
+
+
+iptrRxFecMaxDelay OBJECT-TYPE
+  SYNTAX       Uint32
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The delay (in number of IP frames) caused by the FEC operation on this stream."
+  ::= { iptrReceiveFecEntry 11 }
+
+
+
+--
+-- The iptrTransmitTsExtTable
+--
+
+iptrTransmitTsExtTable OBJECT-TYPE
+    SYNTAX       SEQUENCE OF IptrTransmitTsExtEntry
+    MAX-ACCESS   not-accessible
+    STATUS       current
+    DESCRIPTION
+        "The iptrTransmitTsExtTable extends the iptrTransmitTable
+         with status parameters and configuration options related 
+         to IP transmission of MPEG-2 transport streams."
+    ::= { iptrObjects 5 }
+
+iptrTransmitTsExtEntry OBJECT-TYPE
+    SYNTAX       IptrTransmitTsExtEntry
+    MAX-ACCESS   not-accessible
+    STATUS       current
+    DESCRIPTION
+        "Information about MPEG-2 transport stream parameters related
+         to IP transmission."
+    INDEX { videoGlobalVPortId, iptrTxIndex }
+    ::= { iptrTransmitTsExtTable 1 }
+
+IptrTransmitTsExtEntry ::= SEQUENCE {
+    iptrTxTsPktPerFrame        Integer32,
+    iptrTxTsKeep204Bytes       TruthValue
+}
+
+iptrTxTsPktPerFrame OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+        "Number of MPEG-2 TS packets to put in one IP frame."
+    ::= { iptrTransmitTsExtEntry 1 }
+
+iptrTxTsKeep204Bytes OBJECT-TYPE
+    SYNTAX      TruthValue
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+        "Enable to transparently transmit all 204 bytes of the 
+         incoming ASI transport stream, if present. When only 
+         188 byte packets are received or when disabled, only 
+         188 bytes of each transport stream packet is 
+         transmitted."
+    ::= { iptrTransmitTsExtEntry 2 }
+
+
+--
+-- The iptrReceiveAsiExtTable
+--
+
+iptrReceiveTsExtTable OBJECT-TYPE
+    SYNTAX       SEQUENCE OF IptrReceiveTsExtEntry
+    MAX-ACCESS   not-accessible
+    STATUS       current
+    DESCRIPTION
+        "The iptrReceiveTsExtTable extends the iptrReceiveTable 
+         with status parameters and configuration options related
+         to IP reception of MPEG-2 transport streams."
+    ::= { iptrObjects 6 }
+
+iptrReceiveTsExtEntry OBJECT-TYPE
+    SYNTAX       IptrReceiveTsExtEntry
+    MAX-ACCESS   not-accessible
+    STATUS       current
+    DESCRIPTION
+        "Information about MPEG-2 transport stream parameters related
+         to IP reception."
+    INDEX { videoGlobalVPortId, iptrRxIndex }
+    ::= { iptrReceiveTsExtTable 1 }
+
+IptrReceiveTsExtEntry ::= SEQUENCE {
+    iptrRxTsRegPrefBitrateMode   INTEGER,
+    iptrRxTsRegBitrateMode       INTEGER,
+    iptrRxTsRegMonitorRate       TruthValue,
+    iptrRxTsRegMonitorMip        TruthValue,
+    iptrRxTsRegMonitorLatency    TruthValue,
+    iptrRxTsRegCurrentBitrate    Integer32,
+    iptrRxTsRegInitialBitrate    Integer32,
+    iptrRxTsRegMeasuredBitrate   Integer32,
+    iptrRxTsRegState             DisplayString,
+    iptrRxTsRegFixedMipRate      TruthValue,
+    iptrRxTsRegVbrMaxRate        Integer32,
+    iptrRxTsRegVbrNullPktPadding TruthValue,
+    iptrRxTsPktPerFrame          Integer32,
+    iptrRxTsPacketLength         INTEGER
+}
+
+
+iptrRxTsRegPrefBitrateMode OBJECT-TYPE
+  SYNTAX          INTEGER  {pcr(1), coarse(2), mip(4), vbr(8)}
+  MAX-ACCESS      read-write
+  STATUS          current
+  DESCRIPTION     "Preferred buffer regulator bit rate mode."
+  ::= { iptrReceiveTsExtEntry 1 }
+
+
+iptrRxTsRegBitrateMode OBJECT-TYPE
+  SYNTAX          INTEGER {undefined(0), pcr(1), coarse(2), mip(4), vbr(8)}
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Actual buffer regulator bit rate mode."
+  ::= { iptrReceiveTsExtEntry 2 }
+
+
+iptrRxTsRegMonitorRate OBJECT-TYPE
+  SYNTAX          TruthValue
+  MAX-ACCESS      read-write
+  STATUS          current
+  DESCRIPTION     "Enable buffer regulator bit rate monitoring."
+  ::= { iptrReceiveTsExtEntry 3 }
+                
+                
+iptrRxTsRegMonitorMip OBJECT-TYPE
+  SYNTAX          TruthValue
+  MAX-ACCESS      read-write
+  STATUS          current
+  DESCRIPTION     "Enable buffer regulator mip monitoring."
+  ::= { iptrReceiveTsExtEntry 4 }
+                         
+                         
+iptrRxTsRegMonitorLatency OBJECT-TYPE
+  SYNTAX          TruthValue
+  MAX-ACCESS      read-write
+  STATUS          current
+  DESCRIPTION     "Enable buffer regulator latency monitoring."
+  ::= { iptrReceiveTsExtEntry 5 }
+
+
+iptrRxTsRegCurrentBitrate OBJECT-TYPE
+  SYNTAX          Integer32
+  UNITS           "bits per second"
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Active regulator bit rate."
+  ::= { iptrReceiveTsExtEntry 6 }
+
+
+iptrRxTsRegInitialBitrate OBJECT-TYPE
+  SYNTAX          Integer32
+  UNITS           "bits per second"    
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Regulator initial bit rate."
+  ::= { iptrReceiveTsExtEntry 7 }
+
+
+iptrRxTsRegMeasuredBitrate OBJECT-TYPE
+  SYNTAX          Integer32
+  UNITS           "bits per second"    
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Regulator measured bit rate. This parameter is an 
+                   input to the regulator in the Rate Estimation and 
+                   Coarse phase, and shows the bitrate measured for 
+                   the datastream since last re-synch. In the first 
+                   minutes after a re-synch, this measurement is highly 
+                   inaccurate and dependent on IP network jitter. After
+                   a few minutes of operation the value gets more and 
+                   more accurate, and can be compared to the current 
+                   bitrate to see how far off the bitrate target the 
+                   regulator is operating."
+  ::= { iptrReceiveTsExtEntry 8 }
+
+
+iptrRxTsRegState OBJECT-TYPE
+  SYNTAX          DisplayString
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Regulator state."
+  ::= { iptrReceiveTsExtEntry 9 }
+                     
+                     
+iptrRxTsRegFixedMipRate OBJECT-TYPE
+  SYNTAX          TruthValue
+  MAX-ACCESS      read-write
+  STATUS          current
+  DESCRIPTION     "When enabled and the regulator bit rate mode is 'mip'
+                   the bit rate is equal to the MIP rate."
+  ::= { iptrReceiveTsExtEntry 10 }
+                
+                
+iptrRxTsRegVbrMaxRate OBJECT-TYPE
+  SYNTAX          Integer32
+  UNITS           "bits per second"
+  MAX-ACCESS      read-write
+  STATUS          current
+  DESCRIPTION     "When in 'vbr' mode, the unit attempts to transmit data
+                   at this rate."
+  ::= { iptrReceiveTsExtEntry 11 }
+
+
+iptrRxTsRegVbrNullPktPadding OBJECT-TYPE
+  SYNTAX          TruthValue
+  MAX-ACCESS      read-write
+  STATUS          current
+  DESCRIPTION     "when the incoming rate is lower than iptrRxTsRegVbrMaxRate,
+                   the unit will pad with NULL packets if     
+                   iptrRxTsRegVbrNullPktPadding is true. Otherwise the unit
+                   will pad with idle bytes."
+  ::= { iptrReceiveTsExtEntry 12 }
+
+
+iptrRxTsPktPerFrame OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION "Number of MPEG-2 TS packets per IP frame."
+    ::= { iptrReceiveTsExtEntry 13 }
+
+iptrRxTsPacketLength OBJECT-TYPE
+  SYNTAX       INTEGER {
+                  packetLength188(188),
+                  packetLength204(204)
+               }
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "MPEG-2 TS packet length."
+  ::= { iptrReceiveTsExtEntry 14 }
+
+
+
+--
+-- The iptrStatRTPLostFramesTable
+--
+
+iptrStatRTPLostFramesTable OBJECT-TYPE
+    SYNTAX       SEQUENCE OF IptrStatRTPLostFramesEntry
+    MAX-ACCESS   not-accessible
+    STATUS       current
+    DESCRIPTION
+        "The iptrStatRTPLostFramesTable contains RTP frame loss statistics."
+    ::= { iptrObjects 7 }
+
+iptrStatRTPLostFramesEntry OBJECT-TYPE
+    SYNTAX       IptrStatRTPLostFramesEntry
+    MAX-ACCESS   not-accessible
+    STATUS       current
+    DESCRIPTION
+        "Information about packet losses related to IP a specific IP reception source."
+    INDEX { videoGlobalVPortId, iptrStatIndex }
+    ::= { iptrStatRTPLostFramesTable 1 }
+
+IptrStatRTPLostFramesEntry ::= SEQUENCE {
+    iptrStatIndex                 Integer32,
+    iptrStatRTPLostFramesPeriod   Integer32,
+    iptrStatRTPLostFramesLabel    DisplayString,
+    iptrStatRTPLostFramesCurrent  Integer32
+}
+
+iptrStatIndex OBJECT-TYPE
+  SYNTAX       Integer32 (1..1000)
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION "This index is used to identify the sub-entry for a given 'videoGlobalVPortId' value."
+  ::= { iptrStatRTPLostFramesEntry 1 }
+
+iptrStatRTPLostFramesPeriod OBJECT-TYPE
+  SYNTAX          Integer32
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Measurement period in milliseconds."
+  ::= { iptrStatRTPLostFramesEntry 2 }
+
+iptrStatRTPLostFramesLabel OBJECT-TYPE
+  SYNTAX          DisplayString
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Measurement period description."
+  ::= { iptrStatRTPLostFramesEntry 3 }
+
+iptrStatRTPLostFramesCurrent OBJECT-TYPE
+  SYNTAX          Integer32
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Current value."
+  ::= { iptrStatRTPLostFramesEntry 4 }
+
+       
+
+        
+--
+-- The iptrStatRTPMaxBurstLossTable
+--
+
+iptrStatRTPMaxBurstLossTable OBJECT-TYPE
+    SYNTAX       SEQUENCE OF IptrStatRTPMaxBurstLossEntry
+    MAX-ACCESS   not-accessible
+    STATUS       current
+    DESCRIPTION
+        "The iptrStatRTPMaxBurstLossTable contains RTP frame loss statistics."
+    ::= { iptrObjects 8 }
+
+iptrStatRTPMaxBurstLossEntry OBJECT-TYPE
+    SYNTAX       IptrStatRTPMaxBurstLossEntry
+    MAX-ACCESS   not-accessible
+    STATUS       current
+    DESCRIPTION
+        "Information about packet losses related to IP a specific IP reception source."
+    INDEX { videoGlobalVPortId, iptrStatIndex }
+    ::= { iptrStatRTPMaxBurstLossTable 1 }
+
+IptrStatRTPMaxBurstLossEntry ::= SEQUENCE {
+    iptrStatRTPMaxBurstLossPeriod   Integer32,
+    iptrStatRTPMaxBurstLossLabel    DisplayString,
+    iptrStatRTPMaxBurstLossCurrent  Integer32
+}
+
+iptrStatRTPMaxBurstLossPeriod OBJECT-TYPE
+  SYNTAX          Integer32
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Measurement period in milliseconds."
+  ::= { iptrStatRTPMaxBurstLossEntry 1 }
+
+iptrStatRTPMaxBurstLossLabel OBJECT-TYPE
+  SYNTAX          DisplayString
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Measurement period description."
+  ::= { iptrStatRTPMaxBurstLossEntry 2 }
+
+iptrStatRTPMaxBurstLossCurrent OBJECT-TYPE
+  SYNTAX          Integer32
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Current value."
+  ::= { iptrStatRTPMaxBurstLossEntry 3 }
+
+
+
+--
+-- The iptrStatRTPSequenceErrorTable
+--
+
+iptrStatRTPSequenceErrorTable OBJECT-TYPE
+    SYNTAX       SEQUENCE OF IptrStatRTPSequenceErrorEntry
+    MAX-ACCESS   not-accessible
+    STATUS       current
+    DESCRIPTION
+        "The iptrStatRTPSequenceErrorTable contains RTP frame loss statistics."
+    ::= { iptrObjects 9 }
+
+iptrStatRTPSequenceErrorEntry OBJECT-TYPE
+    SYNTAX       IptrStatRTPSequenceErrorEntry
+    MAX-ACCESS   not-accessible
+    STATUS       current
+    DESCRIPTION
+        "Information about packet losses related to IP a specific IP reception source."
+    INDEX { videoGlobalVPortId, iptrStatIndex }
+    ::= { iptrStatRTPSequenceErrorTable 1 }
+
+IptrStatRTPSequenceErrorEntry ::= SEQUENCE {
+    iptrStatRTPSequenceErrorPeriod   Integer32,
+    iptrStatRTPSequenceErrorLabel    DisplayString,
+    iptrStatRTPSequenceErrorCurrent  Integer32
+}
+
+iptrStatRTPSequenceErrorPeriod OBJECT-TYPE
+  SYNTAX          Integer32
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Measurement period in milliseconds."
+  ::= { iptrStatRTPSequenceErrorEntry 2 }
+
+iptrStatRTPSequenceErrorLabel OBJECT-TYPE
+  SYNTAX          DisplayString
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Measurement period description."
+  ::= { iptrStatRTPSequenceErrorEntry 3 }
+
+iptrStatRTPSequenceErrorCurrent OBJECT-TYPE
+  SYNTAX          Integer32
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Current value."
+  ::= { iptrStatRTPSequenceErrorEntry 4 }
+
+
+
+--
+-- Define conformance and object groups
+--
+
+iptrCompliances OBJECT IDENTIFIER ::= { iptrConformance 1 } 
+iptrGroups      OBJECT IDENTIFIER ::= { iptrConformance 2 }
+
+iptrGroup OBJECT-GROUP
+  OBJECTS {
+      iptrTxEnable,
+      iptrTxDestinationIp,
+      iptrTxSourceIp,
+      iptrTxDestinationUdpPort,
+      iptrTxSourceUdpPort,
+      iptrTxTypeOfService,
+      iptrTxTimeToLive,
+      iptrTxAddressResolved,
+      iptrTxDestinationMac,
+      iptrTxTotalRate,
+      iptrTxPayloadRate,
+      iptrTxUseMulticastRouter,
+      iptrTxStaticMACEnable,
+      iptrTxStaticMAC,
+      iptrTxIpSrcOverrideEnable,
+      iptrTxIpSrcOverride,
+      iptrTxUdpOnly,
+      iptrTxIfRouteMode,
+      iptrTxIfNameMan,
+      iptrTxIfNameCurr,
+
+      iptrRxEnable,
+      iptrRxUdpPort,
+      iptrRxSourceIp,
+      iptrRxMcastIp,
+      iptrRxMcastEnable,
+      iptrRxMcastSourceIp,
+      iptrRxLocked,
+      iptrRxTotalRate,
+      iptrRxPayloadRate,
+      iptrRxLostFrames,
+      iptrRxMaxBurstLoss,
+      iptrRxDuplicatedFrames,
+      iptrRxSequenceErrors,
+      iptrRxPresumedNetworkJitter,
+      iptrRxActualLatency,
+      iptrRxProtocol, 
+      iptrRxIfNameMan,
+      iptrRxGlobalVPortId,
+
+      iptrTxFecMode,
+      iptrTxFecColumns,
+      iptrTxFecRows,
+      iptrTxEthernetColFecRate,
+      iptrTxEthernetRowFecRate,
+      iptrTxFecColUdpPort,
+      iptrTxFecRowUdpPort,
+      iptrTxFecEnableSkew,
+
+      iptrRxFecEnable,
+      iptrRxFecColumns,
+      iptrRxFecRows,
+      iptrRxFecColUdpPort,
+      iptrRxEthernetColFecRate,
+      iptrRxEthernetRowFecRate,
+      iptrRxFecRowUdpPort,
+      iptrRxFecCorrectedFrames,
+      iptrRxFecColStreamSequenceErrors,
+      iptrRxFecRowStreamSequenceErrors,
+      iptrRxFecMaxDelay,                 
+      
+      iptrTxTsPktPerFrame,
+      iptrTxTsKeep204Bytes,
+
+      iptrRxTsRegPrefBitrateMode,
+      iptrRxTsRegBitrateMode,
+      iptrRxTsRegMonitorRate,
+      iptrRxTsRegMonitorMip,
+      iptrRxTsRegMonitorLatency,
+      iptrRxTsRegCurrentBitrate,
+      iptrRxTsRegInitialBitrate,
+      iptrRxTsRegMeasuredBitrate,
+      iptrRxTsRegState,
+      iptrRxTsRegFixedMipRate,
+      iptrRxTsRegVbrMaxRate,
+      iptrRxTsRegVbrNullPktPadding,
+      iptrRxTsPktPerFrame,
+      iptrRxTsPacketLength
+      
+  }
+  STATUS current
+  DESCRIPTION "This is the IP transport group."
+::= { iptrGroups 1 }
+
+
+iptrStatGroup OBJECT-GROUP
+  OBJECTS {    
+    iptrStatRTPLostFramesPeriod,    
+    iptrStatRTPLostFramesLabel,   
+    iptrStatRTPLostFramesCurrent,
+
+    iptrStatRTPMaxBurstLossPeriod,    
+    iptrStatRTPMaxBurstLossLabel,   
+    iptrStatRTPMaxBurstLossCurrent,
+
+    iptrStatRTPSequenceErrorPeriod,    
+    iptrStatRTPSequenceErrorLabel,   
+    iptrStatRTPSequenceErrorCurrent
+  }
+  STATUS current
+  DESCRIPTION "This is the IP transport statistics group."
+::= { iptrGroups 2 }
+
+
+vigwPlatformIpTransportMIBCompliance MODULE-COMPLIANCE 
+  STATUS        current
+  DESCRIPTION   "The compliance statement for the vigwPlatformIpTransportMIB module."
+
+  MODULE     -- This module
+
+    MANDATORY-GROUPS { iptrGroup }
+
+    GROUP         iptrStatGroup
+    DESCRIPTION   "This group is supported by devices incorporating 
+                   IP transport statistics."
+
+  ::= { iptrCompliances 1 }
+
+
+END

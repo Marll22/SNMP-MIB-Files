@@ -1,21 +1,22 @@
--- SOCOMEC SICON MIB
+-- SOCOMEC MIB
 -- UPS MIB for SOCOMEC UPS - Uninterruptible Power Supplies
 --
--- { iso org(3) dod(6) internet(1) private(4) enterprises(1) socomecSicon(4555)
--- software(1) network(1) netvision(1) }
+-- { iso org(3) dod(6) internet(1) private(4) enterprises(1) socomec(4555)
+-- software(1) network(1) netvision(7) }
 -- ==============================================================================================
 
--- vers. 4.00: Changes made by LNE (R&D/Comm.SW Dept.) for new NET VISION 4 PRJ
--- vers. 4.12: Changes upsAgentBaudRate by Kenneth (R&D of Ingrasys)
--- vers. 4.13: Add receiverContextName by Kenneth (2008-05-20)
--- vers. 5.01-5.0x : Changes made my LGI (R&D Dept - Socomec UPS)
---		   a) Syntax compliancy improvements
---		   b) Introduced OID upsAgentTrapString to avoid warning on some NMS receiving Traps with DisplayString
--- vers. 5.01-5.0x: Remove receiverContextName by Kenneth (2008-06-12)     
--- vers. 5.01-5.0x: Modify NTP server by Ming Lu (2009-12-25)
--- vers. 5.01-5.5x: Added battery temperature,emd status by Ethan (2011-08-23)
--- vers. 5.01-5.5x: Added receiverSeverityLevel in the UpsAgentTrapsReceiversEntry by Chain (2011-10-28)
--- vers. 5.01-5.5x: Modified some object for nv6 by Chain (2012-05-30)
+-- vers. 7.00: new version for Net Vision 7 platform by NVO.
+-- vers. 7.10: release.
+-- vers. 7.11: OutputGlobalkW
+-- vers. 7.12: add upsSystemName upsSystemContact upsSystemLocation
+-- vers. 7.13: add upsBatterySOC
+-- vers. 7.14: add upsOutputSource type lineInteractive(9)
+-- vers. 8.00: NET VISION 8
+-- vers. 8.01: modify upsControlDelay, upsControlFirstWarning, upsControlWarningInterval, upsAgentPollRate, upsAgentBaudRate, receiverCommunityString data range.
+--             modify upsControlWeeklyShutdownTime, upsControlWeeklyRestartTime, upsControlSpecialShutdownTime, upsControlSpecialRestartTime, upsControlEcoModeStartTime, upsControlEcoModeEndTime display format.
+-- vers. 8.11: add trap upsTrapSessionLogin, upsTrapLoginUnsuccesfulTentative, upsTrapTest
+--             add upsOutputSource type lineInteractive(10)
+
 SOCOMECUPS-MIB DEFINITIONS ::= BEGIN
 
 IMPORTS
@@ -23,8 +24,7 @@ IMPORTS
   AutonomousType
     FROM SNMPv2-TC
   enterprises
-    , IpAddress
-        FROM RFC1155-SMI
+    FROM RFC1155-SMI
   OBJECT-TYPE
     FROM RFC-1212
   DisplayString
@@ -35,66 +35,68 @@ IMPORTS
 PositiveInteger ::= INTEGER (1..2147483647)
 NonNegativeInteger ::= INTEGER (1..2147483647)
 
---   PositiveInteger ::= TEXTUAL-CONVENTION
---       DISPLAY-HINT "d"
---       STATUS       current
---       DESCRIPTION
---               "This data type is a non-zero and non-negative value."
---       SYNTAX       INTEGER (1..2147483647)
 
---   NonNegativeInteger ::= TEXTUAL-CONVENTION
---       DISPLAY-HINT "d"
---       STATUS       current
---       DESCRIPTION
---              "This data type is a non-negative value."
---       SYNTAX       INTEGER (0..2147483647)
+socomec          OBJECT IDENTIFIER ::= { enterprises 4555 }
+software         OBJECT IDENTIFIER ::= { socomec 1 }
+network          OBJECT IDENTIFIER ::= { software 1 }
+netvision7       OBJECT IDENTIFIER ::= { network 7 }
+upsObjects       OBJECT IDENTIFIER ::= { netvision7 1 }
+upsTraps         OBJECT IDENTIFIER ::= { netvision7 2 }
 
 
-socomecSicon    OBJECT IDENTIFIER ::= { enterprises 4555 }
-software        OBJECT IDENTIFIER ::= { socomecSicon 1 }
-network         OBJECT IDENTIFIER ::= { software 1 }
-netvision       OBJECT IDENTIFIER ::= { network 1 }
-upsObjects      OBJECT IDENTIFIER ::= { netvision 1 }
-upsTraps        OBJECT IDENTIFIER ::= { netvision 2 }
+upsIdent         OBJECT IDENTIFIER ::= { upsObjects 1 }
+upsBattery       OBJECT IDENTIFIER ::= { upsObjects 2 }
+upsInput         OBJECT IDENTIFIER ::= { upsObjects 3 }
+upsOutput        OBJECT IDENTIFIER ::= { upsObjects 4 }
+upsBypass        OBJECT IDENTIFIER ::= { upsObjects 5 }
+upsAlarm         OBJECT IDENTIFIER ::= { upsObjects 6 }
+upsControl       OBJECT IDENTIFIER ::= { upsObjects 7 }
+upsConfig        OBJECT IDENTIFIER ::= { upsObjects 8 }
+upsAgent         OBJECT IDENTIFIER ::= { upsObjects 9 }
+emdStatus        OBJECT IDENTIFIER ::= { upsObjects 10 }
 
-
-upsIdent        OBJECT IDENTIFIER ::= { upsObjects 1 }
-upsBattery      OBJECT IDENTIFIER ::= { upsObjects 2 }
-upsInput        OBJECT IDENTIFIER ::= { upsObjects 3 }
-upsOutput       OBJECT IDENTIFIER ::= { upsObjects 4 }
-upsBypass       OBJECT IDENTIFIER ::= { upsObjects 5 }
-upsAlarm        OBJECT IDENTIFIER ::= { upsObjects 6 }
-upsTest         OBJECT IDENTIFIER ::= { upsObjects 7 }
-upsControl      OBJECT IDENTIFIER ::= { upsObjects 8 }
-upsConfig       OBJECT IDENTIFIER ::= { upsObjects 9 }
-upsAgent        OBJECT IDENTIFIER ::= { upsObjects 10 }
-emdStatus       OBJECT IDENTIFIER ::= { upsObjects 11 }
 
 -- ===========================================================================
 --
 -- upsIdentification
 --
---     All objects in this group except for upsIdentName and
---     upsIdentAttachedDevices are set at device initialization
+--     All objects in this group except for upsIdentUserRef and
+--     upsIdentUserLocation are set at device initialization
 --     and remain static.
 --
 -- ===========================================================================
 
 upsIdentModel OBJECT-TYPE
-      SYNTAX DisplayString (SIZE (0..63))
+      SYNTAX DisplayString (SIZE (0..31))
       ACCESS read-only
       STATUS mandatory
       DESCRIPTION
           "The UPS Model designation."
       ::= { upsIdent 1 }
 
-upsIdentUPSFirmwareVersion OBJECT-TYPE
-       SYNTAX     DisplayString (SIZE (0..63))
-       ACCESS read-only
-       STATUS     mandatory
-       DESCRIPTION
-               "The UPS firmware version."
+upsIdentSerialNumber OBJECT-TYPE
+      SYNTAX DisplayString (SIZE (0..19))
+      ACCESS read-only
+      STATUS mandatory
+      DESCRIPTION
+          "The UPS Serial number."
       ::= { upsIdent 2 }
+
+upsIdentUserRef OBJECT-TYPE
+      SYNTAX DisplayString (SIZE (0..11))
+      ACCESS read-only
+      STATUS mandatory
+      DESCRIPTION
+          "The UPS Reference."
+      ::= { upsIdent 3 }
+
+upsIdentUserLocation OBJECT-TYPE
+      SYNTAX DisplayString (SIZE (0..11))
+      ACCESS read-only
+      STATUS mandatory
+      DESCRIPTION
+          "The UPS Location."
+      ::= { upsIdent 4 }
 
 upsIdentAgentSoftwareVersion OBJECT-TYPE
       SYNTAX DisplayString (SIZE(0..31))
@@ -102,15 +104,32 @@ upsIdentAgentSoftwareVersion OBJECT-TYPE
       STATUS mandatory
       DESCRIPTION
           "The UPS Net Vision software version."
-      ::= { upsIdent 3 }
+      ::= { upsIdent 5 }
 
-upsIdentUpsSerialNumber OBJECT-TYPE
-      SYNTAX DisplayString (SIZE(0..15))
+upsSystemName OBJECT-TYPE
+      SYNTAX DisplayString (SIZE(0..127))
       ACCESS read-only
       STATUS mandatory
       DESCRIPTION
-          "The UPS serial no."
-      ::= { upsIdent 4 }
+          "The UPS Net Vision system name."
+      ::= { upsIdent 6 }
+
+upsSystemContact OBJECT-TYPE
+      SYNTAX DisplayString (SIZE(0..127))
+      ACCESS read-only
+      STATUS mandatory
+      DESCRIPTION
+          "The UPS Net Vision system contact."
+      ::= { upsIdent 7 }
+
+upsSystemLocation  OBJECT-TYPE
+      SYNTAX DisplayString (SIZE(0..127))
+      ACCESS read-only
+      STATUS mandatory
+      DESCRIPTION
+          "The UPS Net Vision system location."
+      ::= { upsIdent 8 }
+
 
 -- ===========================================================================
 -- upsBattery
@@ -122,11 +141,13 @@ upsBatteryStatus OBJECT-TYPE
      SYNTAX     INTEGER {
            unknown(1),
            batteryNormal(2),
-           batteryLow(3),
-           batteryDepleted(4),
+           batteryCharging(3),
+           batteryTest(4),
            batteryDischarging(5),
-           batteryFailure(6),
-           upsOff(7)
+           batteryLow(6),
+           batteryDepleted(7),
+           batteryFailure(8),
+           batteryDisconnected(9)
      }
      ACCESS read-only
      STATUS mandatory
@@ -152,9 +173,8 @@ upsEstimatedMinutesRemaining OBJECT-TYPE
      STATUS mandatory
      DESCRIPTION
         "An estimate of the time to battery charge depletion
-        under the present load conditions if the utility power
-        is off and remains off, or if it were to be lost and
-        remain off."
+        under the present load conditions. Compute when UPS is 
+        on battery power"
      ::= { upsBattery 3 }
 
 upsEstimatedChargeRemaining OBJECT-TYPE
@@ -173,15 +193,46 @@ upsBatteryVoltage OBJECT-TYPE
      DESCRIPTION
          "The magnitude of the present battery voltage in 0.1 Volt DC."
      ::= { upsBattery 5 }
-     
+
 upsBatteryTemperature OBJECT-TYPE
     SYNTAX     INTEGER    
     ACCESS read-only
     STATUS     mandatory
     DESCRIPTION
-            "The ambient temperature at or near the UPS Battery
-            casing."
+            "The ambient temperature at or near the UPS Battery casing in 0.1 degree"
     ::= { upsBattery 6 }
+
+-- vers. 7.10
+
+
+upsAmbientTemperature OBJECT-TYPE
+    SYNTAX     INTEGER    
+    ACCESS read-only
+    STATUS     mandatory
+    DESCRIPTION
+            "The ambient temperature inside the UPS in 0.1 degree"
+    ::= { upsBattery 7 }
+
+-- vers. 7.10
+
+upsBatteryCurrent OBJECT-TYPE
+    SYNTAX     INTEGER    
+    ACCESS read-only
+    STATUS     mandatory
+    DESCRIPTION
+            "The battry current in 0.1 Amp"
+    ::= { upsBattery 8 }
+
+-- vers. 7.13
+
+upsBatterySOC OBJECT-TYPE
+    SYNTAX     INTEGER    
+    ACCESS read-only
+    STATUS     mandatory
+    DESCRIPTION
+            "The battry SOC"
+    ::= { upsBattery 9 }
+
 
 -- ===========================================================================
 -- upsInput
@@ -282,25 +333,22 @@ upsInputVoltageMin OBJECT-TYPE
 -- ===========================================================================
 
 upsOutputSource OBJECT-TYPE
---   SYNTAX INTEGER
      SYNTAX     INTEGER {
            unknown(1),
-           onInverter(2),
-           onMains(3),
-           ecoMode(4),
-           onBypass(5),
-           standby(6),
-           onMaintenanceBypass(7),
+           onMaintenBypass(2),
+           onInverter(3),
+           normalMode(4),
+           ecoMode(5),
+           onBypass(6),
+           standby(7),
            upsOff(8),
-           normalMode(9)
+           lineInteractive(9),
+           flexMode(10)
      }
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "The present source of output power.  The enumeration
-             none(2) indicates that there is no source of output
-             power (and therefore no output power), for example,
-             the system has opened the output breaker."
+         "The present source of output power."
      ::= { upsOutput 1 }
 
 upsOutputFrequency OBJECT-TYPE
@@ -346,7 +394,8 @@ UpsOutputEntry ::=
              upsOutputVoltage            INTEGER,
              upsOutputCurrent            INTEGER,
              upsOutputPercentLoad        INTEGER,
-             upsOutputKva                INTEGER
+             upsOutputKva                INTEGER,
+             upsOutputKw                 INTEGER
              }
 
 upsOutputLineIndex OBJECT-TYPE
@@ -379,9 +428,7 @@ upsOutputPercentLoad OBJECT-TYPE
      STATUS mandatory
      DESCRIPTION
          "The percentage of the UPS power capacity presently
-             being used on this output line, i.e., the greater of
-             the percent load of true power capacity and the
-             percent load of VA."
+             being used on this output line"
      ::= { upsOutputEntry 4 }
 
 upsOutputKva OBJECT-TYPE
@@ -389,8 +436,46 @@ upsOutputKva OBJECT-TYPE
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "Output KVA."
+         "Output apparent power of the UPS in 0.1 kVA."
      ::= { upsOutputEntry 5 }
+
+upsOutputKw OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Output apparent power of the UPS in 0.1 kW."
+     ::= { upsOutputEntry 6 }
+
+-- vers. 7.10
+
+upsOutputGlobalkVA OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Output global apparent power of the UPS in 0.1 kVA."
+     ::= { upsOutput 5 }
+
+-- vers. 7.11
+
+upsOutputGlobalkW OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Output global apparent power of the UPS in 0.1 kW."
+     ::= { upsOutput 6 }
+
+-- vers. 7.10
+
+upsOutputLoadRate OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Output global Load Rate."
+     ::= { upsOutput 7 }
      
 -- ===========================================================================
 -- upsBypass
@@ -401,7 +486,7 @@ upsBypassFrequency OBJECT-TYPE
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "The present bypass frequency."
+         "The present bypass frequency in 0.1 Hz."
      ::= { upsBypass 1 }
 
 upsBypassNumLines OBJECT-TYPE
@@ -453,7 +538,7 @@ upsBypassVoltage OBJECT-TYPE
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "The present bypass voltage."
+         "The present bypass voltage of the UPS system in 0.1 volts."
      ::= { upsBypassEntry 2 }
 
 upsBypassCurrent OBJECT-TYPE
@@ -461,7 +546,7 @@ upsBypassCurrent OBJECT-TYPE
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "The present bypass current."
+         "The present bypass current of the UPS system in 0.1 Amps."
      ::= { upsBypassEntry 3 }
 
 -- ===========================================================================
@@ -517,7 +602,7 @@ upsAlarmTable OBJECT-TYPE
 
 upsAlarmEntry OBJECT-TYPE
     SYNTAX      UpsAlarmEntry
-    ACCESS		not-accessible
+    ACCESS      not-accessible
     STATUS      mandatory
     DESCRIPTION
         "An entry containing information applicable to a
@@ -540,7 +625,7 @@ UpsAlarmEntry ::=
 
    upsAlarmId OBJECT-TYPE
        SYNTAX     PositiveInteger
-	   ACCESS     read-only
+       ACCESS     read-only
        STATUS     mandatory
        DESCRIPTION
                "A unique identifier for an alarm condition.  This
@@ -580,22 +665,114 @@ UpsAlarmEntry ::=
 
 upsWellKnownAlarms OBJECT IDENTIFIER ::= { upsAlarm  3 }
 
-upsAlarmBatteryBad OBJECT-TYPE
+upsAlarmImminentStop OBJECT-TYPE
      SYNTAX INTEGER
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "One or more batteries have been determined to require
-          replacement."
+         "UPS in imminent stop. Load will switch off. (A000)"
      ::= { upsWellKnownAlarms 1 }
 
-upsAlarmOnBattery OBJECT-TYPE
+upsAlarmOverload OBJECT-TYPE
      SYNTAX INTEGER
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "The UPS is drawing power from the batteries."
+         "The output load exceeds the UPS output capacity. (A001)"
      ::= { upsWellKnownAlarms 2 }
+
+upsAlarmTemperature OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "UPS temperature is out of tolerance. (A002)"
+     ::= { upsWellKnownAlarms 3 }
+
+upsAlarmTransferLock OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Automatic and manual transfer are locked. (A003)"
+     ::= { upsWellKnownAlarms 4 }
+
+upsAlarmAutoTransferImpossible OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Automatic transfer is disabled. 
+         Inverter and bypass sources are not synchronized (A004)"
+     ::= { upsWellKnownAlarms 5 }
+
+     upsAlarmInsufficientResources OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Insufficient resources alarm. 
+         The load cannot by supplied by alternate source (A005)"
+     ::= { upsWellKnownAlarms 6 }
+
+upsAlarmRedundancyLost OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Redundancy lost alarm. (A006)"
+     ::= { upsWellKnownAlarms 7 }
+
+upsAlarmOutputShortCircuit OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "An output short-circuit has been detected by UPS. (A007)"
+     ::= { upsWellKnownAlarms 8 }
+
+upsAlarmMaintenance OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "The UPS requests a maintenance service check. (A012)"
+     ::= { upsWellKnownAlarms 9 }
+
+upsAlarmRemoteService OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "The UPS requests a remote service action. (A013)"
+     ::= { upsWellKnownAlarms 10 }
+
+upsAlarmGeneralFault OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "A general fault in the UPS has been detected.
+         One of UPS alarm is present. (A015)"
+     ::= { upsWellKnownAlarms 11 }
+
+upsAlarmBatteryCircuitOpen OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Battery circuit open. Battery breaker or fuse open. (A016)"
+     ::= { upsWellKnownAlarms 12 }
+
+upsAlarmBatteryDischarged OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "The UPS will be unable to sustain the present load
+          when and if the utility power is lost. 
+          The Battery is discharched. (A017)"
+     ::= { upsWellKnownAlarms 13 }
 
 upsAlarmLowBattery OBJECT-TYPE
      SYNTAX INTEGER
@@ -603,868 +780,408 @@ upsAlarmLowBattery OBJECT-TYPE
      STATUS mandatory
      DESCRIPTION
          "The remaining battery run-time is less than or equal
-          to upsConfigLowBattTime."
-     ::= { upsWellKnownAlarms 3 }
-
-upsAlarmDepletedBattery OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "The UPS will be unable to sustain the present load
-          when and if the utility power is lost."
-     ::= { upsWellKnownAlarms 4 }
-
-upsAlarmTempBad OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "A temperature is out of tolerance."
-     ::= { upsWellKnownAlarms 5 }
-
-upsAlarmInputBad OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "An input condition is out of tolerance."
-     ::= { upsWellKnownAlarms 6 }
-
-upsAlarmOutputBad OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "An output condition (other than OutputOverload) is
-          out of tolerance."
-     ::= { upsWellKnownAlarms 7 }
-
-upsAlarmOutputOverload OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "The output load exceeds the UPS output capacity."
-     ::= { upsWellKnownAlarms 8 }
-
-upsAlarmOnBypass OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "The Bypass is presently engaged on the UPS."
-     ::= { upsWellKnownAlarms 9 }
-
-upsAlarmBypassBad OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "The Bypass is out of tolerance."
-     ::= { upsWellKnownAlarms 10 }
-
-upsAlarmOutputOffAsRequested OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "The UPS has shutdown as requested, i.e., the output is off."
-     ::= { upsWellKnownAlarms 11 }
-
-upsAlarmUpsOffAsRequested OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "The entire UPS has shutdown as commanded."
-     ::= { upsWellKnownAlarms 12 }
-
-upsAlarmChargerFailed OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "An uncorrected problem has been detected within the
-          UPS charger subsystem."
-     ::= { upsWellKnownAlarms 13 }
-
-upsAlarmUpsOutputOff OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "The output of the UPS is in the off state."
+         to battery low threshold. (A018)"
      ::= { upsWellKnownAlarms 14 }
 
-upsAlarmUpsSystemOff OBJECT-TYPE
+upsAlarmOnBattery OBJECT-TYPE
      SYNTAX INTEGER
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "The UPS system is in the off state."
+         "The UPS is drawing power from the batteries. (A019)"
      ::= { upsWellKnownAlarms 15 }
 
-upsAlarmFanFailure OBJECT-TYPE
+upsAlarmBatteryTemperature OBJECT-TYPE
      SYNTAX INTEGER
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "The failure of one or more fans in the UPS has been detected."
+         "Battery Temperature Alarm. (A020)"
      ::= { upsWellKnownAlarms 16 }
-
-upsAlarmFuseFailure OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "The failure of one or more fuses has been detected."
-     ::= { upsWellKnownAlarms 17 }
-
-upsAlarmGeneralFault OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "A general fault in the UPS has been detected."
-     ::= { upsWellKnownAlarms 18 }
-
-upsAlarmDiagnosticTestFailed OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "The result of the last diagnostic test indicates a failure."
-     ::= { upsWellKnownAlarms 19 }
-
-upsAlarmCommunicationLost OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "A problem has been encountered in the
-          communications between the agent and the UPS."
-     ::= { upsWellKnownAlarms 20 }
-
-upsAlarmAwaitingPower OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "The UPS output is off and the UPS is awaiting the
-          return of input power."
-     ::= { upsWellKnownAlarms 21 }
-
-upsAlarmShutdownPending OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "A upsShutdownAfterDelay countdown is underway."
-     ::= { upsWellKnownAlarms 22 }
-
-upsAlarmShutdownImminent OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "The UPS will turn off power to the load in less than
-          5 seconds; this may be either a timed shutdown or a
-          low battery shutdown."
-     ::= { upsWellKnownAlarms 23 }
-
-upsAlarmTestInProgress OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "A test is in progress, as initiated and indicated by
-          the Test Group.  Tests initiated via other
-          implementation-specific mechanisms can indicate the
-          presence of the testing in the alarm table, if
-          desired, via a OBJECT-TYPE macro in the MIB
-          document specific to that implementation and are
-          outside the scope of this OBJECT-TYPE."
-     ::= { upsWellKnownAlarms 24 }
-
-upsAlarmPowerSupplyFault OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Digital power supply fault."
-     ::= { upsWellKnownAlarms 25 }
-
-upsAlarmAuxMainFail OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Auxiliary mains out of tolerance."
-     ::= { upsWellKnownAlarms 26 }
-
-upsAlarmManualBypassClose OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Manual By-pass closed"
-     ::= { upsWellKnownAlarms 27 }
-
-upsAlarmShortCircuit OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Short Circuit on UPS output."
-     ::= { upsWellKnownAlarms 28 }
-
-upsAlarmBatteryChargerFailure OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Battery charger failure."
-     ::= { upsWellKnownAlarms 29 }
-
-upsAlarmInverterOverCurrent OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Inverter Over-current."
-     ::= { upsWellKnownAlarms 30 }
-
-upsAlarmInverterDistorsion OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Excessive Inverter Distorsion."
-     ::= { upsWellKnownAlarms 31 }
-
-upsAlarmPrechargeVoltageFail OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Precharge voltage out of tolerance."
-     ::= { upsWellKnownAlarms 32 }
-
-upsAlarmBoostTooLow OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Boost output voltage too low."
-     ::= { upsWellKnownAlarms 33 }
-
-upsAlarmBoostTooHigh OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Boost output voltage too high."
-     ::= { upsWellKnownAlarms 34 }
-
-upsAlarmBatteryTooHigh OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Battery voltage too high."
-     ::= { upsWellKnownAlarms 35 }
-
-upsAlarmImproperCondition OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Improper condition of use"
-     ::= { upsWellKnownAlarms 36 }
-
-upsAlarmOverloadTimeout OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Overload timeout blocking Inverter."
-     ::= { upsWellKnownAlarms 37 }
-
-upsAlarmControlSystemFailure OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Microprocessor control system failure"
-     ::= { upsWellKnownAlarms 38 }
-
-upsAlarmDataCorrupted OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Configuration data map corrupted."
-     ::= { upsWellKnownAlarms 39 }
-
-upsAlarmPllFault OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Pll fault."
-     ::= { upsWellKnownAlarms 40 }
-
-upsAlarmInputGeneralAlarm OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Input mains general alarm."
-     ::= { upsWellKnownAlarms 41 }
-
-upsAlarmRectifierGeneralAlarm OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Rectifier general alarm."
-     ::= { upsWellKnownAlarms 42 }
-
-upsAlarmBoostGeneralAlarm OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Boost general alarm."
-     ::= { upsWellKnownAlarms 43 }
-
-upsAlarmInverterGeneralAlarm OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Inverter general alarm."
-     ::= { upsWellKnownAlarms 44 }
-
-upsAlarmBatteryGeneralAlarm OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Bettery charger general alarm."
-     ::= { upsWellKnownAlarms 45 }
-
-upsAlarmOutputOver OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Output voltage over limit."
-     ::= { upsWellKnownAlarms 46 }
-
-upsAlarmOutputUnder OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Output voltage under limit."
-     ::= { upsWellKnownAlarms 47 }
-
-upsAlarmBypassGeneralAlarm OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Bypass charger general alarm."
-     ::= { upsWellKnownAlarms 48 }
-
-upsAlarmStopForOverload OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Stop for overload."
-     ::= { upsWellKnownAlarms 49 }
-
-upsAlarmImminentStop OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "UPS imminent stop"
-     ::= { upsWellKnownAlarms 50 }
-
-upsAlarmModule1Alarm OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Module 1 in parallel general alarm."
-     ::= { upsWellKnownAlarms 51 }
-
-upsAlarmModule2Alarm OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Module 2 in parallel general alarm."
-     ::= { upsWellKnownAlarms 52 }
-
-upsAlarmModule3Alarm OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Module 3 in parallel general alarm."
-     ::= { upsWellKnownAlarms 53 }
-
-upsAlarmModule4Alarm OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Module 4 in parallel general alarm."
-     ::= { upsWellKnownAlarms 54 }
-
-upsAlarmModule5Alarm OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Module 5 in parallel general alarm."
-     ::= { upsWellKnownAlarms 55 }
-
-upsAlarmModule6Alarm OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Module 6 in parallel general alarm."
-     ::= { upsWellKnownAlarms 56 }
-
-upsAlarmExternalAlarm1 OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "External Alarm 1."
-     ::= { upsWellKnownAlarms 57 }
-
-upsAlarmExternalAlarm2 OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "External Alarm 2."
-     ::= { upsWellKnownAlarms 58 }
-
-upsAlarmExternalAlarm3 OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "External Alarm 3."
-     ::= { upsWellKnownAlarms 59 }
-
-upsAlarmExternalAlarm4 OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "External Alarm 4."
-     ::= { upsWellKnownAlarms 60 }
-
-upsAlarmEService OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "E-Service General Alarm"
-     ::= { upsWellKnownAlarms 61 }
-
-upsAlarmRedundancyLost OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Redundancy lost"
-     ::= { upsWellKnownAlarms 62 }
-
-upsAlarmPeriodicServiceCheck OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Periodic service check up."
-     ::= { upsWellKnownAlarms 63 }
-
-upsAlarmAllTransferDisabled OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Automatic and manual transfer disabled"
-     ::= { upsWellKnownAlarms 64 }
-
-upsAlarmAutoTransferDisabled OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Automatic transfer disabled"
-     ::= { upsWellKnownAlarms 65 }
 
 upsAlarmBatteryRoom OBJECT-TYPE
      SYNTAX INTEGER
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "Battery room alarm"
-     ::= { upsWellKnownAlarms 66 }
+         "An external alarm has been detected in the Battery room.
+         This alarm depends on external sensor: gaz, temperature, 
+         humidity or dry-contact. (A021)"
+     ::= { upsWellKnownAlarms 17 }
 
-upsAlarmManualBypass OBJECT-TYPE
+upsAlarmBatteryTest OBJECT-TYPE
      SYNTAX INTEGER
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "Manual bypass alarm"
-     ::= { upsWellKnownAlarms 67 }
+         "The battery has been detected as weak during the test. (A022)"
+     ::= { upsWellKnownAlarms 18 }
 
-upsAlarmBatteryDischarged OBJECT-TYPE
+upsAlarmBatteryFault OBJECT-TYPE
      SYNTAX INTEGER
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "Battery Discharged"
-     ::= { upsWellKnownAlarms 68 }
-
-upsAlarmInsufficientResources OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Insufficient resources"
-     ::= { upsWellKnownAlarms 69 }
-
-upsAlarmOptionalBoards OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Optional boards general alarm"
-     ::= { upsWellKnownAlarms 70 }
+         "One or more batteries have been determined to require replacement. (A027)"
+     ::= { upsWellKnownAlarms 19 }
 
 upsAlarmRectifierFault OBJECT-TYPE
      SYNTAX INTEGER
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "Rectifier fault"
-     ::= { upsWellKnownAlarms 71 }
+         "Rectifier Critical alarm. (A032)"
+     ::= { upsWellKnownAlarms 20 }
 
-upsAlarmBoostFault OBJECT-TYPE
+upsAlarmRectifierAlarm OBJECT-TYPE
      SYNTAX INTEGER
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "Boost fault"
-     ::= { upsWellKnownAlarms 72 }
+         "Rectifier Preventive alarm. (A033)"
+     ::= { upsWellKnownAlarms 21 }
 
-upsAlarmInverterFault OBJECT-TYPE
+upsAlarmRecInputBad OBJECT-TYPE
      SYNTAX INTEGER
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "Inverter fault"
-     ::= { upsWellKnownAlarms 73 }
-
-upsAlarmParallelModuleFault OBJECT-TYPE
-     SYNTAX INTEGER
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Parallel module fault"
-     ::= { upsWellKnownAlarms 74 }
+         "rectifier Input power supply is out of tolerance or absent. (A035)"
+     ::= { upsWellKnownAlarms 22 }
 
 upsAlarmGenSetGeneral OBJECT-TYPE
      SYNTAX INTEGER
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "Gen-set general alarm"
-     ::= { upsWellKnownAlarms 75 }
+         "Gen-set general alarm.
+         coming from external dry-contact. (A036)"
+     ::= { upsWellKnownAlarms 23 }
 
-upsAlarmGenSetFault OBJECT-TYPE
+upsAlarmBatteryChargerFault OBJECT-TYPE
      SYNTAX INTEGER
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "Gen-set  fault"
-     ::= { upsWellKnownAlarms 76 }
+         "Battery charger Critical Alarm. (A037)"
+     ::= { upsWellKnownAlarms 24 }
 
-upsAlarmEmergencyStopActive OBJECT-TYPE
+upsAlarmBatteryChargerAlarm OBJECT-TYPE
      SYNTAX INTEGER
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "Emergency stop active"
-     ::= { upsWellKnownAlarms 77 }
+         "Battery charger Preventive Alarm. (A038)"
+     ::= { upsWellKnownAlarms 25 }
 
-upsAlarmBatteryCircuitOpen OBJECT-TYPE
+upsAlarmInverterFault OBJECT-TYPE
      SYNTAX INTEGER
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "Battery circuit open"
-     ::= { upsWellKnownAlarms 78 }
+         "Inverter Critical alarm. (A040)"
+     ::= { upsWellKnownAlarms 26 }
 
-upsAlarmFansFailure OBJECT-TYPE
+upsAlarmInverterAlarm OBJECT-TYPE
      SYNTAX INTEGER
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "Fans failure"
-     ::= { upsWellKnownAlarms 79 }
+         "Inverter preventive alarm. (A041)"
+     ::= { upsWellKnownAlarms 27 }
+
+upsAlarmBypassFault OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Inverter Critical alarm. (A048)"
+     ::= { upsWellKnownAlarms 28 }
+
+upsAlarmBypassAlarm OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Inverter preventive alarm. (A049)"
+     ::= { upsWellKnownAlarms 29 }
+
+upsAlarmBypInputBad OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Bypass Input power supply is out of tolerance or absent. (A050)"
+     ::= { upsWellKnownAlarms 30 }
 
 upsAlarmPhaseRotationFault OBJECT-TYPE
      SYNTAX INTEGER
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "Phase rotation fault"
-     ::= { upsWellKnownAlarms 80 }
+         "Phase rotation fault. (A051)"
+     ::= { upsWellKnownAlarms 31 }
 
-upsAlarmA62 OBJECT-TYPE
+upsAlarmFansFailure OBJECT-TYPE
      SYNTAX INTEGER
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "A62."
-     ::= { upsWellKnownAlarms 81 }
+         "Fans failure. (A054)"
+     ::= { upsWellKnownAlarms 32 }
 
-upsAlarmA63 OBJECT-TYPE
+upsAlarmMaintenanceBypass OBJECT-TYPE
      SYNTAX INTEGER
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "A63."
-     ::= { upsWellKnownAlarms 82 }
+         "Maintenance bypass alarm. 
+         Output breaker and manual bypass breaker closed together. (A056)"
+     ::= { upsWellKnownAlarms 33 }
 
--- ===========================================================================
--- upsTest
---
--- ===========================================================================
-
-upsTestId OBJECT-TYPE
---   SYNTAX INTEGER
-     SYNTAX     OBJECT IDENTIFIER
---   ACCESS read-only
-     ACCESS read-write
-     STATUS mandatory
-     DESCRIPTION
-         "The test named by an OBJECT IDENTIFIER which
-              allows a standard mechanism for the initiation of
-              test, including the well known tests identified in
-              this document as well as those introduced by a
-              particular implementation, i.e., as
-              documented in the private enterprise MIB definition
-              for the device.
-
-              Setting this variable initiates the named test.  Sets
-              to this variable require the presence of
-              upsTestSpinLock in the same SNMP message.
-
-              The set request will be rejected with an appropriate
-              error message if the requested test cannot be
-              performed, including attempts to start a test when
-              another test is already in progress.  Tests in
-              progress may be aborted by setting this variable to
-              upsTestAbortTestInProgress.
-
-              Read operations return the value of the name of the
-              test in progress if a test is in progress or the name
-              of the last test performed if no test is in progress,
-              unless no test has bee run, in which case the well
-              known value upsTestNoTestsInitiated is returned."
-     ::= { upsTest 1 }
-
--- ===========================================================================
--- Agent item
--- ===========================================================================
-
-upsTestSpinLock OBJECT-TYPE
---   SYNTAX INTEGER
-     SYNTAX     TestAndIncr
---   ACCESS read-only
-     ACCESS read-write
-     STATUS mandatory
-     DESCRIPTION
-         "A spin lock on the test subsystem.  The spinlock is
-               used as follows.
-
-               Before starting a test, a manager-station should make
-               sure that a test is not in progress as follows:
-
-                   try_again:
-                     get (upsTestSpinLock)
-                     while (upsTestResultsSummary == inProgress) {
-                       /* loop while a test is running for another
-               manager */
-                       short delay
-                       get (upsTestSpinLock)
-                     }
-                     lock_value = upsTestSpinLock
-                     /* no test in progress, start the test */
-                     set (upsTestSpinLock = lock_value, upsTestId =
-               requested_test)
-                     if (error_index == 1) { /* (upsTestSpinLock
-               failed) */
-                       /* if problem is not access control, then
-                           some other manager slipped in ahead of us
-               */
-                       goto try_again
-                     }
-                     if (error_index == 2) { /* (upsTestId) */
-                       /* cannot perform the test */
-                       give up
-                     }
-                     /* test started ok */
-                     /* wait for test completion by polling
-               upsTestResultsSummary */
-                     get (upsTestSpinLock, upsTestResultsSummary,
-               upsTestResultsDetail)
-                     while (upsTestResultsSummary == inProgress) {
-                       short delay
-                       get (upsTestSpinLock, upsTestResultsSummary,
-               upsTestResultsDetail)
-                     }
-                     /* when test completes, retrieve any additional
-               test results */
-                     /* if upsTestSpinLock == lock_value + 1, then
-               these are our test */
-                     /* results (as opposed to another manager's */
-                     The initial value of upsTestSpinLock at agent
-               initialization shall be 1."
-     ::= { upsTest 2 }
-
-upsTestResultsSummary OBJECT-TYPE
---   SYNTAX INTEGER
-     SYNTAX     INTEGER {
-           notActive(1),
-           inProgress(2),
-           byPass(3),
-           failed(4)
-     }
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "The results of the current or last UPS diagnostics
-               test performed.  The values for donePass(1),
-               doneWarning(2), and doneError(3) indicate that the
-               test completed either successfully, with a warning, or
-               with an error, respectively.  The value aborted(4) is
-               returned for tests which are aborted by setting the
-               value of upsTestId to upsTestAbortTestInProgress.
-               Tests which have not yet concluded are indicated by
-               inProgress(5).  The value noTestsInitiated(6)
-               indicates that no previous test results are available,
-               such as is the case when no tests have been run since
-               the last reinitialization of the network management
-               subsystem and the system has no provision for non-
-               volatile storage of test results."
-     ::= { upsTest 3 }
-
-upsTestResultsDetail OBJECT-TYPE
-     SYNTAX  DisplayString
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "Additional information about upsTestResultsSummary.
-          If no additional information available, a zero length
-          string is returned."
-     ::= { upsTest 4 }
-
-upsTestStartTime OBJECT-TYPE
---   SYNTAX INTEGER
-     SYNTAX     TimeStamp
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "The value of sysUpTime at the time the test in
-          progress was initiated, or, if no test is in progress,
-          the time the previous test was initiated.  If the
-          value of upsTestResultsSummary is noTestsInitiated(6),
-          upsTestStartTime has the value 0."
-     ::= { upsTest 5 }
-
-upsTestElapsedTime OBJECT-TYPE
---   SYNTAX INTEGER
-     SYNTAX     TimeInterval
-     ACCESS read-only
-     STATUS mandatory
-     DESCRIPTION
-         "The amount of time, in TimeTicks, since the test in
-          progress was initiated, or, if no test is in progress,
-          the previous test took to complete.  If the value of
-          upsTestResultsSummary is noTestsInitiated(6),
-          upsTestElapsedTime has the value 0."
-     ::= { upsTest 6 }
-
-upsWellKnownTests OBJECT IDENTIFIER ::= { upsTest  7 }
-
-upsTestNoTestsInitiated OBJECT-TYPE
+upsAlarmUPSPowerOffActive OBJECT-TYPE
      SYNTAX INTEGER
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "No tests have been initiated and no test is in progress."
-     ::= { upsWellKnownTests  1 }
+         "UPS power off has been activated by external device. (A059)"
+     ::= { upsWellKnownAlarms 34 }
 
-upsTestAbortTestInProgress OBJECT-TYPE
+upsAlarmWrongConfiguration OBJECT-TYPE
      SYNTAX INTEGER
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "The test in progress is to be aborted / the test in
-          progress was aborted."
-     ::= { upsWellKnownTests  2 }
+         "Configuration data map corrupted, or wrong configuration. (A060)"
+     ::= { upsWellKnownAlarms 35 }
 
-upsTestGeneralSystemsTest OBJECT-TYPE
+upsAlarmInternalFailure OBJECT-TYPE
      SYNTAX INTEGER
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "The manufacturer's standard test of UPS device
-          systems."
-     ::= { upsWellKnownTests  3 }
+         "Internal failure, or internal communication failure. (A061)"
+     ::= { upsWellKnownAlarms 36 }
 
-upsTestQuickBatteryTest OBJECT-TYPE
+upsAlarmOptionalBoards OBJECT-TYPE
      SYNTAX INTEGER
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "A test that is sufficient to determine if the battery
-          needs replacement."
-     ::= { upsWellKnownTests  4 }
+         "Optional boards alarm. 
+         Board not present or wrong configuration (A062)"
+     ::= { upsWellKnownAlarms 37 }
 
--- ===========================================================================
--- ? Reserved, returns readonly error
--- ===========================================================================
-
-upsDeepBatteryCalibration OBJECT-TYPE
+upsAlarmExternalAlarm1 OBJECT-TYPE
      SYNTAX INTEGER
      ACCESS read-only
      STATUS mandatory
      DESCRIPTION
-         "The system is placed on battery to a discharge level,
-          set by the manufacturer, sufficient to determine
-          battery replacement and battery run-time with a high
-          degree of confidence.  WARNING:  this test will leave
-          the battery in a low charge state and will require
-          time for recharging to a level sufficient to provide
-          normal battery duration for the protected load."
-     ::= { upsWellKnownTests  5 }
+         "External Alarm 1. 
+         Coming from ADC Card: Input set as alarm (A064)"
+     ::= { upsWellKnownAlarms 38 }
+
+upsAlarmExternalAlarm2 OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "External Alarm 2. 
+         Coming from ADC Card: Input set as alarm (A065)"
+     ::= { upsWellKnownAlarms 39 }
+
+upsAlarmExternalAlarm3 OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "External Alarm 3. 
+         Coming from ADC Card: Input set as alarm (A066)"
+     ::= { upsWellKnownAlarms 40 }
+
+upsAlarmExternalAlarm4 OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "External Alarm 4.
+         Coming from ADC Card: Input set as alarm (A067)"
+     ::= { upsWellKnownAlarms 41 }
+
+upsAlarmModule1Alarm OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Unit or Module 1 in parallel general alarm."
+     ::= { upsWellKnownAlarms 42 }
+
+upsAlarmModule2Alarm OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Unit or Module 2 in parallel general alarm."
+     ::= { upsWellKnownAlarms 43 }
+
+upsAlarmModule3Alarm OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Unit or Module 3 in parallel general alarm."
+     ::= { upsWellKnownAlarms 44 }
+
+upsAlarmModule4Alarm OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Unit or Module 4 in parallel general alarm."
+     ::= { upsWellKnownAlarms 45 }
+
+upsAlarmModule5Alarm OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Unit or Module 5 in parallel general alarm."
+     ::= { upsWellKnownAlarms 46 }
+
+upsAlarmModule6Alarm OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Unit or Module 6 in parallel general alarm."
+     ::= { upsWellKnownAlarms 47 }
+
+upsAlarmModule7Alarm OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Unit or Module 7 in parallel general alarm."
+     ::= { upsWellKnownAlarms 48 }
+
+upsAlarmModule8Alarm OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Unit or Module 8 in parallel general alarm."
+     ::= { upsWellKnownAlarms 49 }
+
+upsAlarmModule9Alarm OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Unit or Module 9 in parallel general alarm."
+     ::= { upsWellKnownAlarms 50 }
+
+upsAlarmModule10Alarm OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Unit or Module 10 in parallel general alarm."
+     ::= { upsWellKnownAlarms 51 }
+
+upsAlarmModule11Alarm OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Unit or Module 11 in parallel general alarm."
+     ::= { upsWellKnownAlarms 52 }
+
+upsAlarmModule12Alarm OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Unit or Module 12 in parallel general alarm."
+     ::= { upsWellKnownAlarms 53 }
+
+upsAlarmAutoTestRunning OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "The UPS has launched the auto-test. (S030)"
+     ::= { upsWellKnownAlarms 54 }
+
+upsAlarmOnBypass OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Load supplied by automatic bypass.
+         Load not protected."
+     ::= { upsWellKnownAlarms 55 }
+
+upsAlarmUpsOutputOff OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "The output of the UPS is in the off state. 
+         Load OFF or UPS on standby mode."
+     ::= { upsWellKnownAlarms 56 }
+
+upsAlarmUpsSystemOff OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "The UPS system is in the off state. 
+         Rectifier and Inverter are off."
+     ::= { upsWellKnownAlarms 57 }
+
+upsAlarmCommunicationLost OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "The communication with UPS has been lost."
+     ::= { upsWellKnownAlarms 58 }
+
+upsAlarmShutdownPending OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "The condition to shutdown servers has been detected. 
+         The shutdown delay in underway."
+     ::= { upsWellKnownAlarms 59 }
+
+upsAlarmShutdownRequestt OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "The shutdown command has been sent to servers agent."
+     ::= { upsWellKnownAlarms 60 }
+
+upsAlarmShutdownImminent OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "The UPS will turn OFF,
+         according the standby schedule settings."
+     ::= { upsWellKnownAlarms 61 }
+
+upsAlarmAwaitingPower OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "The UPS output is in standby,
+         and the UPS is awaiting the return of input power."
+     ::= { upsWellKnownAlarms 62 }
+
 
 -- ===========================================================================
 -- upsControl
@@ -1478,10 +1195,8 @@ upsControlStatusControl OBJECT-TYPE
             upsEcoMode (3),
             upsNormalMode (4),
             upsAlarmReset (5),
-            upsCommandReset (6),
-            upsBuzzerOff (7),
-            upsOnBypass (8),
-            upsOnInverter (9)
+            upsOnBypass (6),
+            upsOnInverter (7)
      }
      ACCESS read-write
      STATUS mandatory
@@ -1510,94 +1225,91 @@ upsTurnOffAfterShutdown OBJECT-TYPE
           process complete"
      ::= { upsControl 3 }
 
-upsControlShutdownParametersTable OBJECT-TYPE
-        SYNTAX SEQUENCE OF ShutdownParametersEntry
+upsControlShutdownParamTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF ShutdownParamEntry
         ACCESS not-accessible
         STATUS mandatory
         DESCRIPTION
-                "Table which describes the parametes for shutdown process
+                "Table which describes the parameters for shutdown process
                  when shutdown event occurs"
                 ::= { upsControl 4 }
 
-shutdownParametersEntry OBJECT-TYPE
-        SYNTAX ShutdownParametersEntry
+shutdownParamEntry OBJECT-TYPE
+        SYNTAX ShutdownParamEntry
         ACCESS not-accessible
         STATUS mandatory
-        INDEX { upsControlEventDescr }
-                ::= { upsControlShutdownParametersTable 1 }
+        INDEX { upsControlEventIndex }
+                ::= { upsControlShutdownParamTable 1 }
 
-ShutdownParametersEntry  ::= SEQUENCE {                
-                upsControlEventDescr		DisplayString,
-                upsControlEventStatus		INTEGER,
-                upsControlDelay				INTEGER,
-                upsControlFirstWarning		INTEGER,
-                upsControlWarningInterval   INTEGER,
-                upsControlSeverity          INTEGER
+ShutdownParamEntry  ::= SEQUENCE {                
+                upsControlEventIndex        
+                    INTEGER,
+                upsControlEventStatus       
+                    INTEGER,
+                upsControlDelay             
+                    INTEGER,
+                upsControlFirstWarning      
+                    INTEGER,
+                upsControlWarningInterval
+                    INTEGER
                 }
 
-upsControlEventDescr OBJECT-TYPE
-     SYNTAX DisplayString
+upsControlEventIndex OBJECT-TYPE
+        SYNTAX INTEGER (0..65535)
         ACCESS read-only
         STATUS mandatory
         DESCRIPTION
                 " The shutdown event identification "
-                ::= { shutdownParametersEntry 1 }
+                ::= { shutdownParamEntry 1 }
 
 upsControlEventStatus OBJECT-TYPE
         SYNTAX INTEGER {
-            enable(1),
-            disable(2)
+            disable(1),
+            warning(2),
+            clientShutdown(3)
         }
         ACCESS read-write
         STATUS mandatory
         DESCRIPTION
                 "Status of the corresponding shutdown Event.
                  When set to disable(), shutdown process will not start when
-                 corresponding event occured."
-                 ::= { shutdownParametersEntry 2 }
+                 corresponding event occurred."
+                 ::= { shutdownParamEntry 2 }
 
 upsControlDelay OBJECT-TYPE
-        SYNTAX INTEGER (0..32767)
+        SYNTAX INTEGER (0..10080)
         ACCESS read-write
         STATUS mandatory
         DESCRIPTION
-                "The Delay after the occurance of the curresponding shutdown
+                "The Delay after the occurrence of the corresponding shutdown
                  event that Net Vision should issue shutdown request to
                  connected clients. For WeeklyScheduledShutdown and
                  SpecialScheduledShutdown, this is the time before the
-                 configured Shutdowntime when Net Vision will start sending the
+                 configured Shutdown time when Net Vision will start sending the
                  warning message to the connected clients. The value is in
                  units of minutes."
-                 ::= { shutdownParametersEntry 3 }
+                 ::= { shutdownParamEntry 3 }
 
 upsControlFirstWarning OBJECT-TYPE
-        SYNTAX INTEGER (0..32767)
+        SYNTAX INTEGER (0..3600)
         ACCESS read-write
         STATUS mandatory
         DESCRIPTION
-                "The delay after the occurance of the curresponding shutdown
+                "The delay after the occurrence of the corresponding shutdown
                  event that the Net Vision will start sending the warning
                  message to the connected clients. The value is in units of
                  seconds"
-                 ::= { shutdownParametersEntry 4 }
+                 ::= { shutdownParamEntry 4 }
 
 upsControlWarningInterval OBJECT-TYPE
-        SYNTAX INTEGER (0..32767)
+        SYNTAX INTEGER (0..3600)
         ACCESS read-write
         STATUS mandatory
         DESCRIPTION
                 "The frequency of sending warning messages to the connected
-                clients when the curresponding shutdown event occurs.
+                clients when the corresponding shutdown event occurs.
                 The value is in units of seconds."
-                ::= { shutdownParametersEntry 5 }
-
-upsControlSeverity OBJECT-TYPE
-        SYNTAX INTEGER (0..2)
-        ACCESS read-write
-        STATUS mandatory
-        DESCRIPTION
-                "Shutdown daemon severity."
-                ::= { shutdownParametersEntry 6 }
+                ::= { shutdownParamEntry 5 }
 
 upsControlWeeklyScheduleTable OBJECT-TYPE
         SYNTAX SEQUENCE OF UpsControlWeeklyScheduleEntry
@@ -1630,7 +1342,7 @@ UpsControlWeeklyScheduleEntry ::= SEQUENCE {
         }
 
 upsControlWeeklyIndex OBJECT-TYPE
-	    SYNTAX INTEGER(1..7)	
+        SYNTAX INTEGER(1..7)    
         ACCESS read-only
         STATUS mandatory
         DESCRIPTION
@@ -1660,7 +1372,7 @@ upsControlWeeklyShutdownTime OBJECT-TYPE
         STATUS mandatory
         DESCRIPTION
          "The time that the process of shutting down the UPS will be initiated
-          in hh:mm:ss format."
+          in hh:mm format."
         ::= { upsControlWeeklyScheduleEntry 3 }
 
 upsControlWeeklyRestartDay     OBJECT-TYPE
@@ -1686,7 +1398,7 @@ upsControlWeeklyRestartTime OBJECT-TYPE
         ACCESS read-write
         STATUS mandatory
         DESCRIPTION
-                "The time the UPS will restart in hh:mm:ss format."
+                "The time the UPS will restart in hh:mm format."
         ::= { upsControlWeeklyScheduleEntry 5 }
 
 upsControlSpecialScheduleTable OBJECT-TYPE
@@ -1720,7 +1432,7 @@ UpsControlSpecialScheduleEntry ::= SEQUENCE {
         }
 
 upsControlSpecialIndex OBJECT-TYPE
-	    SYNTAX INTEGER(1..8)
+        SYNTAX INTEGER(1..8)
         ACCESS read-only
         STATUS mandatory
         DESCRIPTION
@@ -1742,7 +1454,7 @@ upsControlSpecialShutdownTime OBJECT-TYPE
         STATUS mandatory
         DESCRIPTION
          "The time that the process of shutting down the UPS will be initiated
-          in hh:mm:ss format"
+          in hh:mm format"
         ::= { upsControlSpecialScheduleEntry 3 }
 
 upsControlSpecialRestartDay     OBJECT-TYPE
@@ -1759,7 +1471,7 @@ upsControlSpecialRestartTime OBJECT-TYPE
         ACCESS read-write
         STATUS mandatory
         DESCRIPTION
-                "The time the UPS will restart in hh:mm:ss format."
+                "The time the UPS will restart in hh:mm format."
         ::= { upsControlSpecialScheduleEntry 5 }
 
 
@@ -1794,7 +1506,7 @@ UpsControlEcoModeScheduleEntry ::= SEQUENCE {
         }
 
 upsControlEcoModeIndex OBJECT-TYPE
-	  	SYNTAX INTEGER(1..7)
+        SYNTAX INTEGER(1..7)
         ACCESS read-only
         STATUS mandatory
         DESCRIPTION
@@ -1823,7 +1535,7 @@ upsControlEcoModeStartTime OBJECT-TYPE
         ACCESS read-write
         STATUS mandatory
         DESCRIPTION
-         "The time that the UPS Eco/Mode will be enabled, in hh:mm:ss format."
+         "The time that the UPS Eco/Mode will be enabled, in hh:mm format."
         ::= { upsControlEcoModeScheduleEntry 3 }
 
 upsControlEcoModeEndDay     OBJECT-TYPE
@@ -1849,8 +1561,9 @@ upsControlEcoModeEndTime OBJECT-TYPE
         ACCESS read-write
         STATUS mandatory
         DESCRIPTION
-                "The time the UPS Eco/Mode will disabled,  in hh:mm:ss format."
+                "The time the UPS Eco/Mode will disabled,  in hh:mm format."
         ::= { upsControlEcoModeScheduleEntry 5 }
+
 
 -- ===========================================================================
 --
@@ -1858,36 +1571,36 @@ upsControlEcoModeEndTime OBJECT-TYPE
 --
 -- ===========================================================================
 
-upsConfigInputVoltage OBJECT-TYPE
-    SYNTAX  INTEGER
-    ACCESS  read-only
-    STATUS  mandatory
-    DESCRIPTION
-        "The magnitude of the nominal input voltage."
+upsConfigNomKva OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "UPS Nominal in 0.1 kVA"
      ::= { upsConfig 1 }
 
-upsConfigInputFreq OBJECT-TYPE
-    SYNTAX  INTEGER
-    ACCESS  read-only
-    STATUS  mandatory
-    DESCRIPTION
-        "The nominal input frequency."
+upsConfigNbrUnit OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Number of Units installed in the system"
      ::= { upsConfig 2 }
 
-upsConfigOutputVoltage OBJECT-TYPE
-    SYNTAX  INTEGER
-    ACCESS  read-only
-    STATUS  mandatory
-    DESCRIPTION
-        "The magnitude of the nominal output voltage."
+upsConfigUnitKva OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "UNIT Nominal kVA"
      ::= { upsConfig 3 }
 
-upsConfigOutputFreq OBJECT-TYPE
-    SYNTAX  INTEGER
-    ACCESS  read-only
-    STATUS  mandatory
-    DESCRIPTION
-        "The nominal output frequency."
+upsConfigRemoteCtrl OBJECT-TYPE
+     SYNTAX INTEGER
+     ACCESS read-only
+     STATUS mandatory
+     DESCRIPTION
+         "Set to 1 if remote controls are enabled by UPS"
      ::= { upsConfig 4 }
 
 upsDevicesTable OBJECT-TYPE
@@ -1895,8 +1608,7 @@ upsDevicesTable OBJECT-TYPE
         ACCESS not-accessible
         STATUS mandatory
         DESCRIPTION
-                "The devices powered by UPS and registered to Net Vision"
---        INDEX  { indexOfDevice }
+                "The devices powered by UPS and registered to NET VISION"
         ::= { upsConfig 5 }
 
 upsDevicesEntry OBJECT-TYPE
@@ -1904,16 +1616,16 @@ upsDevicesEntry OBJECT-TYPE
         ACCESS not-accessible
         STATUS mandatory
         DESCRIPTION
-                "The devices protected by Net Vision"
+                "The devices protected by NET VISION"
         INDEX  { indexOfDevice}
         ::= { upsDevicesTable 1 }
 
 UpsDevicesEntry ::=
         SEQUENCE {
                 indexOfDevice
-                        INTEGER,
+                        NonNegativeInteger,
                 addrOfDevice
-                        IpAddress,
+                        DisplayString,
                 nameOfDevice
                         DisplayString,
                 timeOfConnection
@@ -1925,15 +1637,15 @@ UpsDevicesEntry ::=
         }
 
 indexOfDevice OBJECT-TYPE
-	  	SYNTAX INTEGER(1..255)
+        SYNTAX NonNegativeInteger
         ACCESS read-only
         STATUS mandatory
         DESCRIPTION
-                "The index of the device that is plugged into the UPS."
+                "The index of the device that is powered from UPS."
         ::= { upsDevicesEntry 1 }
 
 addrOfDevice OBJECT-TYPE
-        SYNTAX IpAddress
+        SYNTAX DisplayString (SIZE(0..31))
         ACCESS read-only
         STATUS mandatory
         DESCRIPTION
@@ -1945,7 +1657,7 @@ nameOfDevice OBJECT-TYPE
         ACCESS read-only
         STATUS mandatory
         DESCRIPTION
-                "The name/description of the device plugged into the UPS."
+                "The name/description of the device powered from UPS."
         ::= { upsDevicesEntry 3 }
 
 timeOfConnection OBJECT-TYPE
@@ -1953,7 +1665,7 @@ timeOfConnection OBJECT-TYPE
         ACCESS read-only
         STATUS mandatory
         DESCRIPTION
-                "The that device registered to Net Vision"
+                "The device registered to NET VISION"
         ::= { upsDevicesEntry 4 }
 
 statusOfConnection OBJECT-TYPE
@@ -1961,7 +1673,7 @@ statusOfConnection OBJECT-TYPE
         ACCESS read-only
         STATUS mandatory
         DESCRIPTION
-                "status"
+                "The device status connection"
         ::= { upsDevicesEntry 5 }
 
 severityOfConnection OBJECT-TYPE
@@ -1969,7 +1681,7 @@ severityOfConnection OBJECT-TYPE
         ACCESS read-only
         STATUS mandatory
         DESCRIPTION
-                "severity"
+                "The device severity"
         ::= { upsDevicesEntry 6 }
 
 -- ===========================================================================
@@ -2050,7 +1762,7 @@ upsAgentNtpTimeZone         OBJECT-TYPE
             gmt0400atime(17),
             gmt0400caracas(18),
             gmt0400santiago(19),
-            gmt0300newfoundland(20),
+            gmt0330newfoundland(20),
             gmt0300brasilia(21),
             gmt0300georgetown(22),
             gmt0300greenland(23),
@@ -2074,19 +1786,19 @@ upsAgentNtpTimeZone         OBJECT-TYPE
             gmt0300riyadh(41),
             gmt0300volgograd(42),
             gmt0300nairobi(43),
-            gmt0300tehran(44),
+            gmt0330tehran(44),
             gmt0400muscat(45),
             gmt0400yerevan(46),
-            gmt0400kabul(47),
+            gmt0430kabul(47),
             gmt0500ekaterinburg(48),
             gmt0500tashkent(49),
-            gmt0500calcutta(50),
-            gmt0500mumbai(51),
-            gmt0500kathmandu(52),
+            gmt0530calcutta(50),
+            gmt0530mumbai(51),
+            gmt0545kathmandu(52),
             gmt0600novosibirsk(53),
             gmt0600dhaka(54),
             gmt0600jayawardenepura(55),
-            gmt0600rangoon(56),
+            gmt0630rangoon(56),
             gmt0700bangkok(57),
             gmt0700krasnoyarsk(58),
             gmt0800beijing(59),
@@ -2097,8 +1809,8 @@ upsAgentNtpTimeZone         OBJECT-TYPE
             gmt0900tokyo(64),
             gmt0900seoul(65),
             gmt0900yakutsk(66),
-            gmt0900adelaide(67),
-            gmt0900darwin(68),
+            gmt0930adelaide(67),
+            gmt0930darwin(68),
             gmt1000brisbane(69),
             gmt1000canberra(70),
             gmt1000guam(71),
@@ -2115,25 +1827,8 @@ upsAgentNtpTimeZone         OBJECT-TYPE
                 ""
         ::= { upsAgent 7 }
 
---upsAgentPrimaryTimeServer       OBJECT-TYPE
---        SYNTAX  IpAddress
---        ACCESS  read-write
---        STATUS  mandatory
---        DESCRIPTION
---                "The primary time server is responsible for sending the
---                 correct time to the agent."
---        ::= { upsAgent 6 }
---upsAgentSecondaryTimeServer     OBJECT-TYPE
---        SYNTAX  IpAddress
---        ACCESS  read-write
---        STATUS  mandatory
---        DESCRIPTION
---                "The secondary time server is responsible for sending the
---                 correct time to the agent."
---        ::= { upsAgent 7 }
-
 upsAgentHistoryLogFrequency OBJECT-TYPE
-        SYNTAX INTEGER (5..21600) -- in seconds
+        SYNTAX INTEGER (5..28800) -- in seconds
         ACCESS read-write
         STATUS mandatory
         DESCRIPTION
@@ -2142,7 +1837,7 @@ upsAgentHistoryLogFrequency OBJECT-TYPE
         ::= { upsAgent 8 }
 
 upsAgentExtHistoryLogFrequency      OBJECT-TYPE
-        SYNTAX INTEGER (1..10080) -- in minutes
+        SYNTAX INTEGER (3..10080) -- in minutes
         ACCESS read-write
         STATUS mandatory
         DESCRIPTION
@@ -2153,7 +1848,7 @@ upsAgentExtHistoryLogFrequency      OBJECT-TYPE
         ::= { upsAgent 9 }
 
 upsAgentPollRate OBJECT-TYPE
-        SYNTAX INTEGER (3..60) -- in seconds
+        SYNTAX INTEGER (1..60) -- in seconds
         ACCESS read-write
         STATUS mandatory
         DESCRIPTION
@@ -2162,18 +1857,14 @@ upsAgentPollRate OBJECT-TYPE
         ::= { upsAgent 10}
 
 upsAgentBaudRate OBJECT-TYPE
-        SYNTAX  INTEGER {
-                br2400(1),
-                br9600(2),
-                br19200(3)
-                }
-        ACCESS read-write
+        SYNTAX INTEGER
+        ACCESS read-only
         STATUS mandatory
         DESCRIPTION
-                "The serial port communication speed (2400/9600 allowed)."
-        ::= { upsAgent 11} 
+                "The serial port communication speed. 2400,9600,19200,57600 allowed"
+        ::= { upsAgent 11}
 
-upsAgentDhcpStatus OBJECT-TYPE
+upsAgentDhcpStatue OBJECT-TYPE
         SYNTAX  INTEGER {
                 enabled(1),
                 disabled(2)
@@ -2181,7 +1872,7 @@ upsAgentDhcpStatus OBJECT-TYPE
         ACCESS read-write
         STATUS mandatory
         DESCRIPTION
-                "Enable or disable DHCP-BootP capability"
+                "Enable or disable DHCP/BootP capability"
         ::= { upsAgent 12}
 
 upsAgentTelnetStatus OBJECT-TYPE
@@ -2290,20 +1981,21 @@ upsAgentTrapsReceiversEntry OBJECT-TYPE
         INDEX  { trapsIndex}
         ::= { upsAgentTrapsReceiversTable 1 }
 
-UpsAgentTrapsReceiversEntry ::=
-        SEQUENCE {
+UpsAgentTrapsReceiversEntry ::= SEQUENCE{
                 trapsIndex
-                        INTEGER,
+                    INTEGER,
                 trapsReceiverAddr
-                        DisplayString,
+                    DisplayString,
                 receiverCommunityString
-                         DisplayString,
-                receiverDescription
-                         DisplayString
+                    DisplayString,
+                receiverNmstype
+                    INTEGER
+--                receiverDescription
+--                    DisplayString
         }
 
 trapsIndex OBJECT-TYPE
-	  	SYNTAX INTEGER(1..8)
+        SYNTAX INTEGER(1..8)
         ACCESS read-only
         STATUS mandatory
         DESCRIPTION
@@ -2319,24 +2011,35 @@ trapsReceiverAddr OBJECT-TYPE
         ::= { upsAgentTrapsReceiversEntry 2 }
 
 receiverCommunityString OBJECT-TYPE
-        SYNTAX DisplayString (SIZE(0..15))
-        ACCESS read-write
-        STATUS mandatory
-        DESCRIPTION
-                "The community name to use in the trap when
-                 sent to the manager."
-        ::= { upsAgentTrapsReceiversEntry 3 }
-
-receiverDescription OBJECT-TYPE
         SYNTAX DisplayString (SIZE(0..31))
         ACCESS read-write
         STATUS mandatory
         DESCRIPTION
-                "Description of trap receivers"
+                "The community name to use in the trap when sent to the manager."
+        ::= { upsAgentTrapsReceiversEntry 3 }
+
+receiverNmstype OBJECT-TYPE
+        SYNTAX  INTEGER {
+                none(1),
+                rfc1628-trap(2),
+                netVision-trap(3)
+                }
+        ACCESS read-write
+        STATUS mandatory
+        DESCRIPTION
+                "The trap group that NMS desired."
         ::= { upsAgentTrapsReceiversEntry 4 }
 
-upsAgentAccessControlTable OBJECT-TYPE
-        SYNTAX SEQUENCE OF UpsAgentAccessControlEntry
+--receiverDescription OBJECT-TYPE
+--        SYNTAX DisplayString (SIZE(0..31))
+--        ACCESS read-write
+--        STATUS mandatory
+--        DESCRIPTION
+--                "Description of trap receivers"
+--        ::= { upsAgentTrapsReceiversEntry 5 }
+
+upsAgentFirewallControlTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF UpsAgentFirewallControlEntry
         ACCESS not-accessible
         STATUS mandatory
         DESCRIPTION
@@ -2344,61 +2047,58 @@ upsAgentAccessControlTable OBJECT-TYPE
                 community string."
         ::= { upsAgent 22}
 
-upsAgentAccessControlEntry OBJECT-TYPE
-        SYNTAX UpsAgentAccessControlEntry
+upsAgentFirewallControlEntry OBJECT-TYPE
+        SYNTAX UpsAgentFirewallControlEntry
         ACCESS not-accessible
         STATUS mandatory
         DESCRIPTION
                 "The managers."
         INDEX  { trapsIndex}
-        ::= { upsAgentAccessControlTable 1 }
+        ::= { upsAgentFirewallControlTable 1 }
 
-UpsAgentAccessControlEntry ::=
-        SEQUENCE {
-                accessIndex			INTEGER,
-                accessControlAddr		DisplayString,
-                accessCommunityString	DisplayString,
-                accessControlMode		INTEGER
-        }
+UpsAgentFirewallControlEntry ::= SEQUENCE {
+                firewallIndex           INTEGER,
+                firewallControlAddr     DisplayString,
+                firewallPrefixLength    INTEGER,
+                firewallActionMode      INTEGER
+                }
 
 
-accessIndex OBJECT-TYPE
+firewallIndex OBJECT-TYPE
         SYNTAX INTEGER
         ACCESS read-only
         STATUS mandatory
         DESCRIPTION
-                "The index to a access control entry."
-        ::= { upsAgentAccessControlEntry 1 }
+                "The index to a firewall entry."
+        ::= { upsAgentFirewallControlEntry 1 }
 
-accessControlAddr OBJECT-TYPE
+firewallControlAddr OBJECT-TYPE
         SYNTAX DisplayString
         ACCESS read-write
         STATUS mandatory
         DESCRIPTION
-                "The IP address of the manager to access Net Vision"
-        ::= { upsAgentAccessControlEntry 2 }
+                "The IP address of the firewall "
+        ::= { upsAgentFirewallControlEntry 2 }
 
-accessCommunityString OBJECT-TYPE
-        SYNTAX DisplayString (SIZE(0..15))
+
+firewallPrefixLength      OBJECT-TYPE
+        SYNTAX INTEGER (1..64)
         ACCESS read-write
         STATUS mandatory
         DESCRIPTION
-                "The community name to use in the manager when
-                 access Net Vision"
-        ::= { upsAgentAccessControlEntry 3 }
+                 "The firewall prefix length."
+        ::= { upsAgentFirewallControlEntry 3 }
 
-accessControlMode OBJECT-TYPE
+firewallActionMode OBJECT-TYPE
         SYNTAX  INTEGER {
-                readOnly (1),
-                readWrite (2),
-                notAccess (3)
+                accept (1),
+                reject (2)
                 }
         ACCESS read-write
         STATUS mandatory
         DESCRIPTION
-                "Access type, only read-Write access type can change parameter
-                 of Net Vision"
-        ::= { upsAgentAccessControlEntry 4 }
+                "The firewall action mode"
+        ::= { upsAgentFirewallControlEntry 4 }
 
 
 upsAgentMibVersion OBJECT-TYPE
@@ -2408,15 +2108,7 @@ upsAgentMibVersion OBJECT-TYPE
         DESCRIPTION
                 "The version of MIB spec."
         ::= { upsAgent 23 }
-
-upsAgentTrapString OBJECT-TYPE
-        SYNTAX DisplayString
-        ACCESS read-only
-        STATUS mandatory
-        DESCRIPTION
-                "This OID allows traps to be sent with an octet string argument that my not be defined in the. A get of this OID will return error or NULL string."
-        ::= { upsAgent 50 }
-
+        
 -- ===========================================================================
 --
 -- emdStatus
@@ -2438,7 +2130,31 @@ emdSatatusHumidity OBJECT-TYPE
         DESCRIPTION
                 "The measurement of EMD humidity, in 0.1 degree"
         ::= { emdStatus 2}
-        
+
+emdStatusIn1Active OBJECT-TYPE
+        SYNTAX  INTEGER {
+                disabled(1),
+                notActived(2),
+                actived(3)
+                }        
+        ACCESS read-only
+        STATUS mandatory
+        DESCRIPTION
+                "The input 1 has been detected as Active"
+        ::= { emdStatus 3}
+
+emdStatusIn2Active OBJECT-TYPE
+        SYNTAX  INTEGER {
+                disabled(1),
+                notActived(2),
+                actived(3)
+                }        
+        ACCESS read-only
+        STATUS mandatory
+        DESCRIPTION
+                "The input 2 has been detected as Active"
+        ::= { emdStatus 4}
+
 -- ===========================================================================
 -- upsTraps
 --
@@ -2455,7 +2171,7 @@ emdSatatusHumidity OBJECT-TYPE
        ENTERPRISE upsTraps
        VARIABLES { upsEstimatedMinutesRemaining, upsSecondsOnBattery }
        DESCRIPTION
-               "The UPS is operating on battery power.  This trap is
+               "WARNING:The UPS is operating on battery power.  This trap is
                persistent and is resent at one minute intervals until
                the UPS either turns off or is no longer running on
                battery."
@@ -2463,11 +2179,8 @@ emdSatatusHumidity OBJECT-TYPE
 
    upsTrapTestCompleted TRAP-TYPE
        ENTERPRISE upsTraps
-       VARIABLES { upsTestId, upsTestSpinLock,
-                   upsTestResultsSummary, upsTestResultsDetail,
-                   upsTestStartTime, upsTestElapsedTime }
        DESCRIPTION
-               "This trap is sent upon completion of a UPS diagnostic
+               "INFORMATION:This trap is sent upon completion of a UPS diagnostic
                test."
      ::= 2
 
@@ -2475,7 +2188,7 @@ emdSatatusHumidity OBJECT-TYPE
        ENTERPRISE upsTraps
        VARIABLES { upsAlarmId, upsAlarmDescr }
        DESCRIPTION
-               "This trap is sent each time an alarm is inserted into
+               "WARNING:This trap is sent each time an alarm is inserted into
                to the alarm table.  It is sent on the insertion of
                all alarms except for upsAlarmOnBattery and
                upsAlarmTestInProgress."
@@ -2485,148 +2198,238 @@ emdSatatusHumidity OBJECT-TYPE
        ENTERPRISE upsTraps
        VARIABLES { upsAlarmId, upsAlarmDescr }
        DESCRIPTION
-               "This trap is sent each time an alarm is removed from
+               "INFORMATION:This trap is sent each time an alarm is removed from
                the alarm table.  It is sent on the removal of all
                alarms except for upsAlarmTestInProgress."
      ::= 4
      
+
+   upsTrapImminentStop TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "CRITICAL: The UPS is near to switch off the output power."
+     ::= 5
+
+   upsTrapOverload TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "WARNING: The UPS output is in overload. Output load rate more than 100%"
+     ::= 6
+
+   upsTrapRedundancyLost TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "WARNING: Redundancy is lost."
+     ::= 7
+
+   upsTrapBatteryCircuitOpen TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "CRITICAL: The battery has been disconnected from UPS"
+     ::= 8
+
+   upsTrapBatteryDischarged TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "CRITICAL: The battery has been detected as discharged."
+     ::= 9
+
+   upsTrapBatteryLow TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "CRITICAL: The battery is near of the end of backup time."
+     ::= 10
+
+   upsTrapBatteryAlarm TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "WARNING: The battery is in alarm."
+     ::= 11
+
+   upsTrapUpsCriticalAlarm TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "CRITICAL: A critical alarm has been detected on the UPS."
+     ::= 12
+     
+   upsTrapLoadOFF TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "CRITICAL: The load has been disconnected from the UPS. LOAD OFF."
+     ::= 13
+
+   upsTrapCommunicationLost TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "CRITICAL: UPS is no more communicating with the agent."
+     ::= 14
+
+   upsTrapOnBatteryPower TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "WARNING: The UPS has switched to battery backup power."
+     ::= 15
+
+   upsTrapBatteryTestfailed TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "WARNING: The Battery test has detected a weak battery."
+     ::= 16
+
+   upsTrapTemperatureAlarm TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "WARNING: The UPS internal temperature has reached the threshold."
+     ::= 17
+
+   upsTrapOnBypass TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "WARNING: Load supplied by automatic Bypass."
+     ::= 18
+
+   upsTrapUpsPreventiveAlarm TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "WARNING: A preventive alarm has been detected by the UPS."
+     ::= 19
+
+   upsTrapShutdownWarning TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "WARNING: A warning message has be sent to shutdown agent."
+     ::= 20
+
+   upsTrapShutdownrequest TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "WARNING: A shutdown command has been sent to agent."
+     ::= 21
      
    upsTrapUpsNormal TRAP-TYPE
-	ENTERPRISE upsTraps
-	VARIABLES { upsAgentTrapString }
-	DESCRIPTION
-		  "INFORMATION: The UPS status is normal."
-	::= 5
+        ENTERPRISE upsTraps
+        DESCRIPTION
+          "INFORMATION: The UPS status is normal. Load protected by UPS"
+     ::= 22
 
-	upsTrapUpsBattTestFailed TRAP-TYPE
-		ENTERPRISE upsTraps
-		VARIABLES { upsAgentTrapString }
-		DESCRIPTION
-			"SEVERE: UPS failed the last test of battery."
-	::= 6
+   upsTrapPowerRestored TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+          "INFORMATION: The Input supply has been restored"
+     ::= 23
 
-	upsTrapOnBatteryPower TRAP-TYPE
-		ENTERPRISE upsTraps
-		VARIABLES { upsAgentTrapString }
-		DESCRIPTION
-			"WARNING: The UPS has switched to battery backup power."
-	::= 7
+  upsTrapAlarmCancelled TRAP-TYPE
+       ENTERPRISE upsTraps
+       DESCRIPTION
+          "INFORMATION: Alarm cancelled. All alarms are disabled"
+     ::= 24
 
-	upsTrapBatteryLow TRAP-TYPE
-		ENTERPRISE upsTraps
-		VARIABLES { upsAgentTrapString }
-		DESCRIPTION
-			"SEVERE: Battery is near to be discharged."      
-	::= 8
+  upsTrapComEstablished TRAP-TYPE
+       ENTERPRISE upsTraps
+       DESCRIPTION
+          "INFORMATION: The communication between UPS and the agent has been restored"
+     ::= 25
 
-	upsTrapPowerRestored TRAP-TYPE
-		ENTERPRISE upsTraps
-		VARIABLES { upsAgentTrapString }
-		DESCRIPTION
-			"INFORMATION: Input power has been restored."
-	::= 9
+  upsTrapShutdwonCancelled TRAP-TYPE
+       ENTERPRISE upsTraps
+       DESCRIPTION
+          "INFORMATION: The UPS has cancelled the shutdown procedure to agent"
+     ::= 26
 
-	upsTrapImminentStop TRAP-TYPE
-		ENTERPRISE upsTraps
-		VARIABLES { upsAgentTrapString }
-		DESCRIPTION
-			"SEVERE: The UPS is near to switch off the
-			output power."
-	::= 10
-
-	upsTrapTurnedOff TRAP-TYPE
-		ENTERPRISE upsTraps
-		VARIABLES { upsAgentTrapString }
-		DESCRIPTION
-			"WARNING: The UPS has been turned off by the management station."
-	::= 11
-
-	upsTrapOverTemperature TRAP-TYPE
-		ENTERPRISE upsTraps
-		VARIABLES { upsAgentTrapString }
-		DESCRIPTION
-			"SEVERE: The UPS has sensed a temperature 
-			greater than its limit."
-	::= 12
-
-	upsTrapOverload TRAP-TYPE
-		ENTERPRISE upsTraps
-		VARIABLES { upsAgentTrapString }
-		DESCRIPTION
-	      "SEVERE: The UPS has sensed a load greater than 100 percent
-		   of its rated capacity."
-	::= 13
-
-
-	upsTrapOnMains TRAP-TYPE
-		ENTERPRISE upsTraps
-		VARIABLES { upsAgentTrapString }
-		DESCRIPTION
-		"SEVERE: The UPS output is on mains."
-	::= 14
+  upsTrapAgentRestarting TRAP-TYPE
+       ENTERPRISE upsTraps
+       DESCRIPTION
+          "INFORMATION: NET VISION is restarting"
+     ::= 27
  
-	upsTrapRedoundancyLost TRAP-TYPE
-		ENTERPRISE upsTraps
-		VARIABLES { upsAgentTrapString }
-		DESCRIPTION
-			"SEVERE: Redoundancy is lost."
-	::= 15
+    upsTrapEmdTempLow TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "CRITICAL: EMD Sensor detected low temperature."
+    ::= 28
 
-	upsTrapEmdTempLow TRAP-TYPE
-		ENTERPRISE upsTraps
-		VARIABLES { upsAgentTrapString }
-		DESCRIPTION
-			"SEVERE: EMD Sensor detected low temperature."
-	::= 16
+    upsTrapEmdTempNotLow TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "INFORMATION: EMD Sensor Not under low temperature."
+    ::= 29
 
-	upsTrapEmdTempHigh TRAP-TYPE
-		ENTERPRISE upsTraps
-	    VARIABLES { upsAgentTrapString }
-	DESCRIPTION
-		"SEVERE: EMD Sensor detected high temperature."
-	::= 17
+    upsTrapEmdTempHigh TRAP-TYPE
+        ENTERPRISE upsTraps
+    DESCRIPTION
+            "CRITICAL: EMD Sensor detected high temperature."
+    ::= 30
 
-	upsTrapEmdHumidityLow TRAP-TYPE
-		ENTERPRISE upsTraps
-		VARIABLES { upsAgentTrapString }
-		DESCRIPTION
-			"SEVERE: EMD Sensor detected low humidity."
-	::= 18
+    upsTrapEmdTempNotHigh TRAP-TYPE
+        ENTERPRISE upsTraps
+    DESCRIPTION
+            "INFORMATION: EMD Sensor Not over high temperature."
+    ::= 31
 
-	upsTrapEmdHumidityHigh TRAP-TYPE
-		ENTERPRISE upsTraps
-		VARIABLES { upsAgentTrapString }
-		DESCRIPTION
-			"SEVERE: EMD Sensor detected high humidity."
-	::= 19
+    upsTrapEmdHumidityLow TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "CRITICAL: EMD Sensor detected low humidity."
+    ::= 32
 
-	upsTrapEmdFirstInputActive TRAP-TYPE
-		ENTERPRISE upsTraps
-		VARIABLES { upsAgentTrapString }
-		DESCRIPTION
-			"SEVERE: The <customized string_1> input is active."
-	::= 20
+    upsTrapEmdHumidityNotLow TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "INFORMATION: EMD Sensor Not under low humidity."
+    ::= 33
 
-	upsTrapEmdFirstInputRestored TRAP-TYPE
-		ENTERPRISE upsTraps
-		VARIABLES { upsAgentTrapString }
-		DESCRIPTION
-			"INFORMATION: The <customized string_1> input is restored."
-	::= 21
+    upsTrapEmdHumidityHigh TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "CRITICAL: EMD Sensor detected high humidity."
+    ::= 34
 
-	upsTrapEmdSecondInputActive TRAP-TYPE
-		ENTERPRISE upsTraps
-		VARIABLES { upsAgentTrapString }
-		DESCRIPTION
-			"SEVERE: The <customized string_2> input is active."
-	::= 22
+    upsTrapEmdHumidityNotHigh TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "INFORMATION: EMD Sensor Not over high humidity."
+    ::= 35
 
-	upsTrapEmdSecondInputRestored TRAP-TYPE
-	     ENTERPRISE upsTraps
-         VARIABLES { upsAgentTrapString }
-	     DESCRIPTION
-		     "INFORMATION: The <customized string_2> input is restored."
-	::= 23
+    upsTrapEmdFirstInputActive TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "CRITICAL: The <customized> input is active."
+    ::= 36
 
-   END
- 
+    upsTrapEmdFirstInputRestored TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "INFORMATION: The <customized> input is restored."
+    ::= 37
+
+    upsTrapEmdSecondInputActive TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "CRITICAL: The <customized> input is active."
+    ::= 38
+
+    upsTrapEmdSecondInputRestored TRAP-TYPE
+        ENTERPRISE upsTraps
+        DESCRIPTION
+            "INFORMATION: The <customized> input is restored."
+    ::= 39
+
+    upsTrapSessionLogin TRAP-TYPE
+        ENTERPRISE       upsTraps
+        DESCRIPTION
+            "INFORMATION: New Admin or User session opened."
+    ::= 40
+
+    upsTrapLoginUnsuccesfulTentative TRAP-TYPE
+        ENTERPRISE       upsTraps
+        DESCRIPTION
+            "WARNING: Admin or User account locked."
+    ::= 41
+
+    upsTrapTest TRAP-TYPE
+        ENTERPRISE       upsTraps
+        DESCRIPTION
+            "INFORMATION: Send test trap."
+    ::= 42
+
+    END

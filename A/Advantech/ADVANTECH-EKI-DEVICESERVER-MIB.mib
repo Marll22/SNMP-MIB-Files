@@ -1,0 +1,2508 @@
+-- ************************************************************************
+-- ADVANTECH-EKI-DEVICESERVER-MIB: Advantech Industrial Device Server MIB
+--
+-- May 2013, Industrial Communication
+--
+-- Copyright (c) 2013 by Advantech eAutomation Group, Inc.
+-- All rights reserved.
+-- ************************************************************************
+
+ADVANTECH-EKI-DEVICESERVER-MIB DEFINITIONS ::= BEGIN
+IMPORTS
+    MODULE-IDENTITY,
+    enterprises, 
+    OBJECT-TYPE,
+    Integer32,
+    IpAddress, 
+    TimeTicks                     FROM SNMPv2-SMI		-- RFC2578
+    OBJECT-GROUP                  FROM SNMPv2-CONF
+    DisplayString, DateAndTime    FROM SNMPv2-TC-v1
+    TRAP-TYPE					  FROM RFC-1215
+	;
+
+advantech			OBJECT IDENTIFIER ::= { enterprises 10297 }
+advantechEKIDeviceServerMIB	MODULE-IDENTITY
+    LAST-UPDATED    "201307250000Z"
+    ORGANIZATION    "Advantech eAutomation Group"
+    CONTACT-INFO
+            "       Advantech eAutomation ICOM
+                    E-mail: support@advantech.com
+					        Guider.Lee@advantech.com.tw"
+    DESCRIPTION
+        "The MIB module is for Advantech automation device server, 
+		e.g. EKI-1321/1322, EKI-1361/1362, etc.
+
+            Copyright (C) Advantech eAutomation Group(2013).
+		"
+
+-- * Revision history
+	REVISION    "201307250000Z"
+	DESCRIPTION
+        "Initial version of the Advantech Device Server MIB. "
+	::= { advantech 201 } 
+
+atNetworking		OBJECT IDENTIFIER ::= { advantechEKIDeviceServerMIB 1 }
+atSerialPort		OBJECT IDENTIFIER ::= { advantechEKIDeviceServerMIB 2 }
+atManagement		OBJECT IDENTIFIER ::= { advantechEKIDeviceServerMIB 3 }
+atTrap				OBJECT IDENTIFIER ::= { advantechEKIDeviceServerMIB 100 }   
+
+-- ***************************************************************************
+-- atNetworking group                               
+--     A collection of networking objects for interface and protocol.
+--     The interface contains ethernet, GPRS and wireless objects.
+--	   The protocol contains DDNS, OpenVPN and NAT objects. 
+-- ***************************************************************************
+interface			OBJECT IDENTIFIER ::= { atNetworking 1 }
+	ether			OBJECT IDENTIFIER ::= { interface 1 }
+	gprs			OBJECT IDENTIFIER ::= { interface 2 } 
+	wlan			OBJECT IDENTIFIER ::= { interface 3 }
+protocol			OBJECT IDENTIFIER ::= { atNetworking 2 }
+	ddns			OBJECT IDENTIFIER ::= { protocol 1 }
+	openVPN			OBJECT IDENTIFIER ::= { protocol 2 } 
+	nat				OBJECT IDENTIFIER ::= { protocol 3 }
+	
+-- networking.interface.1(ether)
+    ethInforTable 	OBJECT-TYPE
+    	SYNTAX  	SEQUENCE OF EthInforEntry
+    	MAX-ACCESS  not-accessible
+    	STATUS      current
+    	DESCRIPTION	"The table of ethernet setting."
+    	::= { ether 1 }
+
+	ethInforEntry OBJECT-TYPE
+	    SYNTAX      EthInforEntry
+	    MAX-ACCESS  not-accessible
+	    STATUS      current
+	    DESCRIPTION	"The entry of ethernet setting."
+	    INDEX	{ ethPort }
+	    ::= { ethInforTable 1 }
+	
+	EthInforEntry ::= SEQUENCE {
+		ethPort				Integer32,     
+		ethType				INTEGER,
+		ethIpAddr			OCTET STRING,
+		ethSubMask			OCTET STRING,
+		ethDefaultGW		OCTET STRING,
+		ethMacAddr			OCTET STRING,
+		ethCurrentIpv4Addr 	OCTET STRING
+	}
+	
+		ethPort OBJECT-TYPE
+		    SYNTAX      Integer32
+		    MAX-ACCESS  not-accessible
+		    STATUS      current
+		    DESCRIPTION	"The index of the ethernet port."
+		    ::= { ethInforEntry 1 }
+
+		ethType OBJECT-TYPE
+		    SYNTAX      INTEGER {
+		    	static-IP(1),
+		    	dhcp-AutoIP(2),
+		    	bootp-AutoIP(3),
+		    	dhcp-BOOTP-AutoIP(4)
+		    }
+		    MAX-ACCESS  read-write
+		    STATUS      current
+		    DESCRIPTION	"The ethernet port can set IP address by manual and auto. 
+		    			If user can not get IP address from DHCP or BOOTP, the 
+		    			device will generate auto IP address on the ethernet port.
+		    			"
+		    ::= { ethInforEntry 2 }
+		
+		ethIpAddr OBJECT-TYPE
+		    SYNTAX      OCTET STRING (SIZE(7..35))
+		    MAX-ACCESS  read-write
+		    STATUS      current
+		    DESCRIPTION "The IP address on this interface port. The IP address can
+		    			input IPv4 or IPv6 address. If the ethType is static-IP(0)
+		    			, this IP address need to be setup."
+		    ::= { ethInforEntry 3 }	
+		
+		ethSubMask OBJECT-TYPE
+		    SYNTAX      OCTET STRING (SIZE(7..35))
+		    MAX-ACCESS  read-write
+		    STATUS      current
+		    DESCRIPTION "The netmask on the inteface port. The netmask can input 
+		    			IPv4 or IPv6 netmask.  If the ethType is static-IP(0), 
+		    			this netmask need to be setup. "
+		    ::= { ethInforEntry 4 }
+		
+		ethDefaultGW OBJECT-TYPE
+		    SYNTAX      OCTET STRING (SIZE(7..35))
+		    MAX-ACCESS  read-write
+		    STATUS      current
+		    DESCRIPTION "The default gateway on the ethernet port. The default 
+		    			gateway can input IPv4 or IPv6 address.  If the ethType is
+		    			static-IP(0), this default gateway need to be setup. "
+		    ::= { ethInforEntry 5 }
+		
+		ethMacAddr		OBJECT-TYPE
+			SYNTAX		OCTET STRING
+			MAX-ACCESS	read-only
+			STATUS		current
+			DESCRIPTION "The MAC address on the ethernet port."
+			::= { ethInforEntry 6 }  
+			
+		ethCurrentIpv4Addr OBJECT-TYPE
+		    SYNTAX      OCTET STRING (SIZE(7..15))
+		    MAX-ACCESS  read-only
+		    STATUS      current
+		    DESCRIPTION "The current IPv4 address on this interface port."
+		    ::= { ethInforEntry 7 }	
+	
+-- networking.interface.2(gprs)  
+	gprsOperMode	OBJECT-TYPE
+		SYNTAX		INTEGER	{
+			sms(1),
+			networking(2)
+		}
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION "The operation mode of GPRS. If user select the sms mode, user
+					cannot connect to network."
+		::= { gprs 1}
+
+	gprsNum	OBJECT-TYPE
+		SYNTAX		Integer32
+		MAX-ACCESS	read-only
+		STATUS		current
+		DESCRIPTION "The number of GPRS setting."
+		::= { gprs 2 }
+
+	gprsTable OBJECT-TYPE
+		SYNTAX SEQUENCE OF GprsEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"The table of GPRS setting."
+		::= { gprs 3 }
+	
+	gprsEntry	OBJECT-TYPE
+		SYNTAX		GprsEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"The entry of GPRS setting."
+		INDEX	{ gprsIndex }
+		::= { gprsTable 1 }
+	
+	GprsEntry	::= SEQUENCE{
+		gprsIndex		Integer32,
+		gprsSim			INTEGER,
+		gprsAuthType	INTEGER,
+		gprsUserName	OCTET STRING,
+		gprsPassword	OCTET STRING,
+		gprsPinNum		OCTET STRING,
+		gprsAPN			OCTET STRING,
+		gprsPhoneNum	OCTET STRING
+	}
+	
+		gprsIndex	OBJECT-TYPE
+			SYNTAX		Integer32
+			MAX-ACCESS	not-accessible
+			STATUS		current
+			DESCRIPTION "The index of GPRS Setting"
+			::= { gprsEntry 1 }
+		
+		gprsSim	OBJECT-TYPE
+			SYNTAX		INTEGER	{
+				enable(1),
+				disable(2)
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Enable  or disable the sim card to connection."
+			::= { gprsEntry 2 }
+		
+		gprsAuthType	OBJECT-TYPE
+			SYNTAX		INTEGER {
+				noAuth(1),
+				chap(2),
+				pap(3)
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "The setting of authoisation type."
+			::= { gprsEntry 3 }
+		
+		gprsUserName	OBJECT-TYPE
+			SYNTAX		OCTET STRING (SIZE (0..31))
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "The setting of user name for authorisation."
+			::= { gprsEntry 4 }
+		
+		gprsPassword	OBJECT-TYPE
+			SYNTAX		OCTET STRING (SIZE (0..31))
+			MAX-ACCESS	write-only
+			STATUS		current
+			DESCRIPTION "The setting of password for authorisation. The password 
+						value can be set into device but canot get from device."
+			::= { gprsEntry 5 }
+		
+		gprsPinNum	OBJECT-TYPE
+			SYNTAX		OCTET STRING
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "The setting of  PIN number."
+			::= { gprsEntry 6 }
+		
+		gprsAPN	OBJECT-TYPE
+			SYNTAX		OCTET STRING
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "The setting of APN value."
+			::= { gprsEntry 7 }
+		
+		gprsPhoneNum	OBJECT-TYPE
+			SYNTAX		OCTET STRING
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "The setting of phone number."
+			::= { gprsEntry 8 }
+	gprsISPName	OBJECT-TYPE
+		SYNTAX		OCTET STRING
+		MAX-ACCESS	read-only
+		STATUS		current
+		DESCRIPTION "The ISP name of GPRS status."
+		::= { gprs 4 }
+			
+-- networking.interface.3(wlan)
+	wirelessBasic		OBJECT IDENTIFIER ::= { wlan 1 }
+	
+	wlanMode	OBJECT-TYPE
+		SYNTAX		INTEGER {
+			client(1),
+			adhoc(2)
+		}
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION "mode for wireless setting"
+		::= { wirelessBasic 1 }
+	
+	wlanSSID	OBJECT-TYPE
+		SYNTAX		OCTET STRING
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION "SSID"
+		::= { wirelessBasic 2 }
+	
+	wlanCountryCode	OBJECT-TYPE
+		SYNTAX		INTEGER {
+			us(1),
+			de(2),
+			fr(3),
+			es(4),
+			jp(5),
+			kr(6),
+			cn(7)
+		}
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION	"Countrycode"
+		::= { wirelessBasic 3 }
+	
+	wlanChannel	OBJECT-TYPE
+		SYNTAX		INTEGER {
+			auto(1)
+		}
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION	"Setting channel"
+		::= {wirelessBasic 4}
+	
+	-- encryption settings .10297.201.1.1.3.2.x
+	wirelessEncryption	OBJECT IDENTIFIER ::= { wlan 2 }
+	
+	encryption	OBJECT-TYPE
+		SYNTAX		INTEGER {
+			none(1),
+			wep(2),
+			wpa-psk(3),
+			wpa-enterprise(4)
+		}
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION	"Encryption"
+		::= {wirelessEncryption 1}
+	
+	-- WEP relatives .10297.201.1.1.3.2.2.x
+	wirelessWEPencryption	OBJECT IDENTIFIER ::= { wirelessEncryption 2 }
+	
+	wepAuthAlg	OBJECT-TYPE
+		SYNTAX		INTEGER {
+			open-system(1),
+			shared-key(2)
+		}
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION	"The authenticate algorithm of WEP encryption"
+		::= {wirelessWEPencryption 1}
+	
+	wepKeyIndex	OBJECT-TYPE
+		SYNTAX		Integer32
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION	"The WEP key index"
+		::={wirelessWEPencryption 2}
+	
+	wepKeyFormat	OBJECT-TYPE
+		SYNTAX		INTEGER {
+			ascii(1),
+			hex(2)
+		}
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION	"The key format of WEP key."
+		::={wirelessWEPencryption 3}
+	
+	wepKey	OBJECT-TYPE
+		SYNTAX		OCTET STRING
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION	"The WEP key."
+		::= {wirelessWEPencryption 4}
+	
+	-- WPA relatives .10297.201.1.1.3.2.3.x
+	wirelessWPAencryption	OBJECT IDENTIFIER ::= { wirelessEncryption 3 }
+	
+	wpaKey	OBJECT-TYPE
+		SYNTAX		OCTET STRING
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION 	"The WPA key. Note the key length should be 5-63 
+						characters."
+		::= {wirelessWPAencryption 1}
+	
+	-- WPA-enterprise relatives .10297.201.1.1.3.2.4.x
+	wirelessEAPencryption	OBJECT IDENTIFIER ::= { wirelessEncryption 4 }
+	
+	eapMethod	OBJECT-TYPE
+		SYNTAX		INTEGER {
+			tls(1),
+			ttls(2),
+			peap(3)
+		}
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION 	"The EAP method of WPA-enterprise encryption."
+		::= {wirelessEAPencryption 1}	
+	
+	eap11w	OBJECT-TYPE
+		SYNTAX		INTEGER {
+			optional(1),
+			required(2),
+			disable(3)
+		}
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION	"Management frame protection of WPA-enterprise encryption."
+		::= {wirelessEAPencryption 2}
+	
+	eapIdentity		OBJECT-TYPE
+		SYNTAX		OCTET STRING
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION 	"The identity of private key when using WPA-enterprise 
+						encryption"
+		::= {wirelessEAPencryption 3}
+	
+	eapPassword		OBJECT-TYPE
+		SYNTAX		OCTET STRING
+		MAX-ACCESS	write-only
+		STATUS		current
+		DESCRIPTION 	"The password of client certificate when using 
+						WPA-enterprise encryption"
+		::= {wirelessEAPencryption 4}
+	
+	eapPassphrase	OBJECT-TYPE
+		SYNTAX		OCTET STRING
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION 	"The password of private key when using WPA-enterprise 
+						encryption."
+		::= {wirelessEAPencryption 5}
+	
+	eapPhase2		OBJECT-TYPE
+		SYNTAX		INTEGER {
+			mschapv2(1),
+			md5(2)
+		}
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION 	"The inner authentication when using TTLS EAP method in 
+						WPA-enterprise."
+		::= {wirelessEAPencryption 6}	
+	
+	-- Advanced settings .10297.201.1.1.3.3.x
+	wirelessAdvanced	OBJECT IDENTIFIER ::= { wlan 3 }
+	
+	rtsThreshold		OBJECT-TYPE
+		SYNTAX		Integer32
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION 	"RTS threshold. The accecptable value is 256 - 2346."
+		::= {wirelessAdvanced 1}
+	
+	fragmentThreshold	OBJECT-TYPE
+		SYNTAX		Integer32
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION 	"Fragment threshold (in ms)"
+		::= {wirelessAdvanced 2}
+	
+	preamble		OBJECT-TYPE
+		SYNTAX		INTEGER	{
+			short(1),
+			long(2)
+		}
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION	"Preamble setting"
+		::= {wirelessAdvanced 3}
+	
+	roaming		OBJECT-TYPE
+		SYNTAX		INTEGER {
+			enabled(1),
+			disable(2)
+		}
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION	"Enable/ disable roaming"
+		::= {wirelessAdvanced 4}
+	
+	rssiThreshold	OBJECT-TYPE
+		SYNTAX		Integer32
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION	"RSSI threshold, which is the minimum RSSI that is allowed 
+					before the client should roam to a better access point."
+		::= {wirelessAdvanced 5}
+	rssiHysterisis	OBJECT-TYPE
+		SYNTAX		Integer32
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION	"RSSI hysteresis"
+		::= {wirelessAdvanced 6}		
+	scanIntervalHigh	OBJECT-TYPE
+		SYNTAX		Integer32
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION	"Scan interval when signal level is higher than RSSI threshold"
+		::= {wirelessAdvanced 7}	
+	
+	scanIntervalLow	OBJECT-TYPE
+		SYNTAX		Integer32
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION	"Scan interval when signal level is lower than RSSI threshold"
+		::= {wirelessAdvanced 8}			
+	
+	--  WLAN ip settings .10297.201.1.1.3.4.x
+	wlanIP			OBJECT IDENTIFIER ::= { wlan 4 }
+	
+	wlanIPmode		OBJECT-TYPE
+		SYNTAX		INTEGER {
+			static-IP(1),
+			dhcp-AutoIP(2),
+			bootp-AutoIP(3),
+			dhcp-BOOTP-AutoIP(4)
+		}
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION	"IP mode of WLAN."
+		::= {wlanIP 1}
+	
+	wlanIPaddr		OBJECT-TYPE
+		SYNTAX		OCTET STRING (SIZE(7..35))
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION 	"The IP address of WLAN. If the wlanIPmode is static-IP(0),
+						 this IP address need to 
+						be setup."
+		::= {wlanIP 2}
+	
+	wlanNetmask		OBJECT-TYPE
+		SYNTAX		OCTET STRING (SIZE(7..35))
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION	"The netmask of WLAN. If the wlanIPmode is static-IP(0), this 
+					netmask need to be setup."
+		::= {wlanIP 3}	
+	
+	
+	wlanDNSmode		OBJECT-TYPE
+		SYNTAX		INTEGER {
+			automatic(1),                             
+			specific(2)
+		}
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION	"The DNS mode of WLAN."
+		::= {wlanIP 4}
+	
+	wlanDNS1		OBJECT-TYPE
+		SYNTAX		OCTET STRING (SIZE(7..35))
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION	"The primary DNS setting. If the wlanDNSmode is Specific(1), 
+					this DNS address need to be 
+					setup."
+		::= {wlanIP 5}
+	
+	wlanDNS2		OBJECT-TYPE
+		SYNTAX		OCTET STRING (SIZE(7..35))
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION	"The secondary DNS setting.  If the wlanDNSmode is Specific(1),
+					 this DNS address need to be setup."
+		::= {wlanIP 6}		
+	
+	wlanDHCPtimeout		OBJECT-TYPE
+		SYNTAX		Integer32
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION	"The DHCP client timeout"
+		::= {wlanIP 7}	
+	--  Wlan statistic  .10297.201.1.1.3.5.x
+	wlanStatistic			OBJECT IDENTIFIER ::= { wlan 5 }
+	
+	wlanStatBSSID		OBJECT-TYPE
+		SYNTAX		OCTET STRING
+		MAX-ACCESS	read-only
+		STATUS		current
+		DESCRIPTION		"Current connected BSSID of target AP"
+		::= {wlanStatistic 1}
+	
+	wlanStatFrequency	OBJECT-TYPE
+		SYNTAX		Integer32
+		MAX-ACCESS	read-only
+		STATUS		current
+		DESCRIPTION		"Current working frequency"
+		::= {wlanStatistic 2}
+	
+	wlanStatTXpower		OBJECT-TYPE
+		SYNTAX		Integer32
+		MAX-ACCESS	read-only
+		STATUS		current
+		DESCRIPTION		"Current transmission power"
+		::= {wlanStatistic 3}
+	
+	wlanStatSignal		OBJECT-TYPE
+		SYNTAX		Integer32
+		MAX-ACCESS	read-only
+		STATUS		current
+		DESCRIPTION		"Current signal level , return 0 when is not connected to AP"
+		::= {wlanStatistic 4}
+	
+	wlanStatRSSI		OBJECT-TYPE
+		SYNTAX		Integer32
+		MAX-ACCESS	read-only
+		STATUS		current
+		DESCRIPTION		"Current RSSI , return 0 when is not connected to AP"
+		::= {wlanStatistic 5}
+	
+	wlanStatTxPackets		OBJECT-TYPE
+		SYNTAX		Integer32
+		MAX-ACCESS	read-only
+		STATUS		current
+		DESCRIPTION		"Transmission packets of WLAN"
+		::= {wlanStatistic 6}
+	
+	wlanStatTxBytes		OBJECT-TYPE
+		SYNTAX		Integer32
+		MAX-ACCESS	read-only
+		STATUS		current
+		DESCRIPTION		"Transmission bytes of WLAN"
+		::= {wlanStatistic 7}
+	
+	wlanStatRxPackets		OBJECT-TYPE
+		SYNTAX		Integer32
+		MAX-ACCESS	read-only
+		STATUS		current
+		DESCRIPTION		"Receive packets of WLAN"
+		::= {wlanStatistic 8}
+	
+	wlanStatRxBytes		OBJECT-TYPE
+		SYNTAX		Integer32
+		MAX-ACCESS	read-only
+		STATUS		current
+		DESCRIPTION		"Receive bytes of WLAN"
+		::= {wlanStatistic 9}				
+
+-- networking.protocol.1(ddns)
+	ddnsPrvdr	OBJECT-TYPE
+		SYNTAX		INTEGER {
+			www-dyndns-com(1), 
+			www-no-ip-com(2), 
+			freedns-afraid-org(3), 
+			disable(4)
+		}
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION "Enable the DDNS function and select the DDNS provider."
+		::= { ddns 1}
+	
+	ddnsUsrName	OBJECT-TYPE
+		SYNTAX		OCTET STRING (SIZE(0..31))
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION "DDNS User Name"
+		::= { ddns 2 }
+	
+	ddnsPassword	OBJECT-TYPE
+		SYNTAX		OCTET STRING (SIZE(0..31))
+		MAX-ACCESS	write-only
+		STATUS		current
+		DESCRIPTION "The DDNS user password. The password value can be set into 
+					device but canot get from device."
+		::= { ddns 3 }
+	
+	ddnsAlias	OBJECT-TYPE
+		SYNTAX		OCTET STRING (SIZE(0..128))
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION "DDNS Alis"
+		::= { ddns 4 }      
+		
+-- networking.protocol.2(openVPN)
+	openvpnStatus	OBJECT-TYPE
+		SYNTAX		INTEGER {
+			enable(1),
+			disable(2)
+		}
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION "OpenVPN Status"
+		::= { openVPN 1}
+	
+	openvpnProtocol	OBJECT-TYPE
+		SYNTAX		INTEGER {
+			udp(1),
+			tcp(2)
+		}
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION "OpenVPN Protocol"
+		::= { openVPN 2}
+	
+	openvpnCipher	OBJECT-TYPE
+		SYNTAX		INTEGER {
+			bf-CBC(1),
+			aed-128-CBC(2),
+			des-EDE3-CBC(3)
+		}
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION "OpenVPN Cipher Selection"
+		::= { openVPN 3}
+	
+	openvpnCertif	OBJECT-TYPE
+		SYNTAX		INTEGER {
+			crf-KeyPair(1),
+			name-Psw(2),
+			both(3)
+		}
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION "OpenVPN Certificate Type"
+		::= { openVPN 4}
+	
+	openvpnSrvrIP	OBJECT-TYPE
+		SYNTAX		OCTET STRING (SIZE(7..20))
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION "OpenVPN Server IP"
+		::= { openVPN 5}
+	
+	openvpnSrvrPort	OBJECT-TYPE
+		SYNTAX		Integer32 (0..65535)
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION "OpenVPN Server Port"
+		::= { openVPN 6}
+	
+	openvpnUsrName	OBJECT-TYPE
+		SYNTAX		OCTET STRING (SIZE(0..31))
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION "OpenVPN Server User Name. "
+		::= { openVPN 7}
+	
+	openvpnPassword	OBJECT-TYPE
+		SYNTAX		OCTET STRING (SIZE(0..31))
+		MAX-ACCESS	write-only
+		STATUS		current
+		DESCRIPTION "OpenVPN Server User Password. The password value can be set 
+					into device but canot get from device."
+		::= { openVPN 8}
+
+-- networking.protocol.3(nat)
+	gprsGateway	OBJECT-TYPE
+		SYNTAX	INTEGER {
+			enableGPRS(1), 
+			enableVPN(2), 
+			disable(3)
+		}
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION "Enable default gateway via 3G/GPRS or OpenVPN."
+		::= { nat 1}
+	
+	vsulSrvNumber	OBJECT-TYPE
+		SYNTAX		Integer32 (0..16)
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION "The number of virtual server."
+		::= { nat 2}
+
+	vsulSrvTable OBJECT-TYPE
+		SYNTAX SEQUENCE OF VsulSrvEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"The table of virtual server"
+		::= { nat 3 }
+	
+	vsulSrvEntry	OBJECT-TYPE
+		SYNTAX		VsulSrvEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"The entry of virtual server."
+		INDEX	{ vsulSrvIndex }
+		::= { vsulSrvTable 1 }
+	
+	VsulSrvEntry	::= SEQUENCE{
+		vsulSrvIndex	Integer32,
+		vsulLocalPort	Integer32,
+		vsulIPAddr		OCTET STRING,
+		vsulDesPort		Integer32
+	}
+	
+		vsulSrvIndex	OBJECT-TYPE
+			SYNTAX		Integer32
+			MAX-ACCESS	not-accessible
+			STATUS		current
+			DESCRIPTION "The index of Visual Server Data. The number of the index 
+						is the same as virtualSrvrCnt."
+			::= { vsulSrvEntry 1 }
+		
+		vsulLocalPort	OBJECT-TYPE
+			SYNTAX		Integer32 (0..65535)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "The port number at device for outside client connection. 
+						If the client connection this port, device will transfer 
+						the data to the vsDesPort on the vsIPaddr."
+			::= { vsulSrvEntry 2 }
+		
+		vsulIPAddr	OBJECT-TYPE
+			SYNTAX		OCTET STRING (SIZE(7..35))
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "The inside server IP address."
+			::= { vsulSrvEntry 3 }
+		
+		vsulDesPort	OBJECT-TYPE
+			SYNTAX		Integer32 (0..65535)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "The port number provided by the service on inside server."
+			::= { vsulSrvEntry 4 }
+	
+	fwRuleNumber	OBJECT-TYPE
+		SYNTAX		Integer32 (0..16)
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION "The number of NAT Rule"
+		::= { nat 4}
+	
+	fwRuleTable OBJECT-TYPE
+		SYNTAX SEQUENCE OF FwRuleEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"Setting for Firewall Rule"
+		::= { nat 5 }
+	
+	fwRuleEntry	OBJECT-TYPE
+		SYNTAX		FwRuleEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"Firewall Rule entry"
+		INDEX	{ fwRuleIndex }
+		::= { fwRuleTable 1 }
+	
+	FwRuleEntry	::= SEQUENCE{
+		fwRuleIndex		Integer32,
+		fwRuleMethod	INTEGER,
+		fwRuleSrc		INTEGER,
+		fwRuleSrcIP		OCTET STRING,
+		fwRuleDes		INTEGER,
+		fwRuleDesIP		OCTET STRING,
+	}
+	
+		fwRuleIndex	OBJECT-TYPE
+			SYNTAX		Integer32
+			MAX-ACCESS	not-accessible
+			STATUS		current
+			DESCRIPTION "index for Firewall Rules. The number of the index is the 
+						same as fwRuleCnt."
+			::= { fwRuleEntry 1 }
+		
+		fwRuleMethod	OBJECT-TYPE
+			SYNTAX		INTEGER {
+				drop(1),
+				accept(2)
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Firewall Rule method"
+			::= { fwRuleEntry 2 }
+		
+		fwRuleSrc	OBJECT-TYPE
+			SYNTAX		INTEGER {
+				anyip(1),
+				specIP(2)
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Firewall Rule Source IP"
+			::= { fwRuleEntry 3 }
+		
+		fwRuleSrcIP	OBJECT-TYPE
+			SYNTAX 		OCTET STRING
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Firewall Rule Source IP Address"
+			::= { fwRuleEntry 4 }
+		
+		fwRuleDes	OBJECT-TYPE
+			SYNTAX 		INTEGER	{
+				anyip(1),
+				specIP(2)
+			}
+			MAX-ACCESS	read-create
+			STATUS		current
+			DESCRIPTION "Firewall Rule Destination IP"
+			::= { fwRuleEntry 5 }
+		
+		fwRuleDesIP	OBJECT-TYPE
+			SYNTAX 		OCTET STRING
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Firewall Rule Destination IP Address"
+			::= { fwRuleEntry 6 }
+
+-- ***************************************************************************
+-- atSerialPort group                               
+--     A collection of objects for UART serial ports configuration and 
+--     monitor.
+-- ***************************************************************************
+	uartNumber	OBJECT-TYPE
+		SYNTAX		Integer32 
+		MAX-ACCESS	read-only
+		STATUS		current
+		DESCRIPTION "The number of ports (regardless of their current state) in the RS-232-like general port table."
+		::= { atSerialPort 1}
+
+	uartportBasic		OBJECT IDENTIFIER ::= { atSerialPort 2 }	 
+	uartportAdvan		OBJECT IDENTIFIER ::= { atSerialPort 3 }
+	uartportOp			OBJECT IDENTIFIER ::= { atSerialPort 4 }
+	uartmonitor			OBJECT IDENTIFIER ::= { atSerialPort 5 } 
+
+-- serialport.2(uartportBasic) 
+	uartPortTable OBJECT-TYPE
+	    SYNTAX      SEQUENCE OF UARTPortEntry
+	    MAX-ACCESS  not-accessible
+	    STATUS      current
+	    DESCRIPTION ""
+	    ::= { uartportBasic 1 }   
+	    
+	uartPortEntry OBJECT-TYPE
+	    SYNTAX      UARTPortEntry
+	    MAX-ACCESS  not-accessible
+	    STATUS      current
+	    DESCRIPTION "A list of port entries.  The number of entries is given by 
+	    			the value of uartNumber."
+	    INDEX       { uartPortIndex }
+	    ::= { uartPortTable 1 }
+	
+	UARTPortEntry ::= SEQUENCE {
+		uartPortIndex			Integer32,
+	    uartPortType			INTEGER,
+	    uartPortSpeed			Integer32,
+	    uartPortFlowType		INTEGER,
+	    uartAsyncPortParity		INTEGER,
+	    uartAsyncPortBits		Integer32,
+	    uartAsyncPortStopBits	INTEGER
+	}	                               
+		uartPortIndex	OBJECT-TYPE
+			SYNTAX		Integer32
+			MAX-ACCESS	not-accessible
+			STATUS		current
+			DESCRIPTION "The value of ifIndex for the port.  By convention and if 
+						possible, hardware port numbers map directly to external 
+						connectors. The value for each port must remain constant 
+						at least from one re-initialization of the network 
+						management agent to the next."
+			::= { uartPortEntry 1 }
+			 
+		uartPortType OBJECT-TYPE
+			SYNTAX	INTEGER {
+				rs485(1),
+				rs232(2),
+				rs422(3)
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "The port's hardware type."
+			::= { uartPortEntry 2 }
+		
+		uartPortSpeed OBJECT-TYPE
+			SYNTAX		Integer32
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION	"The port's input/output speed in bits per second.  Note 
+						that non-standard values, such as 9612, are probably not 
+						allowed on most implementations."
+			::= { uartPortEntry 3 } 
+
+		uartPortFlowType	OBJECT-TYPE
+			SYNTAX		INTEGER {
+				none(1),
+				xon-xoff(2),   
+				ctsRts(3),
+				dsrDtr(4) 			
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION	"The port's type of input/output flow control.  'none' 
+						indicates no flow control at this level. 'ctsRts' and 
+						'dsrDtr' indicate use of the indicated hardware signals."
+			::= { uartPortEntry 4 }
+		
+		uartAsyncPortParity	OBJECT-TYPE
+			SYNTAX		INTEGER	{
+				none(1), 
+				odd(2), 
+				even(3), 
+				mark(4), 
+				space(5)
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION	"The port's sense of a character parity bit."
+			::= { uartPortEntry 5 }   
+		
+		uartAsyncPortBits OBJECT-TYPE
+			SYNTAX		Integer32 (5..8)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION	"The port's number of bits in a character."
+			::= { uartPortEntry 6 }
+		
+		uartAsyncPortStopBits OBJECT-TYPE
+			SYNTAX		INTEGER	{
+				one(1), 
+				two(2), 
+				oneAndHalf(3)
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION	"The port's number of stop bits."
+			::= { uartPortEntry 7 } 
+    
+-- serialport.3(uartportAdvan)  
+	uartportAdvanTable OBJECT-TYPE
+		SYNTAX		SEQUENCE OF UARTPortAdvanEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"Advance Setting for ComPort"
+		::= { uartportAdvan 1 }
+	
+	uartportAdvanEntry OBJECT-TYPE
+		SYNTAX		UARTPortAdvanEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"Entry for Port Advance Setting"
+		INDEX	{ uartPortIndex }
+		::= { uartportAdvanTable 1 }
+	
+	UARTPortAdvanEntry ::= SEQUENCE{
+		uartDelayTime			Integer32,
+		uartIgnorePurge			INTEGER,
+		uartDisableTimeout		INTEGER,
+		uartDisableMultiCon		INTEGER,
+		uartEnableBufDataSize	Integer32,
+		uartPortTimeout			Integer32,
+		uartPortRTL				Integer32,
+		uartPortTTL				Integer32,
+		uartPortFCL				Integer32,
+		uartPortFCH				Integer32,
+		uartPortFIFOSize		Integer32,
+		uartRtsStatus			INTEGER,
+		uartDtrStatus			INTEGER
+	}
+
+		uartDelayTime OBJECT-TYPE
+			SYNTAX		Integer32 (0..65535)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Delay Time(ms)"
+			::= { uartportAdvanEntry 1 }
+		
+		uartIgnorePurge OBJECT-TYPE
+			SYNTAX		INTEGER {
+				disable-PURGE-TXABORT(1),
+				disable-PURGE-RXABORT(2),
+				disable-PURGE-TXCLEAR(4),
+				disable-PURGE-RXCLEAR(8),
+				enable(15),
+				disable(16)
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Ignore Purge"
+			::= { uartportAdvanEntry 2 }   
+		
+		uartDisableTimeout	OBJECT-TYPE
+			SYNTAX		INTEGER {
+				disable(1),
+				disable-CHARACTER-TIMEOUT(2)
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Disable TimeOut Detection"
+			::= { uartportAdvanEntry 3 } 
+		
+		uartDisableMultiCon	OBJECT-TYPE
+			SYNTAX		INTEGER	{
+				disable(1),
+				disable-multi-connection(2)
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Disable Multiple Connection"
+			::= { uartportAdvanEntry 4 }  
+		
+		uartEnableBufDataSize	OBJECT-TYPE
+			SYNTAX 		Integer32 (1..3072)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Enable Buffer Data Size"
+			::= { uartportAdvanEntry 5 }   
+		
+		uartPortTimeout	OBJECT-TYPE
+			SYNTAX		Integer32 (0..65535)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Port Time Out(ms)"
+			::= { uartportAdvanEntry 6 }    
+		
+		uartPortRTL		OBJECT-TYPE
+			SYNTAX		Integer32 (-1..128)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "PortRTL"
+			::= { uartportAdvanEntry 7 }    
+		
+		uartPortTTL		OBJECT-TYPE
+			SYNTAX		Integer32 (-1..128)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "PortTTL"
+			::= { uartportAdvanEntry 8 }  
+		
+		uartPortFCL		OBJECT-TYPE
+			SYNTAX		Integer32 (-1..128)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "PortFCL"
+			::= { uartportAdvanEntry 9 }
+		
+		uartPortFCH		OBJECT-TYPE
+			SYNTAX		Integer32 (-1..128)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "PortFCH"
+			::= { uartportAdvanEntry 10 } 
+		
+		uartPortFIFOSize	OBJECT-TYPE
+			SYNTAX		Integer32 (-1..128)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "PortFIFOSize"
+			::= { uartportAdvanEntry 11 }  
+		
+		uartRtsStatus	OBJECT-TYPE
+			SYNTAX		INTEGER {
+				on(1),
+				toggle-By-Connect(2),
+				toggle-By-Data(4),
+				off(5)
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "RTS Status"
+			::= { uartportAdvanEntry 12 }
+		
+		uartDtrStatus	OBJECT-TYPE
+			SYNTAX	INTEGER {
+				on(1),
+				toggle-By-Connect(2),
+				toggle-By-Data(4),
+				off(5)
+			}
+			MAX-ACCESS	read-write
+			STATUS	current
+			DESCRIPTION "DTS Status"
+			::= { uartportAdvanEntry 13 }
+
+-- serialport.4(uartportOp) 
+portOpMode			OBJECT IDENTIFIER ::= { uartportOp 1 }
+portOperation		OBJECT IDENTIFIER ::= { uartportOp 2 }  
+
+	portModTable	OBJECT-TYPE
+		SYNTAX SEQUENCE OF PortModEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"Setting for Port Mode"
+		::= { portOpMode 1 }       
+	
+	portModEntry	OBJECT-TYPE
+		SYNTAX		PortModEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"Port Mode Setting Entry"
+		INDEX	{ portModIndex }
+		::= { portModTable 1 }
+	
+	PortModEntry	::=SEQUENCE{
+		portModIndex	Integer32,
+		operMod			INTEGER
+	}        
+	
+		portModIndex	OBJECT-TYPE
+			SYNTAX		Integer32
+			MAX-ACCESS	not-accessible
+			STATUS		current
+			DESCRIPTION "index for Port Operation Mode"
+			::= { portModEntry 1 } 
+		
+		operMod	OBJECT-TYPE
+			SYNTAX		INTEGER	{
+				vcom(1),
+				usdg-ControlMode(2),
+				usdg-DataMode(3),
+				modbusSlave(4),
+				modbusMaster(5),
+				rfc2217(16)
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Port operation Mode setting !After Setting it will reboot
+						 to take effect!!"
+			::= { portModEntry 2 }
+
+-- VCOM
+	vcomTable OBJECT-TYPE
+		SYNTAX SEQUENCE OF VcomEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"Setting for vcom"
+		::= { portOperation 1 }
+	
+	vcomEntry	OBJECT-TYPE
+		SYNTAX		VcomEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"vcom entry"
+		INDEX	{ vcomIndex }
+		::= { vcomTable 1 }
+	
+	VcomEntry	::= SEQUENCE{
+		vcomIndex			Integer32,
+		vcomHostIdleTime	Integer32,
+		vcomResponseTime	Integer32,
+		vcomFrameBreak		Integer32,
+		vcomPackBySiz		Integer32,
+		vcomPackByItv		Integer32,
+		vcomKeyFormat		INTEGER,
+		vcomPackByEndChar	OCTET STRING,
+		vcomDataBufferMedia	INTEGER,
+		vcomDataBufferFull	INTEGER,
+		vcomDataBufferMax	Integer32,
+		rvcomNumber			Integer32
+	}                 
+	
+		vcomIndex	OBJECT-TYPE
+			SYNTAX		Integer32
+			MAX-ACCESS	not-accessible
+			STATUS		current
+			DESCRIPTION "index for Virtual Comport Mode"
+			::= { vcomEntry 1 }
+		
+		vcomHostIdleTime	OBJECT-TYPE
+			SYNTAX		Integer32 (0..65535)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Host Idle Time in VCOM mode(s)"
+			::= { vcomEntry 2 }
+		
+		vcomResponseTime	OBJECT-TYPE
+			SYNTAX		Integer32 (100..65535)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Response Time in VCOM mode(ms)"
+			::= { vcomEntry 3 }
+		
+		vcomFrameBreak	OBJECT-TYPE
+			SYNTAX		Integer32 (10..65535)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Frame Break in VCOM mode(ms)"
+			::= { vcomEntry 4 } 
+		
+		vcomPackBySiz	OBJECT-TYPE
+			SYNTAX		Integer32 (1..1024)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Pack by Size  (1 ~ 1024 Bytes)"
+			::= { vcomEntry 5 }    
+		
+		vcomPackByItv	OBJECT-TYPE
+			SYNTAX		Integer32 (1..60000)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Pack by interval (1 ~ 60000 ms)"
+			::= { vcomEntry 6 }  
+		
+		vcomKeyFormat	OBJECT-TYPE
+			SYNTAX		INTEGER {
+				ascii(1),
+				hex(2),
+				disable(3)
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "KeyFormat in VCOM Mode"
+			::= { vcomEntry 7 }   
+		
+		vcomPackByEndChar	OBJECT-TYPE
+			SYNTAX		OCTET STRING  (SIZE(0..2))
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Pack by end-character"
+			::= { vcomEntry 8 }
+
+		vcomDataBufferMedia	OBJECT-TYPE
+			SYNTAX		INTEGER {
+				none(1), 
+				ram(2), 
+				sd_card(3)
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "choose the media of data buffering"
+			::= { vcomEntry 9 }   
+
+		vcomDataBufferFull	OBJECT-TYPE
+			SYNTAX		INTEGER {
+				stop(1), 
+				override(2)
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "When buffer is full, the following actions." 			
+			::= { vcomEntry 10 }                                       
+			
+		vcomDataBufferMax	OBJECT-TYPE
+			SYNTAX		Integer32 (0..1024)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Unit is MB"
+			::= { vcomEntry 11 }  
+		rvcomNumber	OBJECT-TYPE
+			SYNTAX		Integer32 (0..5)
+			MAX-ACCESS	read-only
+			STATUS		current
+			DESCRIPTION "The number of RVCOM."
+			::= { vcomEntry 12 }
+
+-- RVCOM    
+	rvcomTable OBJECT-TYPE
+		SYNTAX SEQUENCE OF RvcomEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"The setting for RVCOM mode"
+		::= { portOperation 2 }
+	
+	rvcomEntry	OBJECT-TYPE
+		SYNTAX		RvcomEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"The entry of RVCOM table."
+		INDEX	{ vcomIndex, rvcomIndex }
+		::= { rvcomTable 1 }
+	
+	RvcomEntry	::= SEQUENCE{
+		rvcomIndex		Integer32,
+		rvcomIPaddr		OCTET STRING
+	}                   
+		rvcomIndex	OBJECT-TYPE
+			SYNTAX		Integer32
+			MAX-ACCESS	not-accessible
+			STATUS		current
+			DESCRIPTION "The index of RVCOM."
+			::= { rvcomEntry 1 }
+
+		rvcomIPaddr	OBJECT-TYPE
+			SYNTAX		OCTET STRING
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "The IP address for RVCOM."
+			::= { rvcomEntry 2 }
+	
+-- USDG Control
+	usdgCtrlTable OBJECT-TYPE
+		SYNTAX SEQUENCE OF USDGCtrlEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"Setting for USDG Control Mode"
+		::= { portOperation 3 }
+	
+	usdgCtrlEntry	OBJECT-TYPE
+		SYNTAX		USDGCtrlEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"USDG Control Mode entry"
+		INDEX	{ usdgCtrlIndex }
+		::= { usdgCtrlTable 1 }
+	
+	USDGCtrlEntry	::= SEQUENCE{
+		usdgCtrlIndex			Integer32,
+		usdgCtrlProtocol		INTEGER,
+		usdgCtrlDataIdleTimeout	Integer32,
+		usdgCtrlDataListPort	Integer32,	
+		usdgCtrlComListPort		Integer32,
+		usdgCtrlHangUpChar		OCTET STRING,
+		usdgCtrlGuardTime		Integer32	
+	}
+	
+		usdgCtrlIndex	OBJECT-TYPE
+			SYNTAX		Integer32
+			MAX-ACCESS	not-accessible
+			STATUS		current
+			DESCRIPTION "index for USDG Control Mode"
+			::= { usdgCtrlEntry 1 } 
+		
+		usdgCtrlProtocol	OBJECT-TYPE
+			SYNTAX		INTEGER	{
+				tcp(1),
+				udp(2)
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "USDG Control Mode Protocol"
+			::= { usdgCtrlEntry 2 }	
+		
+		usdgCtrlDataIdleTimeout	OBJECT-TYPE
+			SYNTAX		Integer32 (0..65535)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "USDG Control Mode Data Idle Timeout(s)"
+			::= { usdgCtrlEntry 3 }     
+		
+		usdgCtrlDataListPort	OBJECT-TYPE
+			SYNTAX		Integer32 (1..65535)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "USDG Control Mode Data Listen Port"
+			::= { usdgCtrlEntry 4 }     
+		
+		usdgCtrlComListPort	OBJECT-TYPE
+			SYNTAX		Integer32 (1..65535)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "USDG Control Mode Command Listen Port"
+			::= { usdgCtrlEntry 5 }     
+		
+		usdgCtrlHangUpChar	OBJECT-TYPE
+			SYNTAX		OCTET STRING (SIZE(0..1)) 
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "USDG Control Mode Hangup Character"
+			::= { usdgCtrlEntry 6 }	 
+		
+		usdgCtrlGuardTime	OBJECT-TYPE
+			SYNTAX		Integer32 (0..65535)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "USDG Control Mode Guard Time(ms)"
+			::= { usdgCtrlEntry 7 }    
+	    
+-- USDG Data
+	usdgDataTable OBJECT-TYPE
+		SYNTAX 		SEQUENCE OF USDGDataEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"Setting for USDG Data Mode"
+		::= { portOperation 4 }
+	
+	usdgDataEntry	OBJECT-TYPE
+		SYNTAX		USDGDataEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"USDG Data Mode entry"
+		INDEX	{ usdgDataIndex }
+		::= { usdgDataTable 1 }
+	
+	USDGDataEntry	::= SEQUENCE{
+		usdgDataIndex				Integer32,
+		usdgDataProtocol			INTEGER,
+		usdgDataIdleTimeout			Integer32,
+		usdgDataListPort			Integer32,	
+		usdgDataComListPort			Integer32,
+		usdgDataResTimeout			Integer32,
+		usdgDataFrameBreak			Integer32,
+		usdgDataAutoConPeer			INTEGER,
+		usdgDataPackBySize			Integer32,
+		usdgDataPackByItv			Integer32,
+		usdgDataKeyFormat			INTEGER,
+		usdgDataPackByEndChar		OCTET STRING,
+		usdgDataPackByCharTimeout	INTEGER,
+		usdgDataSendViaEth			INTEGER,
+		usdgDataPeerNum				Integer32
+	}
+	
+		usdgDataIndex	OBJECT-TYPE
+			SYNTAX		Integer32
+			MAX-ACCESS	not-accessible
+			STATUS		current
+			DESCRIPTION "index for USDG Data Mode"
+			::= { usdgDataEntry 1 } 
+		
+		usdgDataProtocol	OBJECT-TYPE
+			SYNTAX		INTEGER {
+				tcp(1),
+				udp(2)
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "USDG Data Mode Protocol"
+			::= { usdgDataEntry 2 }
+		
+		usdgDataIdleTimeout	OBJECT-TYPE
+			SYNTAX		Integer32 (0..65535)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "USDG Data Mode Data Idle Timeout"
+			::= { usdgDataEntry 3 }  
+		
+		usdgDataListPort	OBJECT-TYPE
+			SYNTAX		Integer32 (1..65535)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "USDG Data Mode Data Listen Port"
+			::= { usdgDataEntry 4 }
+		
+		usdgDataComListPort	OBJECT-TYPE
+			SYNTAX		Integer32 (1..65535)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "USDG Data Mode Common Listen Port"
+			::= { usdgDataEntry 5 }
+		
+		usdgDataResTimeout	OBJECT-TYPE
+			SYNTAX		Integer32 (0..65535)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "USDG Data Mode Response Time"
+			::= { usdgDataEntry 6 }    
+		
+		usdgDataFrameBreak	OBJECT-TYPE
+			SYNTAX		Integer32 (10..65535)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "USDG Data Mode Frame Break"
+			::= { usdgDataEntry 7 }
+		
+		usdgDataAutoConPeer	OBJECT-TYPE
+			SYNTAX		INTEGER	{
+				enable(1),
+				disable(2)
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "USDG Data Mode Set Auto Connect to Peer IP"
+			::= { usdgDataEntry 8 }     
+		
+		usdgDataPackBySize	OBJECT-TYPE
+			SYNTAX		Integer32 (1..1024)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "USDG Data Mode Pack By Size(1 ~ 1024 Bytes)"
+			::= { usdgDataEntry 9 }   
+		
+		usdgDataPackByItv	OBJECT-TYPE
+			SYNTAX		Integer32 (1..60000)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "USDG Data Mode Pack by interval(1 ~ 60000 ms)"
+			::= { usdgDataEntry 10 }   
+		
+		usdgDataKeyFormat	OBJECT-TYPE
+			SYNTAX		INTEGER {
+				tcp(1),
+				udp(2),
+				disable(3)
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "USDG Data Mode Key Format"
+			::= { usdgDataEntry 11 }   
+		
+		usdgDataPackByEndChar	OBJECT-TYPE
+			SYNTAX		OCTET STRING (SIZE(0..2))
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "USDG Data Mode Pack by end-character"
+			::= { usdgDataEntry 12 }
+		
+		usdgDataPackByCharTimeout	OBJECT-TYPE
+			SYNTAX		INTEGER {
+				enable(1),
+				disable(2)
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "USDG Data Mode Pack by character timeout(4 Bytes)"
+			::= { usdgDataEntry 13 }  
+		
+		usdgDataSendViaEth	OBJECT-TYPE
+			SYNTAX		INTEGER	{
+				eth0(1),
+				eth1(2),
+				autoSelectEthPort(4)
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "USDG Data Mode Peer for Receiving Data Number"
+			::= { usdgDataEntry 14 }   
+		
+		usdgDataPeerNum	OBJECT-TYPE
+			SYNTAX		Integer32 (0..16)	
+			MAX-ACCESS	read-create
+			STATUS		current
+			DESCRIPTION "USDG Data Mode Peer for Receiving Data Number , After 
+						Setting it will Reboot! to take effect"
+			::= { usdgDataEntry 15 }
+
+
+-- RFC-2217  
+	rfc2217Table OBJECT-TYPE
+		SYNTAX		SEQUENCE OF Rfc2217Entry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"Setting for rfc2217"
+		::= { portOperation 5 }
+	
+	rfc2217Entry	OBJECT-TYPE
+		SYNTAX		Rfc2217Entry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"rfc2217 entry"
+		INDEX	{ rfc2217Index }
+		::= { rfc2217Table 1 }
+	
+	Rfc2217Entry	::= SEQUENCE{
+		rfc2217Index		Integer32,
+		rfc2217ListenPort	Integer32,
+		rfc2217HostIdleTime	Integer32
+	}                           
+	
+		rfc2217Index	OBJECT-TYPE
+			SYNTAX		Integer32 
+			MAX-ACCESS	not-accessible
+			STATUS		current
+			DESCRIPTION "index for RFC2217 Mode"
+			::= { rfc2217Entry 1 }
+		
+		rfc2217ListenPort	OBJECT-TYPE
+			SYNTAX		Integer32 (1..65535)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "List Port"
+			::= { rfc2217Entry 2 }        
+		
+		rfc2217HostIdleTime	OBJECT-TYPE
+			SYNTAX		Integer32 (0..65535)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Host Idle Timeout(s)"
+			::= { rfc2217Entry 3 }
+	
+-- SMS 
+smsMode			OBJECT IDENTIFIER ::= { portOperation 6 } 
+	smsTable OBJECT-TYPE
+		SYNTAX		SEQUENCE OF SmsEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"Setting for sms mode"
+		::= { portOperation 6 }
+	
+	SmsEntry	OBJECT-TYPE
+		SYNTAX		SmsEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"sms mode entry"
+		INDEX	{ smsIndex }
+		::= { smsTable 1 }
+	
+	SmsEntry	::= SEQUENCE{
+		smsIndex				Integer32,
+		smsInStatus				INTEGER,
+		smsInPhoneCapacity		Integer32,
+		smsSendEncode      		INTEGER,
+		smsSendPhoneCapacity  	Integer32,
+		smsPackBySize          	Integer32,
+		smsPackByItv           	Integer32,
+		smsKeyFormat        	INTEGER,
+		smsPackByEndChar        OCTET STRING
+	}   
+
+ 		smsIndex	OBJECT-TYPE
+			SYNTAX		Integer32
+			MAX-ACCESS	not-accessible
+			STATUS		current
+			DESCRIPTION "index for SMS Information"
+			::= { smsEntry 1 }
+
+ 		smsInStatus	OBJECT-TYPE
+			SYNTAX		INTEGER	{
+				enable(1), 
+				disable(2)		
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Enable SMS Incoming function."
+			::= { smsEntry 2 } 
+	
+		smsInPhoneCapacity	OBJECT-TYPE
+			SYNTAX		Integer32 (0..4)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "The number of allowed cellular phome send SMS message to 
+						device."
+			::= { smsEntry 3 }
+	
+		smsSendEncode	OBJECT-TYPE
+			SYNTAX		INTEGER	{
+				text(1), 
+				binary(2), 
+				ucs2(3)		
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "The encode type of SMS message."
+			::= { smsEntry 4 }
+	
+		smsSendPhoneCapacity	OBJECT-TYPE
+			SYNTAX		Integer32 (0..4)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "The number of cellular phome whcich device can send SMS 
+						message."
+			::= { smsEntry 5 }
+		
+		smsPackBySize	OBJECT-TYPE
+			SYNTAX		Integer32 (1..1024)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Pack by Size  (1 ~ 1024 Bytes)"
+			::= { smsEntry 6 }
+	
+		smsPackByItv	OBJECT-TYPE
+			SYNTAX		Integer32 (1..60000)
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Pack by interval (1 ~ 60000 ms)"
+			::= { smsEntry 7 }
+	
+		smsKeyFormat	OBJECT-TYPE
+			SYNTAX		INTEGER	{
+				ascii(1), 
+				hex(2), 
+				disable(3)		
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "KeyFormat in SMS Mode"
+			::= { smsEntry 8 }
+	
+		smsPackByEndChar	OBJECT-TYPE
+			SYNTAX		OCTET STRING
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Pack by end-character"
+			::= { smsEntry 9 }
+
+-- Peer Info
+	peerInfoTable	OBJECT-TYPE
+		SYNTAX		SEQUENCE OF PeerInfoEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"Peer Information for USDG Data Mode"
+		::= { portOperation 7 }
+	
+	peerInfoEntry	OBJECT-TYPE
+		SYNTAX		PeerInfoEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"Entry for Peer Information in USDG Data Mode"
+		INDEX	{ peerPortIndex, peerIndex }
+		::= { peerInfoTable 1 }
+	
+	PeerInfoEntry	::= SEQUENCE{
+		peerPortIndex	Integer32,
+		peerIndex		Integer32,	
+		peerlocalPort	Integer32,
+		peerIpAddr		OCTET STRING,
+		peerPort		Integer32
+	}
+	
+		peerPortIndex	OBJECT-TYPE
+			SYNTAX		Integer32
+			MAX-ACCESS	not-accessible
+			STATUS		current
+			DESCRIPTION "index for Peer Information"
+			::= { peerInfoEntry 1 }
+		
+		peerIndex	OBJECT-TYPE
+			SYNTAX		Integer32
+			MAX-ACCESS	not-accessible
+			STATUS		current
+			DESCRIPTION "index for Peer Information"
+			::= { peerInfoEntry 2 }
+		
+		peerlocalPort	OBJECT-TYPE
+			SYNTAX		Integer32
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "local port for Peer Infomation"
+			::= { peerInfoEntry 3 }
+		
+		peerIpAddr	OBJECT-TYPE
+			SYNTAX		OCTET STRING
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "target Ip Address for Peer Information"
+			::= { peerInfoEntry 4 }
+		
+		peerPort	OBJECT-TYPE
+			SYNTAX		Integer32
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Target peer  port for Peer Infomation"
+			::= { peerInfoEntry 5 }
+
+-- serialport.5(uartmonitor) 
+	uartmonitorTable OBJECT-TYPE
+	    SYNTAX  SEQUENCE OF UARTMonitorEntry
+	   	MAX-ACCESS      not-accessible
+	    STATUS          current
+	    DESCRIPTION     "The Monitor Data for Port"
+	    ::= { uartmonitor 1}
+	
+	uartmonitorEntry	OBJECT-TYPE
+		SYNTAX		UARTMonitorEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"Monitor Status entry"
+		INDEX	{ monitorIndex }
+		::= {uartmonitorTable 1}
+	
+	UARTMonitorEntry	::= SEQUENCE{
+		monitorIndex	Integer32,
+		portMode		INTEGER,
+		portStatus		INTEGER,
+		portTxCnt		Integer32,
+		portRxCnt		Integer32,
+		portTotalTxCnt	Integer32,
+		portTotalRxCnt	Integer32,
+		portTxString	OCTET STRING,
+		portRxString	OCTET STRING
+	}
+
+		monitorIndex	OBJECT-TYPE
+			SYNTAX		Integer32
+			MAX-ACCESS	not-accessible
+			STATUS		current
+			DESCRIPTION "index for Monitor Status"
+			::= { uartmonitorEntry 1 }
+		
+		portMode	OBJECT-TYPE
+			SYNTAX		INTEGER	{
+				vcom(1),
+				usdg-ControlMode(2),
+				usdg-DataMode(3),
+				modbusSlave(4),
+				modbusMaster(5),
+				rfc2217(16)
+			}
+			MAX-ACCESS	read-only
+			STATUS		current
+			DESCRIPTION "Port operation Mode Show "
+			::= { uartmonitorEntry 2 }
+
+		portStatus	OBJECT-TYPE
+			SYNTAX		INTEGER {
+				idle(1),
+				busy(2)
+			}
+			MAX-ACCESS	read-only
+			STATUS		current
+			DESCRIPTION	"port Status"
+			::= { uartmonitorEntry 3}
+		
+		portTxCnt	OBJECT-TYPE
+			SYNTAX		Integer32
+			MAX-ACCESS	read-only
+			STATUS		current
+			DESCRIPTION	"port TX Count"
+			::= { uartmonitorEntry 4 }
+		
+		portRxCnt	OBJECT-TYPE
+			SYNTAX		Integer32
+			MAX-ACCESS	read-only
+			STATUS		current
+			DESCRIPTION	"port RX Count"
+			::= { uartmonitorEntry 5 }
+		
+		portTotalTxCnt	OBJECT-TYPE
+			SYNTAX		Integer32
+			MAX-ACCESS	read-only
+			STATUS		current
+			DESCRIPTION	"port Total TX"
+			::= { uartmonitorEntry 6 }
+		
+		portTotalRxCnt	OBJECT-TYPE
+			SYNTAX		Integer32
+			MAX-ACCESS	read-only
+			STATUS		current
+			DESCRIPTION	"port Total RX"
+			::= { uartmonitorEntry 7 }
+
+		portTxString	OBJECT-TYPE
+			SYNTAX		OCTET STRING (SIZE(0..256))
+			MAX-ACCESS	read-only
+			STATUS		current
+			DESCRIPTION	"The last 256 byte output data from the uart port. "
+			::= { uartmonitorEntry 8 }
+
+		portRxString	OBJECT-TYPE
+			SYNTAX		OCTET STRING (SIZE(0..256))
+			MAX-ACCESS	read-only
+			STATUS		current
+			DESCRIPTION	"The last 256 byte input data to the uart port.  "
+			::= { uartmonitorEntry 9 }
+
+	uartSigTable OBJECT-TYPE
+	    SYNTAX  SEQUENCE OF UARTSigEntry
+	    MAX-ACCESS      not-accessible
+	    STATUS          current
+	    DESCRIPTION     "A list of port control signal entries implemented and 
+	    				visible to the software on the port, and useful to monitor."
+	    ::= { uartmonitor 2 }
+	
+	uartSigEntry	OBJECT-TYPE
+		SYNTAX		UARTSigEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"Control signal status for a hardware port."
+		INDEX	{ uartSigPortIndex, uartSigName }
+		::= { uartSigTable 1}
+	
+	UARTSigEntry ::= SEQUENCE{
+		uartSigPortIndex	Integer32,
+		uartSigName			INTEGER,
+		uartSigState		INTEGER
+	}
+
+		uartSigPortIndex	OBJECT-TYPE
+			SYNTAX		Integer32
+			MAX-ACCESS	not-accessible
+			STATUS		current
+			DESCRIPTION "The value of uartPortIndex for the port to which this entry belongs."
+			::= { uartSigEntry 1 }
+		
+		uartSigName	OBJECT-TYPE
+			SYNTAX		INTEGER	{
+				rts(1), 
+				cts(2), 
+				dsr(3), 
+				dtr(4), 
+				dcd(6)
+			}
+			MAX-ACCESS	read-only
+			STATUS		current
+			DESCRIPTION "Identification of a hardware signal, as follows:
+               				rts     Request to Send
+               				cts    Clear to Send
+               				dsr    Data Set Ready
+               				dtr     Data Terminal Ready
+               				dcd    Received Line Signal Detecto"
+			::= { uartSigEntry 2 }
+
+		uartSigState	OBJECT-TYPE
+			SYNTAX		INTEGER {
+				none(1), 
+				on(2), 
+				off(3)
+			}
+			MAX-ACCESS	read-only
+			STATUS		current
+			DESCRIPTION	"The current signal state."
+			::= { uartSigEntry 3}
+
+-- ***************************************************************************
+-- atManagement group                               
+--     A collection of management objects to device server.
+-- ***************************************************************************
+accessible			OBJECT IDENTIFIER ::= { atManagement 1 } 
+time				OBJECT IDENTIFIER ::= { atManagement 2 }
+alarmsetting		OBJECT IDENTIFIER ::= { atManagement 3 }
+reset				OBJECT IDENTIFIER ::= { atManagement 4 }
+
+-- management.1(accessible)        
+
+	deviceDescrip	OBJECT-TYPE
+    	SYNTAX	OCTET STRING
+    	MAX-ACCESS	read-write
+    	STATUS	current
+    	DESCRIPTION ""
+    	::= { accessible 1 }
+
+	enableWebService OBJECT-TYPE
+    	SYNTAX	INTEGER {
+		    enable(1),
+			disable(2)
+		}
+    	MAX-ACCESS	read-write
+    	STATUS	current
+    	DESCRIPTION "enable web service on the device."
+    	::= { accessible 2 }
+
+	enableTelnetService OBJECT-TYPE
+    	SYNTAX	INTEGER {
+	    	enable(1),
+			disable(2)
+		}
+    	MAX-ACCESS	read-write
+    	STATUS	current
+    	DESCRIPTION "enable telnet service on the device."
+    	::= { accessible 3 }
+
+	enableSNMPService OBJECT-TYPE
+    	SYNTAX	INTEGER {
+        	enable(1),
+            disable(2)
+        }
+    	MAX-ACCESS	read-write
+    	STATUS	current
+    	DESCRIPTION "enable SNMP service on the device."
+    	::= { accessible 4 }
+
+	allowAnyIp	OBJECT-TYPE
+    	SYNTAX	Integer32
+    	MAX-ACCESS	read-only
+    	STATUS	current
+    	DESCRIPTION "Allowed all IP address can access the device or onlt one IP 
+    				can access the device."
+    	::= { accessible 5 }
+
+	accessibleIp	OBJECT-TYPE
+    	SYNTAX	OCTET STRING          
+    	MAX-ACCESS  read-only
+    	STATUS      current
+    	DESCRIPTION "The allowed IP address to access the device. This OID can 
+    				work when the allowAnyIp is specificIp(1)."
+    	::= { accessible 6 }
+
+-- management.2(time)
+	timeZone	OBJECT-TYPE
+		SYNTAX	INTEGER {
+			gmt-negative12-00-Eniwetok-Kwajalein(0),
+			gmt-negative11-00-Midway-Island-Samoa(10),
+			gmt-negative10-00-Hawaii(20),
+			gmt-negative09-00-Alaska(30),
+			gmt-negative08-00-Pacific-Time-US-Canada-Tijuana(40),
+			gmt-negative07-00-Arizona(50),
+			gmt-negative07-00-Mountain-Time-US-Canada-(51),
+			gmt-negative06-00-Central-Time-US-Canada-(60),
+			gmt-negative06-00-Mexico-City-Tegucigalpa(61),
+			gmt-negative06-00-Saskatchewan(62),
+			gmt-negative05-00-Bogota-Lima-Quito(70),
+			gmt-negative05-00-Eastern-Time-US-Canada-(71),
+			gmt-negative05-00-Indiana-East-(72),
+			gmt-negative04-00-Atlantic-Time-Canada-(80),
+			gmt-negative04-00-Caracas-La-Paz(81),
+			gmt-negative04-00-Santiago(82),
+			gmt-negative03-00-Newfoundland(90),
+			gmt-negative03-00-Brasilia(91),
+			gmt-negative03-00-Buenos-Aires-Georgetown(92),
+			gmt-negative02-00-Mid-Atlantic(100),
+			gmt-negative01-00-Azores-Cape-Verde-Is(110),
+			gmt-negativeCasablanca-Monrovia(120),
+			gmt-negativeGreenwich-Mean-Time-Dublin-Edinburgh-Lisbon-London(121),
+			gmt-positive01-00-Amsterdam-Berlin-Bern-Rome-Stockholm-Vienna(130),
+			gmt-positive01-00-Belgrade-Bratislava-Budapest-Ljubljana-Prague(131),
+			gmt-positive01-00-Brussels-Copenhagen-Madrid-Paris-Vilnius(132),
+			gmt-positive01-00-Sarajevo-Skopje-Sofija-Warsaw-Zagreb(133),
+			gmt-positive02-00-Athens-Istanbul-Minsk(140),
+			gmt-positive02-00-Bucharest(141),
+			gmt-positive02-00-Cairo(142),
+			gmt-positive02-00-Harare-Pretoria(143),
+			gmt-positive02-00-Helsinki-Riga-Tallinn(144),
+			gmt-positive02-00-Jerusalem(145),
+			gmt-positive03-00-Baghdad-Kuwait-Riyadh(150),
+			gmt-positive03-00-Moscow-St-Peterburg-Volgograd(151),
+			gmt-positive03-00-Mairobi(152),
+			gmt-positive03-30-Tehran(156),
+			gmt-positive04-00-Abu-Dhabi-Muscat(160),
+			gmt-positive04-00-Baku-Tbilisi(161),
+			gmt-positive04-30-Kabul(166),
+			gmt-positive05-00-Ekaterinburg(170),
+			gmt-positive05-00-Islamabad-Karachi-Tachkent(171),
+			gmt-positive05-30-Bombay-Calcutta-Madras-New-Delhi(176),
+			gmt-positive06-00-Astana-Almaty-Dhaka(180),
+			gmt-positive06-00-Colombo(181),
+			gmt-positive07-00-Bangkok-Hanoi-Jakarta(190),
+			gmt-positive08-00-Beijing-Chongqing-Hong-Kong-Urumqi(200),
+			gmt-positive08-00-Perth(201),
+			gmt-positve08-00-Singapore(202),
+			gmt-positive08-00-Taipei(203),
+			gmt-positive09-00-Osaka-Sapporo-Tokyo(210),
+			gmt-positive09-00-Seoul(211),
+			gmt-positive09-00-Yakutsk(212),
+			gmt-positive09-30-Adelaide(216),
+			gmt-positive09-30-Darwin(217),
+			gmt-positive10-00-Brisbane(220),
+			gmt-positive10-00-Canberra-Melbourne-Sydney(221),
+			gmt-positive10-00-Guam-Port-Moresby(222),
+			gmt-positive10-00-Hobart(223),
+			gmt-positive10-00-Vladivostok(224),
+			gmt-positive11-00-Magadan-Solomon-Is-New-Caledonia(230),
+			gmt-positive12-00-Auckland-Wellington(240),
+			gmt-positive12-00-Fiji-Kamchatka-Marshall-Is(241)
+        }
+		MAX-ACCESS  read-write
+    	STATUS      current
+    	DESCRIPTION "UTC Timezone."
+    	::= { time 1 }
+
+	modifyDevTime	OBJECT IDENTIFIER ::= { time 2 }
+
+	enableModTime	OBJECT-TYPE
+		SYNTAX	INTEGER {
+			enable(1),      	
+			disable(2)
+		}
+    	MAX-ACCESS  read-write
+    	STATUS      current
+    	DESCRIPTION "Enable time modifed function."
+    	::= { modifyDevTime 1 }
+
+	modTimeYear	OBJECT-TYPE
+		SYNTAX      Integer32 (2000..9999)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION "The current year is in the device. After enable enableModTime,
+					 this value can set into device."
+		::= { modifyDevTime 2 }
+
+	modTimeMonth	OBJECT-TYPE
+		SYNTAX      Integer32 (1..12)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION "The current month is in the device. After enable enableModTime,
+					 this value can set into device."
+		::= { modifyDevTime 3 }
+
+	modTimeDay	OBJECT-TYPE
+		SYNTAX      Integer32 (1..31)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION "The current day is in the device. After enable enableModTime,
+					 this value can set into device."
+		::= { modifyDevTime 4 }
+
+	modTimeHour	OBJECT-TYPE
+		SYNTAX      Integer32 (0..23)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION "The current hour is in the device. After enable enableModTime,
+					 this value can set into device."
+		::= { modifyDevTime 5 }
+
+	modTimeMin	OBJECT-TYPE
+		SYNTAX      Integer32 (0..59)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION "The current minute is in the device. After enable enableModTime,
+					 this value can set into device."
+		::= { modifyDevTime 6 }
+
+	modTimeSec	OBJECT-TYPE
+		SYNTAX      Integer32 (0..59)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION "The current second is in the device. After enable enableModTime,
+					 this value can set into device."
+		::= { modifyDevTime 7 }
+
+	enNTP				OBJECT IDENTIFIER ::= { time 3 }
+
+	enableNTP	OBJECT-TYPE
+    	SYNTAX      INTEGER {
+        	enable(1),
+        	disable(2)
+    	}
+    	MAX-ACCESS  read-write
+    	STATUS      current
+    	DESCRIPTION "enable Network Time Protocol"
+    	::= { enNTP 1 }
+
+	sNTPServer	OBJECT-TYPE
+	    SYNTAX      OCTET STRING (SIZE(7..35))
+	    MAX-ACCESS  read-write
+	    STATUS      current
+	    DESCRIPTION "The IP address of NTP server. The IP address can input IPv4 
+	    			or IPv6 address. If user set the server address and the NTP 
+	    			service is enable, the time of the device will be the same 
+	    			as the NTP server."
+	    ::= { enNTP 2 }
+
+	enDayLightSav		OBJECT IDENTIFIER ::= { time 4 }
+
+	enbaleDLS	OBJECT-TYPE
+    	SYNTAX      INTEGER {
+			enable(1),
+        	disable(2)
+    	}
+    	MAX-ACCESS  read-write
+    	STATUS      current
+    	DESCRIPTION "enable DayLightSaving"
+    	::= { enDayLightSav 1 }
+
+	beginDLSMouth	OBJECT-TYPE
+	    SYNTAX      Integer32 (1..12)
+    	MAX-ACCESS  read-write
+    	STATUS      current
+    	DESCRIPTION "The begin mouth of daylight saving function."
+    	::= { enDayLightSav 2 }
+
+	beginDLSDate   OBJECT-TYPE
+	    SYNTAX      Integer32 (1..31)
+	    MAX-ACCESS  read-write
+	    STATUS      current
+	    DESCRIPTION "The begin day of daylight saving function."
+	    ::= { enDayLightSav 3 }
+
+	endDLSMouth   OBJECT-TYPE
+	    SYNTAX      Integer32 (1..12)
+	    MAX-ACCESS  read-write
+	    STATUS      current
+	    DESCRIPTION "The end mouth of daylight saving function."
+	    ::= { enDayLightSav 4 }
+
+	endDLSDate   OBJECT-TYPE
+	    SYNTAX      Integer32 (1..31)
+    	MAX-ACCESS  read-write
+    	STATUS      current
+    	DESCRIPTION "The end day of daylight saving function."
+    	::= { enDayLightSav 5 }   
+	currentTime	OBJECT-TYPE
+		SYNTAX      DisplayString
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION "The current time is in the device."
+		::= { time 5 }
+    	
+
+-- management.3(alarmsetting) 
+	alertInfo		OBJECT IDENTIFIER ::= { alarmsetting 1 }
+
+	smtpMailSrv	OBJECT-TYPE
+		SYNTAX		OCTET STRING
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION "Setting Mail Server Info"
+		::= { alertInfo 1 }  
+
+	smtpMailUser	OBJECT-TYPE
+		SYNTAX		OCTET STRING
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION "Setting the authentication user name on the mail server"
+		::= { alertInfo 2 } 
+
+	smtpMailPassword	OBJECT-TYPE
+		SYNTAX		OCTET STRING
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION "Setting the authentication password on the mail server"
+		::= { alertInfo 3 } 
+
+	smtpFromMailAddr	OBJECT-TYPE
+		SYNTAX		OCTET STRING
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION "Setting Mail Send From Info"
+		::= { alertInfo 4 }
+
+	toMailAddrNumber	OBJECT-TYPE
+		SYNTAX		Integer32
+		MAX-ACCESS	read-only
+		STATUS		current
+		DESCRIPTION "The number of email address to notifiy"
+		::= { alertInfo 5 }
+
+	toMailAddrTable	OBJECT-TYPE
+		SYNTAX SEQUENCE OF ToMailAddrEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"SNMP Notification Email Addr"
+		::= { alertInfo 6 }
+
+	toMailAddrEntry	OBJECT-TYPE
+		SYNTAX		ToMailAddrEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"Entry for SNMP Notification Email Addr"
+		INDEX	{ toMailAddrIndex }
+		::= { toMailAddrTable 1 }  
+		
+		ToMailAddrEntry	::= SEQUENCE{
+			toMailAddrIndex	Integer32,
+			toMailAddr		OCTET STRING
+		}
+
+		toMailAddrIndex	OBJECT-TYPE
+			SYNTAX		Integer32
+			MAX-ACCESS	not-accessible
+			STATUS		current
+			DESCRIPTION "index for SNMP Notification Email Addr"
+			::= { toMailAddrEntry 1 }
+	
+		toMailAddr	OBJECT-TYPE
+			SYNTAX		OCTET STRING
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "target Ip Address for SNMP Notification Email"
+			::= { toMailAddrEntry 2 }
+
+	smsAlertNumber	OBJECT-TYPE
+		SYNTAX		Integer32
+		MAX-ACCESS	read-only
+		STATUS		current
+		DESCRIPTION "The number of SMS alert cellular phone."
+		::= { alertInfo 7 }
+
+	smsAlertTable	OBJECT-TYPE
+		SYNTAX SEQUENCE OF SMSAlertEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"Table for SMS alert cellular phone"
+		::= { alertInfo 8 }
+
+	smsAlertEntry	OBJECT-TYPE
+		SYNTAX		SMSAlertEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"Entry for SMS alert cellular phone"
+		INDEX	{ smsCellularPhone }
+		::= { smsAlertTable 1 }
+		SMSAlertEntry	::= SEQUENCE{
+			smsCellularPhone	OCTET STRING
+		}
+
+		smsCellularPhone	OBJECT-TYPE
+			SYNTAX		OCTET STRING
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "Setting the SMS alert cellular phone number"
+			::= { smsAlertEntry 1 }
+
+	systemEvent		OBJECT IDENTIFIER ::= { alarmsetting 2 }
+	
+	coldStart	OBJECT-TYPE
+    	SYNTAX BITS {
+        	mailAlert(0),
+        	trap(1),
+			log(2),
+			sms(3)
+    	}
+    	MAX-ACCESS  read-write
+    	STATUS      current
+    	DESCRIPTION "Enable the alert metherd on cold start by e-mail, trap, log 
+    				in the device, SMS."
+    	::= { systemEvent 1 }
+
+	warmStart       OBJECT-TYPE
+    	SYNTAX BITS {
+        	mailAlert(0),
+        	trap(1),
+			log(2),
+			sms(3)
+    	}
+    	MAX-ACCESS  read-write
+    	STATUS      current
+    	DESCRIPTION "Enable the alert metherd on warm start by e-mail, trap, log 
+    				in the device, SMS."
+    	::= { systemEvent 2 }
+
+	authenFail	OBJECT-TYPE
+    	SYNTAX BITS {
+        	mailAlert(0),
+        	trap(1),
+			log(2),
+			sms(3)
+    	}
+		MAX-ACCESS  read-write
+    	STATUS      current
+    	DESCRIPTION "Enable the alert metherd on authentication fail by e-mail, 
+    				trap, log in the device, SMS."
+    	::= { systemEvent 3 }
+
+	ipChange	OBJECT-TYPE
+    	SYNTAX BITS {
+        	mailAlert(0),
+			sms(3)
+    	}
+   		MAX-ACCESS  read-write
+    	STATUS      current
+    	DESCRIPTION "Enable the alert metherd on IP changed by e-mail, SMS."
+    	::= { systemEvent 4 }
+
+	pswChange	OBJECT-TYPE
+    	SYNTAX BITS {
+        	mailAlert(0),
+			sms(3)
+    	}
+    	MAX-ACCESS  read-write
+    	STATUS      current
+    	DESCRIPTION "Enable the alert metherd on password changed by e-mail, SMS."
+    	::= { systemEvent 5 }
+
+	eth1Down	OBJECT-TYPE
+    	SYNTAX BITS {
+        	mailAlert(0),
+        	trap(1),
+			log(2),
+			sms(3)
+    	}
+    	MAX-ACCESS  read-write
+    	STATUS      current
+    	DESCRIPTION "Enable the alert metherd on ethernet port1 down by e-mail, 
+    				trap, log in the device, SMS."
+    	::= { systemEvent 6 }
+
+	eth2Down	OBJECT-TYPE
+    	SYNTAX BITS {
+        	mailAlert(0),
+        	trap(1),
+			log(2),
+			sms(3)
+    	}
+    	MAX-ACCESS  read-write
+    	STATUS      current
+    	DESCRIPTION "Enable the alert metherd on ethernet port2 down by e-mail, 
+    				trap, log in the device, SMS."
+    	::= { systemEvent 7 }
+
+	uartEventTable OBJECT-TYPE
+		SYNTAX SEQUENCE OF UartEventEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"Setting for UART event"
+		::= { systemEvent 8 }
+	
+	uartEventEntry	OBJECT-TYPE
+		SYNTAX		UartEventEntry
+		MAX-ACCESS	not-accessible
+		STATUS		current
+		DESCRIPTION	"UART Event entry"
+		INDEX	{ uartPortIndex }
+		::= { uartEventTable 1 }
+	
+	UartEventEntry	::= SEQUENCE{
+		dcdPortChange	BITS,
+		dsrPortChange	BITS
+	}
+		dcdPortChange	OBJECT-TYPE
+	    	SYNTAX BITS {
+	        	mailAlert(0),
+	        	trap(1),
+				log(2),
+				sms(3)
+	    	}
+	    	MAX-ACCESS  read-write
+	    	STATUS      current
+	    	DESCRIPTION "Enable the alert metherd on DCD changed by e-mail, trap, log 
+	    				in the device, SMS."
+	    	::= { uartEventEntry 1 }
+	
+		dsrPortChange	OBJECT-TYPE
+	    	SYNTAX BITS {
+	        	mailAlert(0),
+	        	trap(1),
+				log(2),
+				sms(3)
+	    	}
+	    	MAX-ACCESS  read-write
+	    	STATUS      current
+	    	DESCRIPTION "Enable the alert metherd on DSR changed by e-mail, trap, log 
+	    				in the device, SMS."
+	    	::= { uartEventEntry 2 }
+
+-- management.4(reset)
+	reboot	OBJECT-TYPE
+		SYNTAX	INTEGER {
+			reboot(1)
+		}
+		MAX-ACCESS	write-only
+		STATUS	current
+		DESCRIPTION "Save and reset system."
+	::= { reset 1 } 
+	
+--	loadDefault OBJECT-TYPE
+--		SYNTAX	INTEGER {
+--			loaddefault(1)
+--		}
+--		MAX-ACCESS	write-only
+--		STATUS	current
+--		DESCRIPTION "reset device configuration to default. For security issue, 
+--					this feature will not be enable."
+--	::= { reset 2 }
+
+-- ***************************************************************************
+-- atTrap group                               
+--     A collection of objects for traps.
+-- ***************************************************************************
+   dcdChange NOTIFICATION-TYPE   
+   	 	OBJECTS { uartPortIndex }
+       	STATUS  current
+       	DESCRIPTION
+               "Trap about DCD change."
+       ::= { atTrap 1 } 
+
+   dsrChange NOTIFICATION-TYPE   
+   	 	OBJECTS { uartPortIndex }
+       	STATUS  current
+       	DESCRIPTION
+               "Trap about DSR change."
+       ::= { atTrap 2 }    
+	roamBSSID		NOTIFICATION-TYPE 
+		STATUS		current
+		DESCRIPTION     "Selected BSSID to roam for snmp v2c agent query"
+		::= { atTrap 3 }       
+
+END

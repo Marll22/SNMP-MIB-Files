@@ -21,14 +21,15 @@ IMPORTS
                                         FROM SNMPv2-SMI
     RowStatus, TruthValue, MacAddress, DateAndTime, TEXTUAL-CONVENTION
                                         FROM SNMPv2-TC
-    lb6m,AgentPortMask              FROM QUANTA-LB6M-REF-MIB
+    ng7000managedswitch,AgentPortMask              FROM NETGEAR-REF-MIB
     DisplayString,PhysAddress           FROM RFC1213-MIB
     VlanId,VlanIndex,dot1qVlanIndex,dot1qFdbId 
                                         FROM Q-BRIDGE-MIB
     IANAifType                          FROM IANAifType-MIB
     InterfaceIndex, ifIndex, InterfaceIndexOrZero             
                                         FROM IF-MIB
-    InetAddressType, InetAddress        FROM INET-ADDRESS-MIB
+    InetAddressType, InetAddress, InetPortNumber
+                                        FROM INET-ADDRESS-MIB
     AgentLogSeverity                    FROM NETGEAR-LOGGING-MIB;
 
     fastPathSwitching MODULE-IDENTITY
@@ -39,6 +40,45 @@ IMPORTS
           "The Netgear Private MIB for FastPath Switching"
 
         -- Revision history.
+        REVISION
+          "201512180000Z" -- 18 Dec 2015 12:00:00 GMT
+        DESCRIPTION
+           "Added object agentKeepalivePortLastLoopDetectedTime to 
+           agentKeepalivePortEntry.Made object 
+           agentKeepalivePortTimeSinceLastLoop as obsolete."
+        REVISION
+          "201509010000Z" -- 1 Sep 2015 12:00:00 GMT
+        DESCRIPTION
+          "Added object agentSnmpTrapDefaultPortNum to agentSnmpConfigGroup.
+           Added object agentSnmpServerProxyMode to agentSnmpConfigGroup."
+        REVISION
+          "201506290000Z" -- 29 Jun 2015 12:00:00 GMT
+        DESCRIPTION
+          "Added agentTransferDownloadCertificateNum mib for Syslog feature (RFC5424)
+           within existing SNMP group agentTransferDownloadGroup."
+        REVISION
+          "201506290000Z" -- 29 Jun 2015 12:00:00 GMT
+        DESCRIPTION
+          "Added below mentioned mibs for Loop protect feature.
+           agentKeepalivePortEntry - includes config and state objects for loop protect 
+           feature on an interface.
+           agentSwitchKeepaliveGroup - includes config and state objects for loop protect
+           feature on a switch.
+           Also added loopProtectTrap trap to be sent on detection of loop."
+        REVISION
+          "201412120000Z" -- 12 Dec 2014 12:00:00 GMT
+        DESCRIPTION
+          "Added objects agentSwitchBroadcastStormControlAction, agentSwitchMulticastStormControlAction, 
+           agentSwitchUnicastStormControlAction, agentSwitchStormControlType and 
+           agentSwitchStormControlAction in agentSwitchStormControlGroup.
+           Added objects agentPortBroadcastControlAction, agentPortMulticastControlAction
+           and agentPortUnicastControlAction in agentPortConfigTable
+           Added  agentSwitchStormControlTrap in fastPathSwitchingTraps." 
+        REVISION
+          "201411110000Z" -- 11 Nov 2014 12:00:00 GMT
+        DESCRIPTION
+          "Added agentSwitchDDisableAutoRecoveryTrap in fastPathSwitchingTraps.
+           Added object agentPortDDisableReason in agentPortConfigTable."
         REVISION
           "201404090000Z" -- 09 Apr 2014 12:00:00 GMT
         DESCRIPTION
@@ -126,7 +166,7 @@ IMPORTS
         DESCRIPTION
           "Updated for release."
 
-    ::= { lb6m 1 }
+    ::= { ng7000managedswitch 1 }
 
 PortList ::= TEXTUAL-CONVENTION
     STATUS      current
@@ -233,17 +273,17 @@ VlanList ::= TEXTUAL-CONVENTION
 
 
 
--- ==**************************************************************************************
+--**************************************************************************************
 --    agentInfoGroup
--- ==**************************************************************************************
+--**************************************************************************************
 
 agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitching 1 }
 
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentInventoryGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
 
     agentInventoryGroup        OBJECT IDENTIFIER ::= { agentInfoGroup 1 }
@@ -364,10 +404,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
          ::= { agentInventoryGroup 14 }
 
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentTrapLogGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentTrapLogGroup          OBJECT IDENTIFIER ::= { agentInfoGroup 2}
 
@@ -387,7 +427,7 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                      "The number of traps sent since last viewed."
          ::= { agentTrapLogGroup 3 }
 
-   -- ==**************************************************************************************
+   --**************************************************************************************
    -- agentTrapLogTable
 
     agentTrapLogTable OBJECT-TYPE
@@ -441,9 +481,9 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                      "Description of the trap sent."
          ::= { agentTrapLogEntry 3 }
 
-   -- ==**************************************************************************************
+   --**************************************************************************************
    -- agentSupportedMibTable
-   -- ==**************************************************************************************
+   --**************************************************************************************
 
     agentSupportedMibTable OBJECT-TYPE
          SYNTAX SEQUENCE OF AgentSupportedMibEntry
@@ -495,12 +535,195 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                      "Description of the MIB (RFC or IEEE) that is supported."
          ::= { agentSupportedMibEntry 3 }
 
+   --**************************************************************************************
+   -- agentPortStatsRateGroup
+   --**************************************************************************************
 
- -- ==**************************************************************************************
+    agentPortStatsRateGroup         OBJECT IDENTIFIER ::= { agentInfoGroup 8 }
+
+    agentPortStatsRateTable OBJECT-TYPE
+         SYNTAX      SEQUENCE OF AgentPortStatsRateEntry
+         MAX-ACCESS  not-accessible
+         STATUS      current
+         DESCRIPTION
+                     ""
+         ::= { agentPortStatsRateGroup 1 }
+
+    agentPortStatsRateEntry OBJECT-TYPE
+         SYNTAX      AgentPortStatsRateEntry
+         MAX-ACCESS  not-accessible
+         STATUS      current
+         DESCRIPTION
+                     ""
+         INDEX       { ifIndex }
+         ::= { agentPortStatsRateTable 1 }
+
+    AgentPortStatsRateEntry ::= SEQUENCE {
+         agentPortStatsRateBitsPerSecondRx
+              Counter32,
+         agentPortStatsRateBitsPerSecondTx
+              Counter32,
+         agentPortStatsRatePacketsPerSecondRx
+              Counter32,
+         agentPortStatsRatePacketsPerSecondTx
+              Counter32,
+         agentPortStatsRateOverflowBitsPerSecondRx
+              Counter32,
+         agentPortStatsRateOverflowBitsPerSecondTx
+              Counter32,
+         agentPortStatsRateOverflowPacketsPerSecondRx
+              Counter32,
+         agentPortStatsRateOverflowPacketsPerSecondTx
+              Counter32,
+         agentPortStatsRateHCBitsPerSecondRx
+              Counter64,
+         agentPortStatsRateHCBitsPerSecondTx
+              Counter64,
+         agentPortStatsRateHCPacketsPerSecondRx
+              Counter64,
+         agentPortStatsRateHCPacketsPerSecondTx
+              Counter64
+         } 
+
+    agentPortStatsRateBitsPerSecondRx OBJECT-TYPE
+         SYNTAX     Counter32
+         UNITS      "bits"
+         MAX-ACCESS read-only
+         STATUS     current
+         DESCRIPTION
+                    "The number of bits per second received. 
+                     This value is an exponentially weighted average and is affected by the
+                     configured agentPortLoadStatsInterval."
+         ::= { agentPortStatsRateEntry 1 }
+
+    agentPortStatsRateBitsPerSecondTx OBJECT-TYPE
+         SYNTAX     Counter32
+         UNITS      "bits"
+         MAX-ACCESS read-only
+         STATUS     current
+         DESCRIPTION
+                    "The number of bits per second transmitted. 
+                     This value is an exponentially weighted average and is affected by the
+                     configured agentPortLoadStatsInterval."
+         ::= { agentPortStatsRateEntry 2 }
+
+    agentPortStatsRatePacketsPerSecondRx OBJECT-TYPE
+         SYNTAX     Counter32
+         UNITS      "packets"
+         MAX-ACCESS read-only
+         STATUS     current
+         DESCRIPTION
+                    "The number of packets per second received.
+                     This value is an exponentially weighted average and is affected by the
+                     configured agentPortLoadStatsInterval."
+         ::= { agentPortStatsRateEntry 3 }
+
+    agentPortStatsRatePacketsPerSecondTx OBJECT-TYPE
+         SYNTAX     Counter32
+         UNITS      "packets"
+         MAX-ACCESS read-only
+         STATUS     current
+         DESCRIPTION
+                    "The number of packets per second transmitted. 
+                     This value is an exponentially weighted average and is affected by the
+                     configured agentPortLoadStatsInterval."
+         ::= { agentPortStatsRateEntry 4 }
+
+
+    agentPortStatsRateOverflowBitsPerSecondRx OBJECT-TYPE
+         SYNTAX     Counter32
+         UNITS      "bits"
+         MAX-ACCESS read-only
+         STATUS     current
+         DESCRIPTION
+                    "The counter in which stored the number of times
+                     the associated agentPortStatsRateBitsPerSecondRx counter 
+                     has overflowed."
+         ::= { agentPortStatsRateEntry 5 }
+
+    agentPortStatsRateOverflowBitsPerSecondTx OBJECT-TYPE
+         SYNTAX     Counter32
+         UNITS      "bits"
+         MAX-ACCESS read-only
+         STATUS     current
+         DESCRIPTION
+                    "The counter in which stored the number of times
+                     the associated agentPortStatsRateBitsPerSecondTx counter 
+                     has overflowed."
+         ::= { agentPortStatsRateEntry 6 }
+
+    agentPortStatsRateOverflowPacketsPerSecondRx OBJECT-TYPE
+         SYNTAX     Counter32
+         UNITS      "packets"
+         MAX-ACCESS read-only
+         STATUS     current
+         DESCRIPTION
+                    "The counter in which stored the number of times
+                     the associated agentPortStatsRatePacketsPerSecondRx counter 
+                     has overflowed."
+         ::= { agentPortStatsRateEntry 7 }
+
+    agentPortStatsRateOverflowPacketsPerSecondTx OBJECT-TYPE
+         SYNTAX     Counter32
+         UNITS      "packets"
+         MAX-ACCESS read-only
+         STATUS     current
+         DESCRIPTION
+                    "The counter in which stored the number of times
+                     the associated agentPortStatsRatePacketsPerSecondTx counter 
+                     has overflowed."
+         ::= { agentPortStatsRateEntry 8 }
+
+
+    agentPortStatsRateHCBitsPerSecondRx OBJECT-TYPE
+         SYNTAX     Counter64
+         UNITS      "bits"
+         MAX-ACCESS read-only
+         STATUS     current
+         DESCRIPTION
+                    "The number of bits per second received. 
+                     This value is an exponentially weighted average and is affected by the
+                     configured agentPortLoadStatsInterval."
+         ::= { agentPortStatsRateEntry 9 }
+
+    agentPortStatsRateHCBitsPerSecondTx OBJECT-TYPE
+         SYNTAX     Counter64
+         UNITS      "bits"
+         MAX-ACCESS read-only
+         STATUS     current
+         DESCRIPTION
+                    "The number of bits per second transmitted. 
+                     This value is an exponentially weighted average and is affected by the
+                     configured agentPortLoadStatsInterval."
+         ::= { agentPortStatsRateEntry 10 }
+
+    agentPortStatsRateHCPacketsPerSecondRx OBJECT-TYPE
+         SYNTAX     Counter64
+         UNITS      "packets"
+         MAX-ACCESS read-only
+         STATUS     current
+         DESCRIPTION
+                    "The number of packets per second received.
+                     This value is an exponentially weighted average and is affected by the
+                     configured agentPortLoadStatsInterval."
+         ::= { agentPortStatsRateEntry 11 }
+
+    agentPortStatsRateHCPacketsPerSecondTx OBJECT-TYPE
+         SYNTAX     Counter64
+         UNITS      "packets"
+         MAX-ACCESS read-only
+         STATUS     current
+         DESCRIPTION
+                    "The number of packets per second transmitted. 
+                     This value is an exponentially weighted average and is affected by the
+                     configured agentPortLoadStatsInterval."
+         ::= { agentPortStatsRateEntry 12 }
+
+ --**************************************************************************************
    -- agentSwitchCpuProcessGroup -> contains MIB objects displaying various values used in Processfer
    --allocations
    --
-   -- ==**************************************************************************************
+   --**************************************************************************************
 
     agentSwitchCpuProcessGroup       OBJECT IDENTIFIER ::= { agentInfoGroup 4 }
 
@@ -588,7 +811,7 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
       ::= { agentSwitchCpuProcessGroup 7 }
 
 
-   -- ==**************************************************************************************
+   --**************************************************************************************
    -- agentSwitchCpuProcessTable
 
     agentSwitchCpuProcessTable OBJECT-TYPE
@@ -656,7 +879,7 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
          ::= { agentSwitchCpuProcessEntry 4 }
 
 
-   -- ==**************************************************************************************
+   --**************************************************************************************
    -- agentSwitchCpuProcessTotalUtilization
 
     agentSwitchCpuProcessTotalUtilization OBJECT-TYPE
@@ -670,16 +893,16 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
 
 
 
-   -- ==**********************************************************
+   --**********************************************************
    -- agentSwitchCpuCosQDropGroup
-   -- ==**********************************************************
+   --**********************************************************
 
     agentSwitchCpuCosQDropGroup  OBJECT IDENTIFIER ::= { agentInfoGroup 6 }
 
-    -- ==**********************************************************
+    --**********************************************************
     -- agentSwitchCpuCosQDropTable
     -- 
-    -- ==**********************************************************
+    --**********************************************************
 
     agentSwitchCpuCosQDropTable OBJECT-TYPE
       SYNTAX     SEQUENCE OF AgentSwitchCpuCosQDropEntry
@@ -726,16 +949,16 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                      the queue was full."
          ::= { agentSwitchCpuCosQDropEntry 2 }
 
-   -- ==**********************************************************
+   --**********************************************************
    -- agentSwitchMbufGroup
-   -- ==**********************************************************
+   --**********************************************************
 
     agentSwitchMbufGroup  OBJECT IDENTIFIER ::= { agentInfoGroup 7 }
 
-    -- ==**********************************************************
+    --**********************************************************
     -- agentSwitchMbufTable
     -- 
-    -- ==**********************************************************
+    --**********************************************************
 
     agentSwitchMbufsTotal OBJECT-TYPE
          SYNTAX      Counter32
@@ -827,19 +1050,19 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
 
 
 
- -- ==**************************************************************************************
+ --**************************************************************************************
  -- agentConfigGroup
  --
- -- ==**************************************************************************************
+ --**************************************************************************************
 
     agentConfigGroup                           OBJECT IDENTIFIER ::= { fastPathSwitching 2 }
 
     agentCLIConfigGroup                        OBJECT IDENTIFIER ::= { agentConfigGroup 1 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentLoginSessionTable
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentLoginSessionTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentLoginSessionEntry
@@ -962,10 +1185,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                      Will return a zero-length string in the case of a serial login."
          ::= { agentLoginSessionEntry 9 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentTelnetConfigGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentTelnetConfigGroup                  OBJECT IDENTIFIER ::= { agentCLIConfigGroup 2 }
 
@@ -1027,10 +1250,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                      port number."
          ::= { agentTelnetConfigGroup 4 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentUserConfigGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentUserConfigGroup                    OBJECT IDENTIFIER ::= { agentCLIConfigGroup 3 }
 
@@ -1046,7 +1269,7 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                      This string is limited to alpha-numeric strings (uncluding the '-' and '_' characters)."
          ::= { agentUserConfigGroup 1 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentUserConfigTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentUserConfigEntry
@@ -1213,10 +1436,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                      "Agent User Access Level. Supported values are 0, 1 and 15."
          ::= { agentUserConfigEntry 11 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentSerialGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentSerialGroup                    OBJECT IDENTIFIER ::= { agentCLIConfigGroup 5 }
 
@@ -1293,10 +1516,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                      the Serial Port. The Parity Method is always None. "
          ::= { agentSerialGroup 6 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentPasswordManagementConfigGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentPasswordManagementConfigGroup                  OBJECT IDENTIFIER ::= { agentCLIConfigGroup 6 }
 
@@ -1469,10 +1692,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
          DESCRIPTION "Create the Exclude Keyword Index and configure (Create or Destroy) the keyword to it."
          ::= { agentPasswordManagementStrengthExcludeKeywordEntry 2}
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     --agentIASUserConfigGroup -> Contains MIB objects to configure IAS User Database
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
         agentIASUserConfigGroup OBJECT IDENTIFIER ::= { agentCLIConfigGroup 7 }
 
         agentIASUserConfigCreate OBJECT-TYPE
@@ -1548,15 +1771,15 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                              destroy(6) - Set to this value to remove this user account."
                  ::= { agentIASUserConfigEntry 4 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentCLIBannerMsgConfigGroup -> Contains MIB object to configure Banner message
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentCLIBannerMsgConfigGroup OBJECT IDENTIFIER ::= { agentCLIConfigGroup 8 }
 
     agentCLIBannerMessage OBJECT-TYPE
-        SYNTAX            OCTET STRING
+        SYNTAX            OCTET STRING (SIZE (0..2000))
         MAX-ACCESS        read-write
         STATUS            current
         DESCRIPTION
@@ -1566,10 +1789,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
         ::= { agentCLIBannerMsgConfigGroup 1 }
 
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentLagConfigGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
     agentLagConfigGroup                 OBJECT IDENTIFIER ::= { agentConfigGroup 2 }
 
     agentLagConfigCreate OBJECT-TYPE
@@ -1635,9 +1858,9 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                  INTEGER,
              agentLagSummaryLocalPreferenceMode
                  INTEGER,
+             agentLagSummaryRateLoadInterval
+                 Integer32,
              agentLagSummaryMtuValue
-                 Unsigned32,
-             agentVpcId
                  Unsigned32,
             agentLagSummaryPortCounter
                  Integer32
@@ -1775,6 +1998,15 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
          DEFVAL { disable }
          ::= { agentLagSummaryConfigEntry 11 }
 
+    agentLagSummaryRateLoadInterval OBJECT-TYPE
+         SYNTAX      Integer32 (30..600)
+         MAX-ACCESS  read-write
+         STATUS      current
+         DESCRIPTION
+                     "The length of time for which data is used to compute load statistics.
+                      The value is given in seconds, and must be a multiple of 30.  The allowable
+                      range is 30 to 600 seconds."
+         ::= { agentLagSummaryConfigEntry 18 }
 
     agentLagSummaryHashOption OBJECT-TYPE
          SYNTAX      Integer32 (1..7)
@@ -1837,16 +2069,6 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
          DEFVAL { 1518 }
          ::= { agentLagSummaryConfigEntry 15 }
 
-     agentVpcId OBJECT-TYPE
-         SYNTAX      Unsigned32 (0|1..63)
-         MAX-ACCESS  read-write
-         STATUS      current
-         DESCRIPTION
-                     "To configure the port-channel (LAG) as an VPC.
-                      0 - To unconfigure the VPC on the port-channel
-                          (or) port-channel is not configured as VPC."
-
-         ::= { agentLagSummaryConfigEntry 16 }
 
     agentLagSummaryPortCounter OBJECT-TYPE
          SYNTAX      Integer32 (0..2147483647)
@@ -1859,7 +2081,7 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
 
 
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentLagDetailedConfigTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentLagDetailedConfigEntry
@@ -1939,7 +2161,7 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
 
          ::= { agentLagDetailedConfigEntry 5 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentLagConfigStaticCapability OBJECT-TYPE
          SYNTAX      INTEGER {
@@ -1980,7 +2202,7 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                       MAC address associated with the packet is used. "
          ::= { agentLagConfigGroup 5 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentLagClearCounters OBJECT-TYPE
          SYNTAX      INTEGER {
@@ -1993,10 +2215,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                      "Clear LAG stats. Will always return 0 when read."
          ::= { agentLagConfigGroup 6 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentNetworkConfigGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentNetworkConfigGroup                 OBJECT IDENTIFIER ::= { agentConfigGroup 3 }
 
@@ -2114,10 +2336,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
 
 
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- ipv6 agentNetworkPortConfigGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
       agentNetworkIpv6AdminMode OBJECT-TYPE
          SYNTAX   INTEGER {
@@ -2237,10 +2459,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
        " The DHCPv6 Client unique DUID. This value cannot be modified"
     ::= { agentNetworkConfigGroup 17 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- ipv6 agentNetworkStatsGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentNetworkStatsGroup                 OBJECT IDENTIFIER ::= { agentNetworkConfigGroup 18 }
 
@@ -2346,10 +2568,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
             be forcibly set by the administrator."
       ::= { agentNetworkStatsGroup 11 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentServicePortConfigGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentServicePortConfigGroup         OBJECT IDENTIFIER ::= { agentConfigGroup 4 }
 
@@ -2408,10 +2630,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                      "The switch's ServicePort protocol dhcp is renewed. Will always return 0 when read."
           ::= { agentServicePortConfigGroup 6 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- ipv6 mgmt on serviceport
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
     agentServicePortIpv6AdminMode OBJECT-TYPE
          SYNTAX   INTEGER {
                      enabled(1),
@@ -2529,10 +2751,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
        " The DHCPv6 Client unique DUID. This value cannot be modified"
     ::= { agentServicePortConfigGroup 12 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- ipv6 agentServicePortStatsGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentServicePortStatsGroup                 OBJECT IDENTIFIER ::= {agentServicePortConfigGroup 13 }
 
@@ -2630,12 +2852,12 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
           be forcibly set by the administrator."
     ::= { agentServicePortStatsGroup 11 }
 
--- ==**************************************************************************************
+--**************************************************************************************
     agentDhcpClientOptionsConfigGroup     OBJECT IDENTIFIER ::= { agentConfigGroup 5 }
--- ==**************************************************************************************
--- ==**************************************************************************************
+--**************************************************************************************
+--**************************************************************************************
     agentVendorClassOptionConfigGroup     OBJECT IDENTIFIER ::= { agentDhcpClientOptionsConfigGroup 1 }
--- ==**************************************************************************************
+--**************************************************************************************
    agentDhcpClientVendorClassIdMode OBJECT-TYPE
         SYNTAX      TruthValue
         MAX-ACCESS  read-write
@@ -2663,10 +2885,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
 
 
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentSnmpConfigGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentSnmpConfigGroup                OBJECT IDENTIFIER  ::=  {agentConfigGroup 6}
 
@@ -2815,10 +3037,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
          ::= { agentSnmpCommunityConfigEntry 6 }
 
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentSnmpTrapReceiverConfigTable
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
   agentSnmpTrapReceiverCreate OBJECT-TYPE
          SYNTAX      DisplayString (SIZE(1..16))
@@ -2979,10 +3201,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                    "IPv6 Address  for SNMP receiver."
        ::= { agentSnmpTrapReceiverConfigEntry 6 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentSnmpTrapFlagsConfigGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentSnmpTrapFlagsConfigGroup       OBJECT IDENTIFIER ::= { agentSnmpConfigGroup 5  }
 
@@ -3056,11 +3278,11 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                      "
          ::= { agentSnmpTrapFlagsConfigGroup 5 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentSnmpTrapSourceInterface
     --
-    -- ==**************************************************************************************
-  agentSnmpTrapSourceInterface OBJECT-TYPE
+    --**************************************************************************************
+    agentSnmpTrapSourceInterface OBJECT-TYPE
          SYNTAX      InterfaceIndexOrZero 
          MAX-ACCESS  read-write
          STATUS      current
@@ -3072,30 +3294,57 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
               A zero value indicates the source-interface un-selection."
          ::= { agentSnmpConfigGroup 6 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentSnmpServerPortNum
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
     agentSnmpServerPortNum OBJECT-TYPE
          SYNTAX      Integer32 (161|1025..65535)
          MAX-ACCESS  read-write
          STATUS      current
          DESCRIPTION
-                     "Get/Set the UDP port number that the SNMP server listens to for incoming
-                     requests. The port number is an integer value from 1025 to 65535. Before setting
-                     this object, check your system (e.g. using 'netstat') to make sure the desired
-                     port number is not currently being used by any other service. The default
-                     value for this object is 161.
+                     "Get/Set the UDP port number that the SNMP server listens to for 
+                     incoming requests. The port number is an integer value from 1025 to 
+                     65535. Before setting this object, check your system (e.g. using 
+                     'netstat') to make sure the desired port number is not currently 
+                     being used by any other service. The default value for this object 
+                     is 161.
 
-                     Note that changing the value of this object may cause existing SNMP transactions
-                     to cease communicating with the device until the client applications are 
-                     reconfigured to use the new port number."
+                     Note that changing the value of this object may cause existing SNMP 
+                     transactions to cease communicating with the device until the client
+                     applications are reconfigured to use the new port number."
          ::= { agentSnmpConfigGroup 7 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
+    -- agentSnmpTrapServicePortSrcInterface
+    --
+    --**************************************************************************************
+   agentSnmpTrapServicePortSrcInterface OBJECT-TYPE
+       SYNTAX  INTEGER { servicePortEnable(1),
+                         servicePortDisable(2) }
+       MAX-ACCESS  read-write
+       STATUS      current
+       DESCRIPTION
+               "To select Service Port as a source-interface."
+       ::= {agentSnmpConfigGroup 8 }
+
+    agentSnmpTrapDefaultPortNum OBJECT-TYPE
+         SYNTAX      Integer32 (162|1025..65535)
+         MAX-ACCESS  read-write
+         STATUS      current
+         DESCRIPTION
+                     "Get/Set the default UDP port number that the SNMP agent sends traps
+                     and notifications. The port number is an integer value from 1025 to 
+                     65535. Before setting this object, check your system to make sure 
+                     the desired port number is not currently being used by any other 
+                     service. The default value for this object is 162."
+         ::= { agentSnmpConfigGroup 9 }
+
+
+    --**************************************************************************************
     -- agentSpanningTreeConfigGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
     agentSpanningTreeConfigGroup                 OBJECT IDENTIFIER ::= { agentConfigGroup 7 }
 
 
@@ -3112,10 +3361,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
          ::= { agentSpanningTreeConfigGroup 1 }
 
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentSwitchConfigGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentSwitchConfigGroup                      OBJECT IDENTIFIER ::= { agentConfigGroup 8 }
 
@@ -3163,7 +3412,7 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
          DEFVAL { 300 }
          ::= { agentSwitchAddressAgingTimeoutEntry 1 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentSwitchStaticMacFilteringTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentSwitchStaticMacFilteringEntry
@@ -3264,9 +3513,9 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
 
 
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- The MGMD Snooping Source Specific Multicast Group membership Table
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentSwitchSnoopSSMGroupTable OBJECT-TYPE
          SYNTAX        SEQUENCE OF AgentSwitchSnoopSSMGroupEntry
@@ -3367,9 +3616,9 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                        list entries in the SrcList Table (agentSwitchSnoopSSMSrcListTable)."
          ::= { agentSwitchSnoopSSMGroupEntry 6 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     --  The MGMD Snooping SSM Source list Table
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentSwitchSnoopSSMSrcListTable OBJECT-TYPE
          SYNTAX        SEQUENCE OF AgentSwitchSnoopSSMSrcListEntry
@@ -3452,10 +3701,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                        Host address is included or excluded."
          ::= { agentSwitchSnoopSSMSrcListEntry 5 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- The MGMD Snooping Source Specific Multicast Forwarding
     -- database Table.
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentSwitchSnoopSSMFDBTable OBJECT-TYPE
          SYNTAX          SEQUENCE OF AgentSwitchSnoopSSMFDBEntry
@@ -3543,32 +3792,12 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                          Membership Reports are received for the group indicating
                          interest to not to receive traffic sent to the group."
          ::= { agentSwitchSnoopSSMFDBEntry 6}
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentSwitchStormControlGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentSwitchStormControlGroup                      OBJECT IDENTIFIER ::= { agentSwitchConfigGroup 12 }
-
-
-    agentSwitchDot3FlowControlMode OBJECT-TYPE
-         SYNTAX      INTEGER {
-                     symmetric(1),
-                     asymmetric(2),
-                     disable(3)
-                  }
-         MAX-ACCESS  read-write
-         STATUS      current
-         DESCRIPTION
-                     "Config switchconfig flowcontrol allows you to enable or disable
-                     802.3x flow control for the switch. This value
-                     applies to only full-duplex mode ports. Enabling
-                     symmetric flow control allows the switch to send
-                     and receive pause frames. Enabling asymmetric
-                     flow control allows the switch to receive pause
-                     frames but it will not transmit pause frames."
-         DEFVAL { disable }
-         ::= { agentSwitchStormControlGroup 1 }
 
     agentSwitchBroadcastControlMode OBJECT-TYPE
          SYNTAX      INTEGER {
@@ -3609,6 +3838,22 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
          DEFVAL { percent }
          ::= { agentSwitchStormControlGroup 10 }
 
+    agentSwitchBroadcastStormControlAction OBJECT-TYPE
+         SYNTAX      INTEGER {
+                     none(0),
+                     shutdown(1),
+                     trap(2)
+                  }
+         MAX-ACCESS  read-write
+         STATUS      current
+         DESCRIPTION
+                     "Configures the action to be taken when broadcast storm control rate limit is reached.
+                     none(0) - No action is taken.
+                     shutdown(1) - Diag disable the interface on storm control.
+                     trap(2)     - Generate trap on storm control."
+         DEFVAL { none }
+         ::= { agentSwitchStormControlGroup 13 }
+
     agentSwitchMulticastControlMode OBJECT-TYPE
          SYNTAX      INTEGER {
                      enable(1),
@@ -3647,6 +3892,22 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                      port speed or absolute packets per second."
          DEFVAL { percent }
          ::= { agentSwitchStormControlGroup 11 }
+    
+    agentSwitchMulticastStormControlAction OBJECT-TYPE
+         SYNTAX      INTEGER {
+                     none(0),
+                     shutdown(1),
+                     trap(2)
+                  }
+         MAX-ACCESS  read-write
+         STATUS      current
+         DESCRIPTION
+                     "Configures the action to be taken when multicast storm control rate limit is reached.
+                     none(0) - No action is taken.
+                     shutdown(1) - Diag disable the interface on storm control.
+                     trap(2)     - Generate trap on storm control."
+         DEFVAL { none }
+         ::= { agentSwitchStormControlGroup 14 }
 
     agentSwitchUnicastControlMode OBJECT-TYPE
          SYNTAX      INTEGER {
@@ -3686,11 +3947,57 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                      port speed or absolute packets per second."
          DEFVAL { percent }
          ::= { agentSwitchStormControlGroup 12 }
+    
+    agentSwitchUnicastStormControlAction OBJECT-TYPE
+         SYNTAX      INTEGER {
+                     none(0),
+                     shutdown(1),
+                     trap(2)
+                  }
+         MAX-ACCESS  read-write
+         STATUS      current
+         DESCRIPTION
+                     "Configures the action to be taken when unicast storm control rate limit is reached.
+                     none(0) - No action is taken.
+                     shutdown(1) - Diag disable the interface on storm control.
+                     trap(2)     - Generate trap on storm control."
+         DEFVAL { none }
+         ::= { agentSwitchStormControlGroup 15 }
+   
+    agentSwitchStormControlType OBJECT-TYPE
+         SYNTAX      INTEGER {
+                     broadcast(1),
+                     multicast(2),
+                     unicast(3)
+                  }
+         MAX-ACCESS  accessible-for-notify
+         STATUS      current
+         DESCRIPTION
+                     "Type of storm control.
+                     broadcast(1) - Broadcast storm control traffic.
+                     multicast(2) - Multicast storm control traffic.
+                     unicast(3)   - Unicast traffic resulted in destination lookup failure."
 
-    -- ==**************************************************************************************
+         ::= { agentSwitchStormControlGroup 16 }
+
+    agentSwitchStormControlAction OBJECT-TYPE
+         SYNTAX      INTEGER {
+                     shutdown(1),
+                     trap(2)
+                  }
+         MAX-ACCESS  accessible-for-notify
+         STATUS      current
+         DESCRIPTION
+                     "Action to be taken when storm control rate limit is reached.
+                     shutdown(1) - Diag disable the interface on storm control.
+                     trap(2)     - Generate trap on storm control."
+
+         ::= { agentSwitchStormControlGroup 17 }
+
+    --**************************************************************************************
     -- agentSwitchSnoopingGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentSwitchSnoopingGroup                      OBJECT IDENTIFIER ::= { agentSwitchConfigGroup 6 }
 
@@ -3743,7 +4050,7 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
          STATUS      current
          DESCRIPTION
                      "This enables or disables Snooping on the system. "
-         DEFVAL { disable }
+         DEFVAL { enable }
          ::= { agentSwitchSnoopingCfgEntry 2 }
 
     agentSwitchSnoopingPortMask OBJECT-TYPE
@@ -3790,10 +4097,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
          DEFVAL { enable }
          ::= { agentSwitchSnoopingCfgEntry 5 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentSwitchSnoopingIntfGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentSwitchSnoopingIntfGroup                      OBJECT IDENTIFIER ::= { agentSwitchConfigGroup 7 }
 
@@ -3937,10 +4244,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                       If it is disabled then IGMP/MLD proxy query with source zero IP address is not sent in response to IGMP/MLD leave packet."
          DEFVAL { enable }
          ::= { agentSwitchSnoopingIntfEntry 9 }
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentSwitchSnoopingVlanGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentSwitchSnoopingVlanGroup                      OBJECT IDENTIFIER ::= { agentSwitchConfigGroup 8 }
 
@@ -3987,7 +4294,7 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
          MAX-ACCESS  read-write
          STATUS      current
          DESCRIPTION
-                     "This enables or disables IGMP/MLD Snooping on a selected Vlan interface."
+                     "This enables or disables IGMP/MLD Snooping on a selected Vlan interface.  IGMP/MLD Snooping is enabled on vlan 1 by default."
          DEFVAL { disable }
          ::= { agentSwitchSnoopingVlanEntry 1 }
 
@@ -4026,7 +4333,9 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
          MAX-ACCESS  read-write
          STATUS      current
          DESCRIPTION
-                     "This enables or disables IGMP/MLD Snooping on the selected vlan."
+                     "This enables or disables IGMP/MLD Snooping Fast Leave Admin 
+                      Mode on the selected vlan. IGMP/MLD Snooping Fast Leave 
+                      Admin Mode is enabled on vlan 1 by default."
          DEFVAL { disable }
          ::= { agentSwitchSnoopingVlanEntry 4 }
 
@@ -4068,10 +4377,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
          DEFVAL { enable }
          ::= { agentSwitchSnoopingVlanEntry 7 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentSwitchVlanStaticMrouterGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
     agentSwitchVlanStaticMrouterGroup               OBJECT IDENTIFIER ::= { agentSwitchConfigGroup 9 }
 
     agentSwitchVlanStaticMrouterTable OBJECT-TYPE
@@ -4110,10 +4419,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
          ::= { agentSwitchVlanStaticMrouterEntry 1 }
 
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentSwitchMFDBGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
     agentSwitchMFDBGroup                      OBJECT IDENTIFIER ::= { agentSwitchConfigGroup 10 }
 
     agentSwitchMFDBTable OBJECT-TYPE
@@ -4229,7 +4538,7 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                      table."
          ::= { agentSwitchMFDBEntry 7 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentSwitchMFDBSummaryTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentSwitchMFDBSummaryEntry
@@ -4288,7 +4597,7 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                      table."
          ::= { agentSwitchMFDBSummaryEntry 3 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentSwitchMFDBMaxTableEntries OBJECT-TYPE
          SYNTAX   Gauge32
@@ -4319,10 +4628,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
          ::= { agentSwitchMFDBGroup 5 }
 
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentSwitchDVlanTagGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentSwitchDVlanTagGroup                      OBJECT IDENTIFIER ::= {    agentSwitchConfigGroup 11 }
 
@@ -4466,10 +4775,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
          ::= { agentSwitchPortDVlanTagEntry 5}
 
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentSwitchVlanMacAssociationGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
     agentSwitchVlanMacAssociationGroup                     OBJECT IDENTIFIER ::= { agentSwitchConfigGroup 17 }
     agentSwitchVlanMacAssociationTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentSwitchVlanMacAssociationEntry
@@ -4529,10 +4838,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
          ::= { agentSwitchVlanMacAssociationEntry 3 }
 
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentSwitchProtectedPortGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentSwitchProtectedPortConfigGroup         OBJECT IDENTIFIER ::= { agentSwitchConfigGroup 18 }
     agentSwitchProtectedPortTable OBJECT-TYPE
@@ -4586,10 +4895,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                      "The set of ports that are protected in this group"
          ::= { agentSwitchProtectedPortEntry 3 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentSwitchVlanSubnetAssociationGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
     agentSwitchVlanSubnetAssociationGroup                     OBJECT IDENTIFIER ::= { agentSwitchConfigGroup 19 }
     agentSwitchVlanSubnetAssociationTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentSwitchVlanSubnetAssociationEntry
@@ -4659,10 +4968,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
 
 
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentSwitchSnoopingQuerierGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
     agentSwitchSnoopingQuerierGroup               OBJECT IDENTIFIER ::= { agentSwitchConfigGroup 20 }
 
     agentSwitchSnoopingQuerierCfgTable OBJECT-TYPE
@@ -4704,7 +5013,7 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
          STATUS      current
          DESCRIPTION
                      "This enables or disables Snooping Querier on the system. "
-         DEFVAL { disable }
+         DEFVAL { enable }
          ::= { agentSwitchSnoopingQuerierCfgEntry  1 }
 
     agentSwitchSnoopingQuerierVersion OBJECT-TYPE
@@ -4732,7 +5041,7 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
          DESCRIPTION
                      "This specified the timer interval after which the system
                       generates general queries."
-         DEFVAL { 60 }
+         DEFVAL { 125 }
          ::= { agentSwitchSnoopingQuerierCfgEntry  4 }
 
     agentSwitchSnoopingQuerierExpiryInterval OBJECT-TYPE
@@ -4746,10 +5055,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
          ::= { agentSwitchSnoopingQuerierCfgEntry  5 }
 
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentSwitchSnoopingQuerierVlanCfgTable
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
     agentSwitchSnoopingQuerierVlanTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentSwitchSnoopingQuerierVlanEntry
          MAX-ACCESS  not-accessible
@@ -4795,7 +5104,7 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
          MAX-ACCESS  read-write
          STATUS      current
          DESCRIPTION
-                     "This enables or disables Snooping Querier on a selected Vlan interface."
+                     "This enables or disables Snooping Querier on a selected Vlan interface.  IGMP Snooping Querier Mode is enabled on vlan 1 by default."
          DEFVAL { disable }
          ::= { agentSwitchSnoopingQuerierVlanEntry 1 }
 
@@ -4823,7 +5132,7 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                      "This enables or disables the Snooping Querier Election Participation mode. When enabled
                       snooping querier switch will participate in querier election up on discovering another
                       querier in the specified vlan. When disabled, up on discovering another querier, snooping
-                      querier moves to non-querier state."
+                      querier moves to non-querier state. IGMP Snooping Querier Election Mode is enabled on vlan 1 by default."
          DEFVAL { disable }
          ::= { agentSwitchSnoopingQuerierVlanEntry 3 }
 
@@ -4878,18 +5187,18 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                       (-1) - indicates that parameter is not available."
          ::= { agentSwitchSnoopingQuerierVlanEntry  8 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentTransferConfigGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentTransferConfigGroup                  OBJECT IDENTIFIER ::= { agentConfigGroup 9 }
 
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentTransferUploadGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentTransferUploadGroup                  OBJECT IDENTIFIER ::= { agentTransferConfigGroup 1 }
 
@@ -5110,10 +5419,41 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                      only if the Transfer Mode is TFTP, SFTP or SCP."
          ::= { agentTransferUploadGroup 14}
 
-    -- ==**************************************************************************************
+    agentTransferUploadSourceInterface OBJECT-TYPE
+        SYNTAX      InterfaceIndexOrZero
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "A source-interface selection on an Interface Index (like vlan based
+             routing interface, port based routing interface, loopback interface,
+             tunnel interface). A non-zero value indicates ifIndex for the
+             corresponding interface entry in the ifTable is selected.
+             A zero value indicates the source-interface un-selection."
+        ::= { agentTransferUploadGroup 15 }
+
+    agentTransferUploadServicePortSrcInterface OBJECT-TYPE
+        SYNTAX  INTEGER { servicePortEnable(1),
+                          servicePortDisable(2) }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "To select Service Port as a source-interface."
+        ::= { agentTransferUploadGroup 16 }
+
+
+    agentTransferUploadUnitId OBJECT-TYPE
+         SYNTAX      INTEGER
+         MAX-ACCESS  read-write
+         STATUS      current
+         DESCRIPTION
+         "To select unit for upload."
+           ::= { agentTransferUploadGroup 17 }
+
+
+    --**************************************************************************************
     -- agentTransferDownloadGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentTransferDownloadGroup                  OBJECT IDENTIFIER ::= { agentTransferConfigGroup 2 }
 
@@ -5207,7 +5547,10 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                      factory-default-config(20),
                      config-script(21),
                      publickey-image(22),
-                     publickey-script(23)
+                     publickey-script(23),
+                     ca-root-certificate(24),
+                     client-ssl-certificate(25),
+                     client-key-certificate(26)
                      }
          MAX-ACCESS  read-write
          STATUS      current
@@ -5216,25 +5559,28 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                      the switch.
                      The types for download are:
 
-                     code               - Code File
-                     config             - Configuration File
-                     sshkey-rsa1        - SSH-1 RSA Key File
-                     sshkey-rsa2        - SSH-2 RSA Key PEM File
-                     sshkey-dsa         - SSH-2 DSA Key PEM File
-                     sslpem-root        - SSL Trusted Root Certificate PEM File
-                     sslpem-server      - SSL Server Certificate PEM File
-                     sslpem-dhweak      - SSL DH Weak Encryption Parameter PEM File
-                     sslpem-dhstrong    - SSL DH Strong Encryption Parameter PEM File
-                     cli-banner         - CLI Banner File
-                     kernel             - Kernel File
-                     lang-pack          - Language Pack File.
-                     Ias-users		- IAS user file
-                     startup-config     - Startup Config File
-                     backup-config      - Backup Config File
-                     factory-default-config   - Factory Default Config File
-                     config-script      - Config Script File
-                     publickey-image    - Public key for image digital signature validation 
-                     publickey-script   - Public key for script digital signature validation 
+                     code                   - Code File
+                     config                 - Configuration File
+                     sshkey-rsa1            - SSH-1 RSA Key File
+                     sshkey-rsa2            - SSH-2 RSA Key PEM File
+                     sshkey-dsa             - SSH-2 DSA Key PEM File
+                     sslpem-root            - SSL Trusted Root Certificate PEM File
+                     sslpem-server          - SSL Server Certificate PEM File
+                     sslpem-dhweak          - SSL DH Weak Encryption Parameter PEM File
+                     sslpem-dhstrong        - SSL DH Strong Encryption Parameter PEM File
+                     cli-banner             - CLI Banner File
+                     kernel                 - Kernel File
+                     lang-pack              - Language Pack File.
+                     Ias-users		    - IAS user file
+                     startup-config         - Startup Config File
+                     backup-config          - Backup Config File
+                     factory-default-config - Factory Default Config File
+                     config-script          - Config Script File
+                     publickey-image        - Public key for image digital signature validation 
+                     publickey-script       - Public key for script digital signature validation 
+                     ca-root-certificate    - SSL CA Trusted root certificate  
+                     client-ssl-certificate - SSL Client PEM certificate file
+                     client-key-certificate - SSL Client Key File
 
                      Note: SSH Key files can only be downloaded if SSH Server is administratively
                      disabled, and there are no active SSH sessions.
@@ -5368,11 +5714,40 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
                      noverify 	- Do not verify the digital signature of downloading file"
          ::= { agentTransferDownloadGroup 14}
 
+    agentTransferDownloadSourceInterface OBJECT-TYPE
+        SYNTAX      InterfaceIndexOrZero
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "A source-interface selection on an Interface Index (like vlan based
+             routing interface, port based routing interface, loopback interface,
+             tunnel interface). A non-zero value indicates ifIndex for the
+             corresponding interface entry in the ifTable is selected.
+             A zero value indicates the source-interface un-selection."
+        ::= { agentTransferDownloadGroup 15 }
+
+    agentTransferDownloadServicePortSrcInterface OBJECT-TYPE
+        SYNTAX  INTEGER { servicePortEnable(1),
+                          servicePortDisable(2) }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "To select Service Port as a source-interface."
+        ::= { agentTransferDownloadGroup 16 }
+
+    agentTransferDownloadCertificateNum    OBJECT-TYPE
+        SYNTAX INTEGER(0..8) 
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "To assign the certificate number index for downloading SSL certificates"
+        ::= { agentTransferDownloadGroup 17 }
+
   --*** switchimage starts ***
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentImageConfigGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentImageConfigGroup                  OBJECT IDENTIFIER ::= { agentTransferConfigGroup 3 }
 
@@ -5410,9 +5785,9 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
          ::= { agentImageConfigGroup 4 }
 
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     --    agentPortMirroringGroup
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentPortMirroringGroup                     OBJECT IDENTIFIER ::= { agentConfigGroup 10 }
 
@@ -5451,9 +5826,9 @@ agentInfoGroup                             OBJECT IDENTIFIER ::= { fastPathSwitc
          DEFVAL { disable }
          ::= { agentPortMirroringGroup 3 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     --    agentPortMirroringGroup
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentPortMirrorTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentPortMirrorEntry
@@ -5655,9 +6030,9 @@ agentPortMirrorTypeTable OBJECT-TYPE
                      "The VLAN configured as RSPAN VLAN."
          ::= { agentPortMirroringGroup 6 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     --    agentPortMirrorRemoteVlanTable
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentPortMirrorRemoteVlanTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentPortMirrorRemoteVlanEntry
@@ -5704,9 +6079,9 @@ agentPortMirrorTypeTable OBJECT-TYPE
 		                  RSPAN VLAN cannot be removed or changed while it is used with a Monitor session."
          ::= { agentPortMirrorRemoteVlanEntry 2 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentDot3adAggPortTable
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentDot3adAggPortTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentDot3adAggPortEntry
@@ -5754,10 +6129,10 @@ agentPortMirrorTypeTable OBJECT-TYPE
          ::= { agentDot3adAggPortEntry 2 }
 
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentSwitchportConfigTable
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentSwitchportConfigTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentSwitchportConfigEntry
@@ -5889,10 +6264,10 @@ agentPortMirrorTypeTable OBJECT-TYPE
          ::= { agentSwitchportConfigEntry 10 }
 
     
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentPortConfigTable
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentPortConfigTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentPortConfigEntry
@@ -5968,6 +6343,12 @@ agentPortMirrorTypeTable OBJECT-TYPE
               INTEGER,
           agentPortUnicastControlThresholdUnit
               INTEGER,
+          agentPortBroadcastControlAction
+              INTEGER,
+          agentPortMulticastControlAction
+              INTEGER,
+          agentPortUnicastControlAction
+              INTEGER,
           agentPortVoiceVlanMode
               INTEGER,
           agentPortVoiceVlanID
@@ -5986,8 +6367,16 @@ agentPortMirrorTypeTable OBJECT-TYPE
               Integer32,
           agentPortVoiceVlanAuthMode
               INTEGER,
+          agentPortDDisableAutorecoveryTime
+              INTEGER,
+          agentPortDDisableComponents
+              DisplayString,
+          agentPortDDisableReason
+              INTEGER,
           agentPortDot3FlowControlOperStatus
               INTEGER,
+          agentPortLoadStatsInterval
+              Integer32,
           agentPortSwitchportMode
               INTEGER
           }
@@ -6149,10 +6538,14 @@ agentPortMirrorTypeTable OBJECT-TYPE
                        dot3MauType1000BaseSXFD
                        dot3MauType1000BaseTFD
                        dot3MauType1000BaseXFD
+                       agentPortType2pt5GigBaseX
                        dot3MauType10GigBaseX
-                       agentPortType40GigBaseX"
+                       agentPortType20GigBaseX
+                       agentPortType25GigBaseX
+                       dot3MauType40GbaseCR4
+                       dot3MauType100GbaseCR10"
 
-         REFERENCE "RFC 2668"
+         REFERENCE "RFC 4836"
          ::= { agentPortConfigEntry 11 }
 
     agentPortType OBJECT-TYPE
@@ -6161,7 +6554,7 @@ agentPortMirrorTypeTable OBJECT-TYPE
          STATUS  current
          DESCRIPTION
                  "This object identifies the port type.  An initial set of MAU types
-                  are defined in RFC 2668.  The assignment of OBJECT IDENTIFIERs to
+                  are defined in RFC 4836.  The assignment of OBJECT IDENTIFIERs to
                   new types of MAUs is managed by the IANA.  If the MAU type is
                   unknown, either a private object identifier, if one exists, or
                   the object identifier
@@ -6190,9 +6583,14 @@ agentPortMirrorTypeTable OBJECT-TYPE
                        dot3MauType1000BaseSXFD
                        dot3MauType1000BaseTFD
                        dot3MauType1000BaseXFD
+                       agentPortType2pt5GigBaseX
                        dot3MauType10GigBaseX
-                       agentPortType40GigBaseX"
-         REFERENCE "RFC 2668"
+                       agentPortType20GigBaseX
+                       agentPortType25GigBaseX
+                       dot3MauType40GbaseCR4
+                       dot3MauType100GbaseCR10"
+
+         REFERENCE "RFC 4836"
          ::= { agentPortConfigEntry 12 }
 
     agentPortAutoNegAdminStatus OBJECT-TYPE
@@ -6262,7 +6660,8 @@ agentPortMirrorTypeTable OBJECT-TYPE
          STATUS      current
          DESCRIPTION
                      "This object identifies the largest value that can be
-                     configured for agentPortMaxFrameSize"
+                     configured for agentPortMaxFrameSize. This is the highest 
+                     value for Maximum Transmit Unit(MTU)"
          ::= { agentPortConfigEntry 18 }
 
     agentPortMaxFrameSize OBJECT-TYPE
@@ -6270,11 +6669,9 @@ agentPortMirrorTypeTable OBJECT-TYPE
          MAX-ACCESS  read-write
          STATUS      current
          DESCRIPTION
-                     "This object identifies the currently configured maximum frame size
+                     "This object identifies the currently configured mtu 
                      value for this port. The maximmum value that this object can be set
-                     to is the value of agentPortMaxFrameSizeLimit.  For Ethernet ports
-                     which support 802.1Q vlan tagging, the minimum value that this object
-                     can be set to is 1522"
+                     to is the value of agentPortMaxFrameSizeLimit."
          ::= { agentPortConfigEntry 19 }
 
 
@@ -6495,8 +6892,32 @@ agentPortMirrorTypeTable OBJECT-TYPE
          DESCRIPTION
                      "This object identifies operational status of the flow control per port."
          ::= { agentPortConfigEntry 38 }
+    agentPortLoadStatsInterval OBJECT-TYPE
+         SYNTAX      Integer32 (30..600)
+         MAX-ACCESS  read-write
+         STATUS      current
+         DESCRIPTION
+                     "The length of time for which data is used to compute load statistics.
+                      The value is given in seconds, and must be a multiple of 30.  The allowable
+                      range is 30 to 600 seconds."
+         DEFVAL { 300 }
+         ::= { agentPortConfigEntry 40 }
 
+    agentPortDDisableAutorecoveryTime OBJECT-TYPE
+         SYNTAX      INTEGER (30..86400)
+         MAX-ACCESS  read-only
+         STATUS      current
+         DESCRIPTION
+                     "The time in seconds left to port autorecovery from D-Disable state."
+         ::= { agentPortConfigEntry 41 }
 
+    agentPortDDisableComponents OBJECT-TYPE
+         SYNTAX      DisplayString
+         MAX-ACCESS  read-only
+         STATUS      current
+         DESCRIPTION
+                     "The list of components put the port to D-Disable state."
+         ::= { agentPortConfigEntry 42 }
     agentPortSwitchportMode OBJECT-TYPE
          SYNTAX      INTEGER {
                      general(3),
@@ -6509,9 +6930,77 @@ agentPortMirrorTypeTable OBJECT-TYPE
                      ""
          ::= { agentPortConfigEntry 45 }
 
-    -- ==**************************************************************************************
+     agentPortDDisableReason OBJECT-TYPE
+         SYNTAX      INTEGER {
+                          udld (1),
+                     bpduguard (3),
+                     bpdustorm (4),
+                          dhcpsnooping (5),
+                          arpinspection (6),
+                          broadcaststorm (7),
+                          multicaststorm (8),
+                          unicaststorm (9),
+                          pml (13),
+                          dos (14)
+                  }
+         MAX-ACCESS  read-only
+         STATUS      current
+         DESCRIPTION
+                     "The reason for which the port is set to D-Disable. Here reason is
+                      the enum assigned to the particular component."
+         ::= { agentPortConfigEntry 46 }
+
+    agentPortBroadcastControlAction OBJECT-TYPE
+         SYNTAX      INTEGER {
+                     none(0),
+                     shutdown(1),
+                     trap(2)
+                  }
+         MAX-ACCESS  read-write
+         STATUS      current
+         DESCRIPTION
+                     "Configures the action to be taken when broadcast storm control rate limit is reached.
+                     none(0) - No action is taken.
+                     shutdown(1) - Diag disable the interface on storm control.
+                     trap(2)     - Generate trap on storm control."
+         DEFVAL { none }
+         ::= { agentPortConfigEntry 47 }
+
+    agentPortMulticastControlAction OBJECT-TYPE
+         SYNTAX      INTEGER {
+                     none(0),
+                     shutdown(1),
+                     trap(2)
+                  }
+         MAX-ACCESS  read-write
+         STATUS      current
+         DESCRIPTION
+                     "Configures the action to be taken when multicast storm control rate limit is reached.
+                     none(0) - No action is taken.
+                     shutdown(1) - Diag disable the interface on storm control.
+                     trap(2)     - Generate trap on storm control."
+         DEFVAL { none }
+         ::= { agentPortConfigEntry 48 }
+
+    agentPortUnicastControlAction OBJECT-TYPE
+         SYNTAX      INTEGER {
+                     none(0),
+                     shutdown(1),
+                     trap(2)
+                  }
+         MAX-ACCESS  read-write
+         STATUS      current
+         DESCRIPTION
+                     "Configures the action to be taken when unicast storm control rate limit is reached.
+                     none(0) - No action is taken.
+                     shutdown(1) - Diag disable the interface on storm control.
+                     trap(2)     - Generate trap on storm control."
+         DEFVAL { none }
+         ::= { agentPortConfigEntry 49 }
+ 
+    --**************************************************************************************
     --    agentProtocolConfigGroup
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentProtocolConfigGroup                     OBJECT IDENTIFIER ::= { agentConfigGroup 14 }
 
@@ -6524,9 +7013,9 @@ agentPortMirrorTypeTable OBJECT-TYPE
          ::= { agentProtocolConfigGroup 1 }
 
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     --    agentProtocolGroupTable
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentProtocolGroupTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentProtocolGroupEntry
@@ -6631,9 +7120,9 @@ agentPortMirrorTypeTable OBJECT-TYPE
                  destroy(6) - remove this entry"
          ::= { agentProtocolGroupEntry 7 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     --    agentProtocolGroupPortTable
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentProtocolGroupPortTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentProtocolGroupPortEntry
@@ -6680,9 +7169,9 @@ agentPortMirrorTypeTable OBJECT-TYPE
                  destroy(6)       - remove the port from this group"
          ::= { agentProtocolGroupPortEntry 2 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     --    agentProtocolGroupProtocolTable
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentProtocolGroupProtocolTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentProtocolGroupProtocolEntry
@@ -6731,9 +7220,9 @@ agentPortMirrorTypeTable OBJECT-TYPE
                  destroy(6)       - remove the port from this group"
          ::= { agentProtocolGroupProtocolEntry 2 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     --    agentStpSwitchConfigGroup
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentStpSwitchConfigGroup                     OBJECT IDENTIFIER ::= { agentConfigGroup 15 }
 
@@ -6799,10 +7288,10 @@ agentPortMirrorTypeTable OBJECT-TYPE
                      The default status is disabled."
          ::= { agentStpSwitchConfigGroup 6 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentStpPortTable
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentStpPortTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentStpPortEntry
@@ -6934,10 +7423,10 @@ agentPortMirrorTypeTable OBJECT-TYPE
                      A non-zero value indicates that BPDUs are to be sent on the specified port."
          ::= { agentStpPortEntry 9 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentStpCstConfigGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentStpCstConfigGroup                      OBJECT IDENTIFIER ::= { agentStpSwitchConfigGroup 8 }
 
@@ -7047,10 +7536,10 @@ agentPortMirrorTypeTable OBJECT-TYPE
          DEFVAL { 6 }
          ::= { agentStpCstConfigGroup 12 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentStpCstPortTable
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentStpCstPortTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentStpCstPortEntry
@@ -7184,7 +7673,7 @@ agentPortMirrorTypeTable OBJECT-TYPE
          ::= { agentStpCstPortEntry 6 }
 
     agentStpCstPortPathCost OBJECT-TYPE
-         SYNTAX      Unsigned32 (1..200000000)
+         SYNTAX      Unsigned32 (0..200000000)
          MAX-ACCESS  read-write
          STATUS      current
          DESCRIPTION
@@ -7347,10 +7836,10 @@ agentPortMirrorTypeTable OBJECT-TYPE
                      The default loop-guard mode is disabled."
          ::= { agentStpCstPortEntry 19 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentStpMstTable
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentStpMstTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentStpMstEntry
@@ -7482,10 +7971,10 @@ agentPortMirrorTypeTable OBJECT-TYPE
                      destroy(6)     - removes an instance."
          ::= { agentStpMstEntry 10 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentStpMstPortTable
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentStpMstPortTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentStpMstPortEntry
@@ -7624,10 +8113,10 @@ agentPortMirrorTypeTable OBJECT-TYPE
                      "The number of times this interface has transitioned out of loop inconsistent state."
          ::= { agentStpMstPortEntry 10 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentStpMstVlanTable
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentStpMstVlanTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentStpMstVlanEntry
@@ -7699,9 +8188,9 @@ agentPortMirrorTypeTable OBJECT-TYPE
                      The default status is disabled."
          ::= { agentStpSwitchConfigGroup 14 }
 
--- ==**************************************************************************************
+--**************************************************************************************
 --    agentAuthenticationGroup
--- ==**************************************************************************************
+--**************************************************************************************
      agentAuthenticationGroup                     OBJECT IDENTIFIER ::= { agentConfigGroup 16 }
 
      agentAuthenticationListCreate OBJECT-TYPE
@@ -7715,7 +8204,7 @@ agentPortMirrorTypeTable OBJECT-TYPE
 
          ::= { agentAuthenticationGroup 1 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentAuthenticationListTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentAuthenticationListEntry
@@ -7886,7 +8375,7 @@ agentPortMirrorTypeTable OBJECT-TYPE
 
          ::= { agentAuthenticationListEntry 8 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentUserConfigDefaultAuthenticationList OBJECT-TYPE
          SYNTAX      DisplayString (SIZE(1..15))
@@ -7899,7 +8388,7 @@ agentPortMirrorTypeTable OBJECT-TYPE
                       must be configured before setting."
          ::= { agentAuthenticationGroup 3 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentUserAuthenticationConfigTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentUserAuthenticationConfigEntry
@@ -7933,7 +8422,7 @@ agentPortMirrorTypeTable OBJECT-TYPE
                       user.  The list must be configured before setting."
          ::= { agentUserAuthenticationConfigEntry 1 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentUserPortConfigTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentUserPortConfigEntry
@@ -7968,10 +8457,10 @@ agentPortMirrorTypeTable OBJECT-TYPE
                       dot1dBasePortTable."
          ::= { agentUserPortConfigEntry 1 }
 
--- ==**************************************************************************************
+--**************************************************************************************
 -- agentExecAccountingGroup -> Contains MIB objects to configure ExecAccounting method lists
 --
--- ==**************************************************************************************
+--**************************************************************************************
 
      agentExecAccountingGroup                     OBJECT IDENTIFIER ::= { agentConfigGroup 20 }
 
@@ -7986,7 +8475,7 @@ agentPortMirrorTypeTable OBJECT-TYPE
 
          ::= { agentExecAccountingGroup 1 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentExecAccountingListTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentExecAccountingListEntry
@@ -8097,10 +8586,10 @@ agentPortMirrorTypeTable OBJECT-TYPE
          ::= { agentExecAccountingListEntry 6 }
 
 
--- ==**************************************************************************************
+--**************************************************************************************
 -- agentCmdsAccountingGroup -> Contains MIB objects to configure CmdsAccounting method lists
 --
--- ==**************************************************************************************
+--**************************************************************************************
 
      agentCmdsAccountingGroup                     OBJECT IDENTIFIER ::= { agentConfigGroup 21 }
 
@@ -8115,7 +8604,7 @@ agentPortMirrorTypeTable OBJECT-TYPE
 
          ::= { agentCmdsAccountingGroup 1 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentCmdsAccountingListTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentCmdsAccountingListEntry
@@ -8209,9 +8698,9 @@ agentPortMirrorTypeTable OBJECT-TYPE
          ::= { agentCmdsAccountingListEntry 5 }
 
 
--- ==**************************************************************************************
+--**************************************************************************************
 --    agentClassOfServiceGroup
--- ==**************************************************************************************
+--**************************************************************************************
      agentClassOfServiceGroup                     OBJECT IDENTIFIER ::= { agentConfigGroup 17 }
 
     agentClassOfServicePortTable OBJECT-TYPE
@@ -8263,10 +8752,10 @@ agentPortMirrorTypeTable OBJECT-TYPE
          ::= { agentClassOfServicePortEntry 2 }
 
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentHTTPConfigGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentHTTPConfigGroup                 OBJECT IDENTIFIER ::= { agentConfigGroup 18 }
 
@@ -8287,9 +8776,9 @@ agentPortMirrorTypeTable OBJECT-TYPE
                      disable(2)
                   }
          MAX-ACCESS  read-write
-         STATUS      current
+         STATUS      deprecated
          DESCRIPTION
-                     "Configures the use of the Java interface through Web connections."
+                     "This object is deprecated as Java Mode is no longer supported."
          ::= { agentHTTPConfigGroup 2 }
 
     agentHTTPMaxSessions OBJECT-TYPE
@@ -8336,10 +8825,10 @@ agentPortMirrorTypeTable OBJECT-TYPE
          ::= { agentHTTPConfigGroup 6 }
 
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentAutoInstallConfigGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentAutoInstallConfigGroup                 OBJECT IDENTIFIER ::= { agentConfigGroup 19 }
 
@@ -8405,12 +8894,37 @@ agentPortMirrorTypeTable OBJECT-TYPE
           ::= { agentAutoInstallConfigGroup 6 }
 
 
+    --**************************************************************************************
+    -- agentDDisableAutorecoveryConfigGroup
+    --
+    --**************************************************************************************
 
--- ==**************************************************************************************
+    agentDDisableAutorecoveryConfigGroup       OBJECT IDENTIFIER ::= { agentConfigGroup 22 }
+
+    agentDDisableAutorecoveryStatus OBJECT-TYPE
+         SYNTAX      INTEGER {
+                     enable(1),
+                     disable(2)
+                  }
+         MAX-ACCESS  read-write
+         STATUS      current
+         DESCRIPTION
+                     "Enable/Disable Autorecovery from D-Disable state on device."
+          ::= { agentDDisableAutorecoveryConfigGroup 1 }
+
+    agentDDisableAutorecoveryTimeout OBJECT-TYPE
+         SYNTAX      INTEGER (30..86400)
+         MAX-ACCESS  read-write
+         STATUS      current
+         DESCRIPTION
+                     "Timeout to autorecovery from D-Disable port state."
+         ::= { agentDDisableAutorecoveryConfigGroup 2 }
+
+--**************************************************************************************
 -- agentCmdsAuthorizationGroup -> Contains MIB objects to configure command authorization 
 --                                method lists
 --
--- ==**************************************************************************************
+--**************************************************************************************
      agentCmdsAuthorizationGroup                  OBJECT IDENTIFIER ::= { agentConfigGroup 23 }
 
      agentCmdsAuthorizationListCreate OBJECT-TYPE
@@ -8427,7 +8941,7 @@ agentPortMirrorTypeTable OBJECT-TYPE
 
           ::= { agentCmdsAuthorizationGroup 1 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     agentCmdsAuthorizationListTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentCmdsAuthorizationListEntry
          MAX-ACCESS  not-accessible
@@ -8546,11 +9060,11 @@ agentPortMirrorTypeTable OBJECT-TYPE
          ::= { agentCmdsAuthorizationListEntry 6 } 
 
 
--- ==**************************************************************************************
+--**************************************************************************************
 -- agentExecAuthorizationGroup -> Contains MIB objects to configure exec authorization 
 --                                method lists
 --
--- ==**************************************************************************************
+--**************************************************************************************
      agentExecAuthorizationGroup                  OBJECT IDENTIFIER ::= { agentConfigGroup 24 }
 
      agentExecAuthorizationListCreate OBJECT-TYPE
@@ -8566,7 +9080,7 @@ agentPortMirrorTypeTable OBJECT-TYPE
 
           ::= { agentExecAuthorizationGroup 1 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     agentExecAuthorizationListTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentExecAuthorizationListEntry
          MAX-ACCESS  not-accessible
@@ -8703,17 +9217,17 @@ agentPortMirrorTypeTable OBJECT-TYPE
 
          ::= { agentExecAuthorizationListEntry 7 } 
 
-   -- ==**********************************************************
+   --**********************************************************
    -- agentSwitchMbufConfigGroup 
-   -- ==**********************************************************
+   --**********************************************************
 
     agentSwitchMbufConfigGroup                 OBJECT IDENTIFIER ::= { agentConfigGroup 25 }
 
-    -- ==**********************************************************
+    --**********************************************************
     --agentSwitchMbufConfigGroup 
     --Allows user to configure rising threshold, falling threshold
     --and LOG notification severity.
-    -- ==**********************************************************
+    --**********************************************************
 
     agentSwitchMbufRisingThreshold OBJECT-TYPE
       SYNTAX        Unsigned32(0..100)
@@ -8755,10 +9269,10 @@ agentPortMirrorTypeTable OBJECT-TYPE
                      and falling threshold."
       ::= { agentSwitchMbufConfigGroup 3 }
 
--- ==**************************************************************************************
+--**************************************************************************************
 -- agentDigitalSignatureConfigGroup
 --
- -- ==**************************************************************************************
+ --**************************************************************************************
 
 agentDigitalSignatureConfigGroup                 OBJECT IDENTIFIER ::= { agentConfigGroup 26 }
 
@@ -8784,10 +9298,318 @@ agentDigitalSignatureConfigGroup                 OBJECT IDENTIFIER ::= { agentCo
           ::= { agentDigitalSignatureConfigGroup 1 }
 
 
+    --**************************************************************************************
+    -- agentDynamicAuthorizationGroup
+    --
+    --**************************************************************************************
 
--- ==**************************************************************************************
+    agentDynamicAuthorizationGroup                 OBJECT IDENTIFIER ::= { agentConfigGroup 28 }
+
+    agentDynamicAuthorizationMode OBJECT-TYPE
+        SYNTAX      INTEGER {
+                    enable(1),
+                    disable(2)
+                    }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+                    "Configures the Dynamic Authorization mode which must be 
+                     enabled to support CoA functionality."
+        ::= { agentDynamicAuthorizationGroup 1 }
+		  
+    agentDynamicAuthorizationServerKey OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+                    "Configures a global shared secret that is used for all
+                     dynamic authorization clients that do not have an 
+                     individual shared secret key configured.
+                     If agentDynamicAuthorizationEncryptServerKey is
+                     set to true, then the length of this string has to be 
+                     exactly 256 else it can be 1-128."
+        ::= { agentDynamicAuthorizationGroup 2 }
+		
+    agentDynamicAuthorizationEncryptServerKey OBJECT-TYPE
+        SYNTAX      INTEGER {
+                    true(1),
+                    false(2)
+                    }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+                    "Specifies whether the global shared secret configured
+                     is to be encrypted or not. Set this in conjnction with 
+                     agentDynamicAuthorizationServerKey."
+        ::= { agentDynamicAuthorizationGroup 3 }
+
+    agentDynamicAuthorizationPortNum OBJECT-TYPE		
+        SYNTAX      Integer32 (1025..65535)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+                    "Configures UDP port on which a device listens for 
+                     RADIUS requests from configured RADIUS clients.
+                     The default port number is 3799.
+                     The supported range for the port-number is 1025 to 65535."
+        DEFVAL { 3799 }
+        ::= { agentDynamicAuthorizationGroup 4 }
+		
+    agentDynamicAuthorizationType OBJECT-TYPE
+        SYNTAX      INTEGER {
+                    any(1),
+                    all(2),
+                    session-key(3)
+                    }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+                    "Configures the type of authorization that the device
+                     must use for RADIUS clients. The client must match 
+                     the configured attributes for authorization."
+        DEFVAL { all }
+        ::= { agentDynamicAuthorizationGroup 5 }
+
+    agentDynamicAuthorizationIgnoreSessionKey OBJECT-TYPE
+        SYNTAX      INTEGER {
+                    true(1),
+                    false(2)
+                    }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+                    "Specifies whether the session-key is to be ignored or not."
+        ::= { agentDynamicAuthorizationGroup 6 }
+
+    agentDynamicAuthorizationIgnoreServerKey OBJECT-TYPE
+        SYNTAX      INTEGER {
+                    true(1),
+                    false(2)
+                    }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+                    "Specifies whether the server-key is to be ignored or not."
+        ::= { agentDynamicAuthorizationGroup 7 }
+		
+    agentDynamicAuthorizationClientTable OBJECT-TYPE
+         SYNTAX      SEQUENCE OF AgentDynamicAuthorizationClientEntry
+         MAX-ACCESS  not-accessible
+         STATUS      current
+         DESCRIPTION
+                     "A table of the Dynamic Authorization Client entries"
+         ::= { agentDynamicAuthorizationGroup 8 }
+
+    agentDynamicAuthorizationClientEntry OBJECT-TYPE
+         SYNTAX      AgentDynamicAuthorizationClientEntry
+         MAX-ACCESS  not-accessible
+         STATUS      current
+         DESCRIPTION
+                     "Represents entry for a set of Dynamic Authorization Clients"
+         INDEX       { agentDynamicAuthorizationClientAddress }
+         ::= { agentDynamicAuthorizationClientTable 1 }
+
+    AgentDynamicAuthorizationClientEntry ::= SEQUENCE {
+          agentDynamicAuthorizationClientAddress
+              DisplayString,
+          agentDynamicAuthorizationClientServerKey
+              DisplayString,
+          agentDynamicAuthorizationClientEncryptServerKey
+              INTEGER,
+          agentDynamicAuthorizationClientRowStatus
+              RowStatus
+          }
+		  
+    agentDynamicAuthorizationClientAddress OBJECT-TYPE
+         SYNTAX      DisplayString
+         MAX-ACCESS  not-accessible
+         STATUS      current
+         DESCRIPTION
+                     "Configures a Dynamic Authorization Client IP Address or Hostname."
+         ::= { agentDynamicAuthorizationClientEntry 1 }
+
+    agentDynamicAuthorizationClientServerKey OBJECT-TYPE
+         SYNTAX      DisplayString
+         MAX-ACCESS  read-create
+         STATUS      current
+         DESCRIPTION
+                     "Configures a Dynamic Authorization Client Server Key.
+                      If agentDynamicAuthorizationClientEncryptServerKey is
+                      set to true, then the length of this string has to be 
+                      exactly 256 else it can be 1-128."
+         ::= { agentDynamicAuthorizationClientEntry 2 }
+		 
+    agentDynamicAuthorizationClientEncryptServerKey OBJECT-TYPE
+        SYNTAX       INTEGER {
+                     true(1),
+                     false(2)
+                     }
+         MAX-ACCESS  read-create
+         STATUS      current
+         DESCRIPTION
+                     "Specifies whether the client server-key configured
+                      is to be encrypted or not.Set this in conjunction with
+                      agentDynamicAuthorizationClientServerKey."
+         ::= { agentDynamicAuthorizationClientEntry 3 }
+
+    agentDynamicAuthorizationClientRowStatus OBJECT-TYPE
+         SYNTAX      RowStatus
+         MAX-ACCESS  read-create
+         STATUS      current
+         DESCRIPTION
+                     "The status of this conceptual row.
+
+                     active(1)      - this client is active
+                     createAndGo(4) - set to this value to create an instance
+                     destroy(6)     - set to this value to delete an instance"
+         ::= { agentDynamicAuthorizationClientEntry 4 }
+
+
+    agentDynamicAuthorizationStatsClear OBJECT-TYPE
+         SYNTAX      INTEGER {
+                     enable(1),
+                     disable(2)
+                     }
+         MAX-ACCESS  read-write
+         STATUS      current
+         DESCRIPTION
+                     "When set to enable(1), all dynamic authorization statistics will be reset."
+         DEFVAL { disable }
+         ::= { agentDynamicAuthorizationGroup 9 }
+
+    --**************************************************************************************
+    -- agentKeepalivePortTable
+    --
+    --**************************************************************************************
+
+    agentKeepalivePortTable OBJECT-TYPE
+         SYNTAX      SEQUENCE OF AgentKeepalivePortEntry
+         MAX-ACCESS  not-accessible
+         STATUS      current
+         DESCRIPTION
+                     "Keepalive port table."
+         ::= { agentConfigGroup  31 }
+
+    agentKeepalivePortEntry OBJECT-TYPE
+         SYNTAX      AgentKeepalivePortEntry
+         MAX-ACCESS  not-accessible
+         STATUS      current
+         DESCRIPTION
+                     "Keep alive port table."
+         INDEX       { ifIndex }
+         ::= { agentKeepalivePortTable 1 }
+
+    AgentKeepalivePortEntry ::=
+         SEQUENCE {
+         agentKeepalivePortState
+                 INTEGER,
+         agentKeepalivePortLoopDetected
+                 INTEGER,
+         agentKeepalivePortLoopCount
+                 Counter32,
+         agentKeepalivePortTimeSinceLastLoop
+                 INTEGER,
+         agentKeepalivePortRxAction
+                 INTEGER,
+         agentKeepalivePortStatus
+                 INTEGER,
+         agentKeepalivePortLastLoopDetectedTime
+                 DateAndTime
+         }
+
+    agentKeepalivePortState OBJECT-TYPE
+         SYNTAX      INTEGER {
+                     enable(1),
+                     disable(2)
+                     }
+         MAX-ACCESS  read-write
+         STATUS      current
+         DESCRIPTION
+                     "The keepalive state for the port.
+
+                     enable(1)  - enables keepalive on the port.
+                     disable(2) - disables keepalive on the port.
+
+                     The default port keepalive state is disabled."
+         ::= { agentKeepalivePortEntry 1 }
+
+    agentKeepalivePortLoopDetected OBJECT-TYPE
+         SYNTAX      INTEGER {
+                     yes (1),
+                     no (2)
+                     }
+         MAX-ACCESS  read-only
+         STATUS      current
+         DESCRIPTION
+                     "Keepalive status for the port.
+
+                     yes (1)  - loop detected on the port.
+                     no  (2)  - no loop detected on the port."
+         ::= { agentKeepalivePortEntry 2 }
+
+    agentKeepalivePortLoopCount OBJECT-TYPE
+         SYNTAX      Counter32
+         MAX-ACCESS  read-only
+         STATUS      current
+         DESCRIPTION
+                     "The loop count on a specific port."
+         ::= { agentKeepalivePortEntry 3 }
+
+    agentKeepalivePortTimeSinceLastLoop OBJECT-TYPE
+         SYNTAX      INTEGER
+         MAX-ACCESS  read-only
+         STATUS      obsolete
+         DESCRIPTION
+                     "Time since last loop detected on the port."
+         ::= { agentKeepalivePortEntry 4 }
+
+
+    agentKeepalivePortRxAction OBJECT-TYPE
+         SYNTAX      INTEGER {
+                     log-msg      (1),
+                     shutdown     (2),
+                     log-shutdown (3)
+                     }
+         MAX-ACCESS  read-write
+         STATUS      current
+         DESCRIPTION
+                     "Action on detecting a loop on the port.
+
+                     log-msg      (1) - log a message.
+                     shutdown     (2) - shutdown the port.
+                     log-shutdown (3) - log message and shutdown the port."
+         ::= { agentKeepalivePortEntry 5 }
+
+    agentKeepalivePortStatus OBJECT-TYPE
+         SYNTAX      INTEGER {
+                     enable       (1),
+                     disable      (2),
+                     diag-disable (3)
+                     }
+         MAX-ACCESS  read-only
+         STATUS      current
+         DESCRIPTION
+                     "Port status.
+
+                     enable       (1) - port is enabled.
+                     disable      (2) - port is disabled.
+                     diag-disable (3) - port is diagnostic disabled."
+         ::= { agentKeepalivePortEntry 6 }
+    
+    agentKeepalivePortLastLoopDetectedTime OBJECT-TYPE
+         SYNTAX      DateAndTime 
+         MAX-ACCESS  read-only
+         STATUS      current
+         DESCRIPTION  
+                     "TimeStamp when last loop was detected on a port."
+         DEFVAL      { '00000000'H }            
+         ::= { agentKeepalivePortEntry 7 }
+
+
+
+--**************************************************************************************
 --    agentSystemGroup
--- ==**************************************************************************************
+--**************************************************************************************
 
 agentSystemGroup                             OBJECT IDENTIFIER ::= { fastPathSwitching 3 }
 
@@ -8930,7 +9752,19 @@ agentSystemGroup                             OBJECT IDENTIFIER ::= { fastPathSwi
                       stored in non-volatile memory.On read returns 0."
           ::= { agentSystemGroup 13 }
 
--- ==**************************************************************************************
+    agentReloadConfig OBJECT-TYPE
+         SYNTAX      INTEGER {
+                     enable(1),
+                     disable(2)
+                     }
+         MAX-ACCESS  read-write
+         STATUS      current
+         DESCRIPTION
+                     "Reloads the text-based configuration file named startup-config
+                      stored in non-volatile memory.On read returns 0."
+          ::= { agentSystemGroup 14 }
+
+--**************************************************************************************
 --    agentCableTesterGroup
 --
 --    This group provides configuration and status of the Virtual Cable Tester
@@ -8939,7 +9773,7 @@ agentSystemGroup                             OBJECT IDENTIFIER ::= { fastPathSwi
 --    If the link specified to test is active, it will go down for the duration of
 --    the test.
 --
--- ==**************************************************************************************
+--**************************************************************************************
 
 agentCableTesterGroup               OBJECT IDENTIFIER ::= { fastPathSwitching 4 }
 
@@ -9031,9 +9865,9 @@ agentCableTesterGroup               OBJECT IDENTIFIER ::= { fastPathSwitching 4 
          ::= { agentCableTesterGroup 6 }
 
 
--- ==**************************************************************************************
+--**************************************************************************************
     agentDaiConfigGroup                OBJECT IDENTIFIER ::= { agentSwitchConfigGroup 21 }
--- ==**************************************************************************************
+--**************************************************************************************
 --************ The Dynamic ARP Inspection Global Config Table ********
 
     agentDaiSrcMacValidate OBJECT-TYPE
@@ -9391,11 +10225,11 @@ agentCableTesterGroup               OBJECT IDENTIFIER ::= { fastPathSwitching 4 
         ::= { agentDaiIfConfigEntry 3 }
 
 
--- ==**************************************************************************************
+--**************************************************************************************
 
     agentArpAclGroup                 OBJECT IDENTIFIER ::= { agentSwitchConfigGroup 22 }
 
--- ==**************************************************************************************
+--**************************************************************************************
 
 --*********************** ARP ACL Config Table ***********************
 
@@ -9504,9 +10338,130 @@ agentCableTesterGroup               OBJECT IDENTIFIER ::= { fastPathSwitching 4 
          ::= { agentArpAclRuleEntry 3 }
 
 
--- ==**************************************************************************************
+--*********************** ARP ACL Remarks Config Table ***********************
+
+    agentArpAclRemarkConfigTable OBJECT-TYPE
+         SYNTAX      SEQUENCE OF AgentArpAclRemarkConfigEntry
+         MAX-ACCESS  not-accessible
+         STATUS      current
+         DESCRIPTION 
+                     "A table for configuration of ARP ACL remarks entries.
+                      Created remarks will be associated with ARP ACL rule when the rule is created."
+         ::= { agentArpAclGroup 3 }
+
+    agentArpAclRemarkConfigEntry OBJECT-TYPE
+         SYNTAX      AgentArpAclRemarkConfigEntry
+         MAX-ACCESS  not-accessible
+         STATUS      current
+         DESCRIPTION 
+                     "The row of ARP ACL remarks configuration table."
+         INDEX       { agentArpAclName, agentArpAclRemarkIndex }
+         ::= { agentArpAclRemarkConfigTable 1 }
+         
+    AgentArpAclRemarkConfigEntry ::= SEQUENCE {         
+           agentArpAclRemarkIndex
+               Unsigned32,
+           agentArpAclRemarkStr
+               DisplayString,
+           agentArpAclRemarkStatus
+               RowStatus
+           }
+
+    agentArpAclRemarkIndex OBJECT-TYPE
+         SYNTAX      Unsigned32 (1..10)
+         MAX-ACCESS  read-create
+         STATUS      current
+         DESCRIPTION
+                     "Index of remark(not associated with a rule) instance within ARP ACL."
+         ::= { agentArpAclRemarkConfigEntry 1 }
+
+    agentArpAclRemarkStr OBJECT-TYPE
+         SYNTAX      DisplayString (SIZE(1..100))
+         MAX-ACCESS  read-create
+         STATUS      current
+         DESCRIPTION
+                     "ARP ACL remark(comment) string configuration.
+                      Each remark line is limited to 100 characters.
+                      Remark may consist of characters in the range A-Z, a-z, 0-9
+                      and special characters like space, hyphen, underscore."
+         ::= { agentArpAclRemarkConfigEntry 2 }
+
+    agentArpAclRemarkStatus OBJECT-TYPE
+         SYNTAX      RowStatus
+         MAX-ACCESS  read-create
+         STATUS      current
+         DESCRIPTION
+                     "Status of this instance.
+
+                     active(1)      - this remark is configured.
+                     createAndGo(4) - set to this value to create the remark entry.
+                                      agentArpAclRemarkStr should be specified.
+                     destroy(6)     - set to this value to delete the remark entry."
+         ::= { agentArpAclRemarkConfigEntry 3 }
+
+--*********************** ARP ACL Rule Remarks Table ***********************
+
+    agentArpAclRemarkRuleTable OBJECT-TYPE
+         SYNTAX      SEQUENCE OF AgentArpAclRemarkRuleEntry
+         MAX-ACCESS  not-accessible
+         STATUS      current
+         DESCRIPTION 
+                     "This table displays remarks which are associated with ARP ACL rules.
+                      Each rule can be uniquely identified with ARP ACL name, IP and MAC addresses.
+                      Each remark within each rule can be uniquely identified with remark index.
+                      Remarks associated with the rule can't be edited in any way.
+                      They can be deleted only."
+         ::= { agentArpAclGroup 4 }
+
+    agentArpAclRemarkRuleEntry OBJECT-TYPE
+         SYNTAX      AgentArpAclRemarkRuleEntry
+         MAX-ACCESS  not-accessible
+         STATUS      current
+         DESCRIPTION 
+                     "Row of the ARP ACL rule remarks table."
+         INDEX       { agentArpAclName, agentArpAclRuleMatchSenderIpAddr, agentArpAclRuleMatchSenderMacAddr, agentArpAclRuleRemarkIndex}
+         ::= { agentArpAclRemarkRuleTable 1 }
+         
+    AgentArpAclRemarkRuleEntry ::= SEQUENCE {         
+           agentArpAclRuleRemarkIndex
+               Unsigned32,
+           agentArpAclRuleRemarkStr
+               DisplayString,
+           agentArpAclRuleRemarkStatus
+               RowStatus
+           }
+		   
+    agentArpAclRuleRemarkIndex OBJECT-TYPE
+         SYNTAX      Unsigned32 (1..10)
+         MAX-ACCESS  read-only
+         STATUS      current
+         DESCRIPTION
+                     "The index of the remark instance within ARP ACL rule."
+         ::= { agentArpAclRemarkRuleEntry 1 }
+		 
+    agentArpAclRuleRemarkStr OBJECT-TYPE
+         SYNTAX      DisplayString (SIZE(1..100))
+         MAX-ACCESS  read-only
+         STATUS      current
+         DESCRIPTION
+                     "Displays the remark string for the specified ARP ACL rule." 
+         ::= { agentArpAclRemarkRuleEntry 2 }
+
+    agentArpAclRuleRemarkStatus OBJECT-TYPE
+         SYNTAX      RowStatus
+         MAX-ACCESS  read-create
+         STATUS      current
+         DESCRIPTION
+                     "Status of this instance.
+
+                     active(1)      - this remark is configured.
+                     destroy(6)     - set to this value to delete the remark entry."
+         ::= { agentArpAclRemarkRuleEntry 3 }
+
+
+--**************************************************************************************
     agentDhcpSnoopingConfigGroup     OBJECT IDENTIFIER ::= { agentSwitchConfigGroup 23 }
--- ==**************************************************************************************
+--**************************************************************************************
 --************ The DHCP SNOOPING Global Config Table ********
 
    agentDhcpSnoopingAdminMode OBJECT-TYPE
@@ -10099,13 +11054,13 @@ agentCableTesterGroup               OBJECT IDENTIFIER ::= { fastPathSwitching 4 
         ::= { agentDhcpSnoopingConfigGroup 14 }
 
 
--- ==**************************************************************************************
+--**************************************************************************************
 -- agentDhcpL2RelayConfigGroup
--- ==**************************************************************************************
+--**************************************************************************************
 
    agentDhcpL2RelayConfigGroup     OBJECT IDENTIFIER ::= { agentSwitchConfigGroup 24 }
 
--- ==**************************************************************************************
+--**************************************************************************************
 
    agentDhcpL2RelayAdminMode OBJECT-TYPE
         SYNTAX      TruthValue
@@ -10330,10 +11285,10 @@ agentCableTesterGroup               OBJECT IDENTIFIER ::= { fastPathSwitching 4 
         "This object indicates the number of DHCP client messages received without Option-82 field
          on the trusted interface."
     ::= { agentDhcpL2RelayStatsEntry  4 }
--- ==**************************************************************************************
+--**************************************************************************************
     -- agentSwitchVoiceVLANGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentSwitchVoiceVLANGroup                      OBJECT IDENTIFIER ::= { agentSwitchConfigGroup 25 }
 
@@ -10388,10 +11343,10 @@ agentCableTesterGroup               OBJECT IDENTIFIER ::= { fastPathSwitching 4 
          DESCRIPTION
                      "The Voice Device Mac address"
          ::= { agentSwitchVoiceVlanDeviceEntry 2 }
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentSwitchAddresConflictGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentSwitchAddressConflictGroup       OBJECT IDENTIFIER ::= { agentSwitchConfigGroup 26 }
 
@@ -10483,9 +11438,9 @@ agentCableTesterGroup               OBJECT IDENTIFIER ::= { fastPathSwitching 4 
                      cannot be forcibly set by the administrator."
         ::= { agentSwitchAddressConflictGroup 8 }
 
--- ==*************************************************************************************
+--*************************************************************************************
 --   Traps
--- ==**************************************************************************************
+--**************************************************************************************
 
      fastPathSwitchingTraps OBJECT IDENTIFIER ::= { fastPathSwitching 0 }
 
@@ -10745,13 +11700,56 @@ agentCableTesterGroup               OBJECT IDENTIFIER ::= { fastPathSwitching 4 
                     utilization threshold."
         ::= { fastPathSwitchingTraps 28 }
 
--- ==*****************************************************************************************
+     loginSessionStartStopTrap NOTIFICATION-TYPE
+         OBJECTS {
+                     agentLoginSessionIndex,
+                     agentLoginSessionUserName,
+                     agentLoginSessionConnectionType,
+                     agentLoginSessionInetAddress,
+                     agentLoginSessionStatus
+                 }
+         STATUS             current
+         DESCRIPTION
+             "Trap is sent when a CLI session starts or ends."
+         ::= { fastPathSwitchingTraps 29 }
+     agentSwitchDDisableAutoRecoveryTrap  NOTIFICATION-TYPE
+         OBJECTS {
+                    ifIndex,
+                    agentPortDDisableReason
+                 }
+         STATUS             current
+         DESCRIPTION
+                      "Trap is sent when interface (ifIndex) is auto recovered
+                       from agentPortDDisableReason reason."
+         ::= { fastPathSwitchingTraps 30 }
+
+    agentSwitchStormControlTrap NOTIFICATION-TYPE
+        OBJECTS {
+                    ifIndex,
+                    agentSwitchStormControlType,
+                    agentSwitchStormControlAction
+                }
+        STATUS     current
+        DESCRIPTION
+                    "Trap is sent when storm control rate limit is reached."
+        ::= { fastPathSwitchingTraps 31 } 
+
+     loopProtectTrap NOTIFICATION-TYPE
+         OBJECTS {
+                     ifIndex
+                 }
+         STATUS             current
+         DESCRIPTION
+             "Trap is sent on detection of loop on an interface."
+             ::= { fastPathSwitchingTraps 32 }
+
+--*****************************************************************************************
 --    sdmTemplate
 --
 --    This provides configuration and status of the Switch Database Management Template
 --    feature.
 --
--- ==*****************************************************************************************
+--*****************************************************************************************
 
      agentSdmPreferConfigEntry               OBJECT IDENTIFIER ::= { agentSwitchConfigGroup 27 }
 
@@ -10763,7 +11761,8 @@ agentCableTesterGroup               OBJECT IDENTIFIER ::= { fastPathSwitching 4 
                  ipv4DataCenter(3),
                  ipv4DataCenterPlus(4),
                  dualDataCenter(5),
-                 dualMplsDataCenter(6)
+                 dualMplsDataCenter(6),
+                 dualIPv4andIPv6RFC5549(7)
                  }
       MAX-ACCESS read-only
       STATUS     current
@@ -10790,7 +11789,7 @@ agentCableTesterGroup               OBJECT IDENTIFIER ::= { fastPathSwitching 4 
 
     ::= { agentSdmPreferConfigEntry 2 }
 
--- ==*******************************************************************************************
+--*******************************************************************************************
 
     agentSdmTemplateSummaryTable               OBJECT IDENTIFIER ::= { agentSwitchConfigGroup 28 }
 
@@ -10902,13 +11901,13 @@ agentCableTesterGroup               OBJECT IDENTIFIER ::= { fastPathSwitching 4 
                      "The maximum number of IPv6 multicast forwarding table entries."
          ::= { agentSdmTemplateEntry 8 }
 
--- ==*****************************************************************************************
+--*****************************************************************************************
 --    cut-through
 --
 --    This provides configuration and status of the cut-through feature.
 --    Also known as Alternate store and forward(ASF) feature.
 --
--- ==*****************************************************************************************
+--*****************************************************************************************
      agentSwitchCutThroughGroup          OBJECT IDENTIFIER ::= { agentSwitchConfigGroup 29 }
 
      agentSwitchCutThroughConfigMode OBJECT-TYPE
@@ -10957,26 +11956,43 @@ agentCableTesterGroup               OBJECT IDENTIFIER ::= { fastPathSwitching 4 
                       switch."
         ::= { agentSwitchCutThroughGroup 3 }
 
-
--- ==*****************************************************************************************
+--*****************************************************************************************
 --    port type
 --
 --    This provides an augmentation to the MAU mib for fastpath specific port types
 --
--- ==*****************************************************************************************
+--*****************************************************************************************
 
      agentPortTypeGroup          OBJECT IDENTIFIER ::= { agentSwitchConfigGroup 30 }
 
      agentPortType40GigBaseX OBJECT-IDENTITY
-           STATUS      current
+           STATUS      obsolete
            DESCRIPTION "X PCS/PMA, unknown PMD. MAU MIB augmentation"
            REFERENCE   ""
            ::= { agentPortTypeGroup 1 }
 
--- ==*****************************************************************************************
+     agentPortType20GigBaseX OBJECT-IDENTITY
+           STATUS      current
+           DESCRIPTION "X PCS/PMA, unknown PMD. MAU MIB augmentation"
+           REFERENCE   ""
+           ::= { agentPortTypeGroup 2 }
+
+     agentPortType25GigBaseX OBJECT-IDENTITY
+           STATUS      current
+           DESCRIPTION "X PCS/PMA, unknown PMD. MAU MIB augmentation"
+           REFERENCE   ""
+           ::= { agentPortTypeGroup 3 }
+
+     agentPortType2pt5GigBaseX OBJECT-IDENTITY
+           STATUS      current
+           DESCRIPTION "X PCS/PMA, unknown PMD. MAU MIB augmentation"
+           REFERENCE   ""
+           ::= { agentPortTypeGroup 4 }
+
+--*****************************************************************************************
 --    Private Vlan
 --
--- ==*****************************************************************************************
+--*****************************************************************************************
     agentPrivateVlanGroup          OBJECT IDENTIFIER ::= { agentSwitchConfigGroup 31 }
 
     agentPrivateVlanTable OBJECT-TYPE
@@ -11025,7 +12041,7 @@ agentCableTesterGroup               OBJECT IDENTIFIER ::= { fastPathSwitching 4 
                      If the selected vlan type is not primary(1), a zero-length bitmask is returned."
          ::= { agentPrivateVlanEntry 2 }
 
--- ==*****************************************************************************************
+--*****************************************************************************************
 
     agentPrivateVlanIntfAssocTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentPrivateVlanIntfAssocEntry
@@ -11111,10 +12127,10 @@ agentCableTesterGroup               OBJECT IDENTIFIER ::= { fastPathSwitching 4 
                      "Shows the operational private vlans associated with the interface."
          ::= { agentPrivateVlanIntfAssocEntry 5 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentSwitchPrivateGroup
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentSwitchPrivateGroupConfigGroup         OBJECT IDENTIFIER ::= { agentSwitchConfigGroup 32 }
     agentSwitchPrivateGroupTable OBJECT-TYPE
@@ -11187,9 +12203,9 @@ agentCableTesterGroup               OBJECT IDENTIFIER ::= { fastPathSwitching 4 
                      destroy(6)     - removes the entry "
          ::= { agentSwitchPrivateGroupEntry 4 }
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     -- agentSwitchPrivateGroup table 2
-    -- ==**************************************************************************************
+    --**************************************************************************************
          agentSwitchPrivateGroupPortTable OBJECT-TYPE
          SYNTAX      SEQUENCE OF AgentSwitchPrivateGroupPortEntry
          MAX-ACCESS  not-accessible
@@ -11241,9 +12257,9 @@ agentCableTesterGroup               OBJECT IDENTIFIER ::= { fastPathSwitching 4 
                      "The list of ports in private group"
          ::= { agentSwitchPrivateGroupPortEntry 3 }
 
--- ==**************************************************************************************
+--**************************************************************************************
     agentDhcpv6SnoopingConfigGroup     OBJECT IDENTIFIER ::= { agentSwitchConfigGroup 33 }
--- ==**************************************************************************************
+--**************************************************************************************
 --************ The DHCPv6 SNOOPING Global Config Table ********
 
    agentDhcpv6SnoopingAdminMode OBJECT-TYPE
@@ -11830,9 +12846,9 @@ agentCableTesterGroup               OBJECT IDENTIFIER ::= { fastPathSwitching 4 
         ::= { agentDhcpv6SnoopingConfigGroup 14 }
 
 
-    -- ==**************************************************************************************
+    --**************************************************************************************
     --    agentPvrstpSwitchConfigGroup
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentPvrstpSwitchConfigGroup                     OBJECT IDENTIFIER ::= { agentStpSwitchConfigGroup 15 }
 
@@ -11904,7 +12920,7 @@ agentCableTesterGroup               OBJECT IDENTIFIER ::= { fastPathSwitching 4 
     -- **************************************************************************************
     -- agentPvrstpVlanTable
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentPvrstpVlanTable OBJECT-TYPE
         SYNTAX         SEQUENCE OF AgentPvrstpVlanEntry
@@ -11984,7 +13000,7 @@ agentCableTesterGroup               OBJECT IDENTIFIER ::= { fastPathSwitching 4 
     -- **************************************************************************************
     -- agentPvrstpPortVlanTable
     --
-    -- ==**************************************************************************************
+    --**************************************************************************************
 
     agentPvrstpPortVlanTable OBJECT-TYPE
         SYNTAX         SEQUENCE OF AgentPvrstpPortVlanEntry
@@ -12050,5 +13066,281 @@ agentCableTesterGroup               OBJECT IDENTIFIER ::= { fastPathSwitching 4 
             "PVRSTP port vlan cost is in the range of 0 to 200000000 ,for 0 its Auto."
         ::= { agentPvrstpPortVlanEntry 4 }
 
+
+--**************************************************************************************
+--    agentLinkDependencyGroup
+--**************************************************************************************
+     agentLinkDependencyGroup                     OBJECT IDENTIFIER ::= { agentConfigGroup 27 }
+
+ --**************************************************************************************
+ --    agentLinkDependencyGroupTable
+ --**************************************************************************************
+
+    agentLinkDependencyGroupTable OBJECT-TYPE
+         SYNTAX      SEQUENCE OF AgentLinkDependencyGroupEntry
+         MAX-ACCESS  not-accessible
+         STATUS      current
+         DESCRIPTION
+                     "A table for link dependencies entries."
+         ::= { agentLinkDependencyGroup 1 }
+
+    agentLinkDependencyGroupEntry OBJECT-TYPE
+         SYNTAX      AgentLinkDependencyGroupEntry
+         MAX-ACCESS  not-accessible
+         STATUS      current
+         DESCRIPTION
+                     "Link Dependency Group Entry."
+         INDEX       { agentLinkDependencyGroupIndex }
+         ::= { agentLinkDependencyGroupTable 1 }
+
+    AgentLinkDependencyGroupEntry ::= SEQUENCE {
+          agentLinkDependencyGroupIndex
+              Unsigned32,
+          agentLinkDependencyGroupStatus
+              RowStatus,
+          agentLinkDependencyGroupDownstreamPortMask 
+              AgentPortMask,
+          agentLinkDependencyGroupUpstreamPortMask 
+              AgentPortMask,
+          agentLinkDependencyGroupAction
+              INTEGER,
+          agentLinkDependencyGroupStatTransCounter
+              Unsigned32,
+          agentLinkDependencyGroupStatTransTimeLast
+              DisplayString
+          }
+    agentLinkDependencyGroupIndex OBJECT-TYPE
+         SYNTAX      Unsigned32 
+         MAX-ACCESS  not-accessible
+         STATUS      current
+         DESCRIPTION
+                 "Group identifier of the Link Dependency entry.
+                 All  group entries exists on the switch 
+                 and they are not configured. 
+                 Groups are configured only when downstream ports are
+                 added to the group or upstream ports are added 
+                 to the group. "
+         ::= { agentLinkDependencyGroupEntry 1 }
+
+    agentLinkDependencyGroupStatus OBJECT-TYPE
+         SYNTAX      RowStatus
+         MAX-ACCESS  read-write
+         STATUS      current
+         DESCRIPTION
+                 "The status of this entry.
+                 active(1)        - the group has a valid configuration
+                 notReady(3)      - the group has an incomplete configuration
+                 destroy(6)       - remove the group
+
+                 destroy is the only RowStatus which can be set.
+                 The others are read-only."
+         ::= { agentLinkDependencyGroupEntry 2 }
+
+    agentLinkDependencyGroupDownstreamPortMask OBJECT-TYPE
+        SYNTAX      AgentPortMask
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+                 "Downstream Port Mask.
+
+                 This mask defines the downstream ports of this group.
+
+                 To obtain port numbers from interface numbers, use the objects
+                 agentPortDot1dBasePort and agentPortIfIndex in the agentPortConfigTable
+                 table."
+        ::= { agentLinkDependencyGroupEntry 3 }
+
+    agentLinkDependencyGroupUpstreamPortMask OBJECT-TYPE
+        SYNTAX      AgentPortMask
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+                 "Upstream Upon Port Mask.
+
+                 This mask defines the upstream ports upon which the downstream ports 
+                 of this group depend.
+
+                 To obtain port numbers from interface numbers, use the objects
+                 agentPortDot1dBasePort and agentPortIfIndex in the agentPortConfigTable
+                 table."
+        ::= { agentLinkDependencyGroupEntry 4 }
+    agentLinkDependencyGroupAction OBJECT-TYPE
+         SYNTAX      INTEGER (0..1)
+         MAX-ACCESS  read-write
+         STATUS      current
+         DESCRIPTION
+                 "Group action refers to action taken by the downstream ports
+                 when the upstream ports go down.
+                     LINK-DOWN(0) downstream ports go down when upstream ports goes down,
+                     LINK-UP(1)   downstream ports go up when upstream ports goes down."
+         ::= { agentLinkDependencyGroupEntry 5 }
+
+    agentLinkDependencyGroupStatTransCounter OBJECT-TYPE
+         SYNTAX      Unsigned32
+         MAX-ACCESS  read-only
+         STATUS      current
+         DESCRIPTION
+                 "This is a count of the number of times the group has change
+                  state as a result of the upstream interfaces go down/up."
+         ::= { agentLinkDependencyGroupEntry 6 }
+
+    agentLinkDependencyGroupStatTransTimeLast OBJECT-TYPE
+         SYNTAX      DisplayString
+         MAX-ACCESS  read-only
+         STATUS      current
+         DESCRIPTION
+                 "This is a last time of the group transition changes."
+         ::= { agentLinkDependencyGroupEntry 7 }
+
+
+    agentSwitchFdbPortClearTable OBJECT-TYPE
+         SYNTAX      SEQUENCE OF AgentSwitchFdbPortClearEntry
+         MAX-ACCESS  not-accessible
+         STATUS      current
+         DESCRIPTION
+                     "This table is used to clear the learned FDB
+                      entries to the specified port."
+         ::= { agentSwitchConfigGroup 38 }
+
+    agentSwitchFdbPortClearEntry OBJECT-TYPE
+         SYNTAX      AgentSwitchFdbPortClearEntry
+         MAX-ACCESS  not-accessible
+         STATUS      current
+         DESCRIPTION
+                     "This table is used to clear the dynamically learned FDB
+                      entries for the specified port."
+         INDEX       { ifIndex }
+         ::= { agentSwitchFdbPortClearTable 1 }
+
+     AgentSwitchFdbPortClearEntry ::=
+         SEQUENCE {
+             agentPortFdbEntriesClear
+                 INTEGER
+         }
+
+     agentPortFdbEntriesClear OBJECT-TYPE
+         SYNTAX      INTEGER {
+                     enable(1),
+                     disable(2)
+                  }
+         MAX-ACCESS  read-write
+         STATUS      current
+         DESCRIPTION
+                     "Use this object to clear the dynamically learned FDB entries
+                      for the specified interface.
+                      This is write-only value. It always returns '1' on request."
+         ::= { agentSwitchFdbPortClearEntry 1 }
+
+
+    agentSwitchFdbVlanClearTable OBJECT-TYPE
+         SYNTAX      SEQUENCE OF AgentSwitchFdbVlanClearEntry
+         MAX-ACCESS  not-accessible
+         STATUS      current
+         DESCRIPTION
+                     "This table is used to clear dynamically learned FDB
+                      entries for the specified VLAN."
+         ::= { agentSwitchConfigGroup 39 }
+
+    agentSwitchFdbVlanClearEntry OBJECT-TYPE
+         SYNTAX      AgentSwitchFdbVlanClearEntry
+         MAX-ACCESS  not-accessible
+         STATUS      current
+         DESCRIPTION
+                     "This table is used to clear dynamically learned FDB
+                      entries for the specified VLAN."
+         INDEX       { dot1qVlanIndex }
+         ::= { agentSwitchFdbVlanClearTable 1 }
+
+     AgentSwitchFdbVlanClearEntry ::=
+         SEQUENCE {
+             agentVlanFdbEntriesClear
+                 INTEGER
+         }
+
+     agentVlanFdbEntriesClear OBJECT-TYPE
+         SYNTAX      INTEGER {
+                     enable(1),
+                     disable(2)
+                  }
+         MAX-ACCESS  read-write
+         STATUS      current
+         DESCRIPTION
+                     "Use this object to clear dynamically learned FDB entries
+                      for the specified VLAN.
+                      This is write-only value. It always returns '1' on request."
+         ::= { agentSwitchFdbVlanClearEntry 1 }
+
+     agentFdbEntriesClearAll OBJECT-TYPE
+         SYNTAX      INTEGER {
+                     enable(1),
+                     disable(2)
+                  }
+         MAX-ACCESS  read-write
+         STATUS      current
+         DESCRIPTION
+                     "Use this object to clear all dynamically learned FDB entries.
+                      This is write-only value. It always returns '1' on request."
+         ::= { agentSwitchConfigGroup 40 }
+
+
+     agentFdbEntriesClearMacAddr OBJECT-TYPE
+         SYNTAX      MacAddress
+         MAX-ACCESS  read-write
+         STATUS      current
+         DESCRIPTION
+                     "Use this object to clear dynamically learned FDB entries which
+                      match the specified MAC or range specified by MAC address(agentFdbEntriesClearMacAddr object)
+                      and mask(agentFdbEntriesClearMacMask object).
+                      To clear the range of addresses both agentFdbEntriesClearMacMask and agentFdbEntriesClearMacAddr should be set 
+                      at the same time. This is write-only value. It always returns '00:00:00:00:00:00' on request."
+         ::= { agentSwitchConfigGroup 41 }
+
+
+     agentFdbEntriesClearMacMask OBJECT-TYPE
+         SYNTAX      MacAddress
+         MAX-ACCESS  read-write
+         STATUS      current
+         DESCRIPTION
+                     "Use this object to clear dynamically learned FDB entries which
+                      match the range specified by MAC address(agentFdbEntriesClearMacAddr object)
+                      and mask(agentFdbEntriesClearMacMask object).
+                      To clear the range of addresses both agentFdbEntriesClearMacMask and agentFdbEntriesClearMacAddr should be set 
+                      at the same time. This is write-only value. It always returns '00:00:00:00:00:00' on request."
+         ::= { agentSwitchConfigGroup 42 }
+         
+    --**************************************************************************************
+    -- agentSwitchKeepaliveGroup
+    --
+    --**************************************************************************************
+
+    agentSwitchKeepaliveGroup                       OBJECT IDENTIFIER ::= { agentSwitchConfigGroup 43 }
+
+
+    agentSwitchKeepaliveState OBJECT-TYPE
+         SYNTAX      INTEGER {
+                     enable  (1),
+                     disable (2)
+                     }
+         MAX-ACCESS  read-write
+         STATUS      current
+         DESCRIPTION
+                     "The keepalive state for the switch.
+
+                     enable  (1) - enables keepalive on the switch.
+                     disable (2) - disables keepalive on the switch.
+
+                     The default switch keepalive state is disabled."
+         ::= { agentSwitchKeepaliveGroup 1 }
+
+    agentSwitchKeepaliveTransmitInterval OBJECT-TYPE
+         SYNTAX      Integer32 (1..10)
+         MAX-ACCESS  read-write
+         STATUS      current
+         DESCRIPTION
+                     "The keepalive state for the port.
+
+                     enable  (1) - enables loop protect on the switch.
+                     disable (2) - disables loop protect on the switch."
+         ::= { agentSwitchKeepaliveGroup 2 }
 
 END

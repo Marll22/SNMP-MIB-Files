@@ -1,11 +1,9 @@
 -- ****************************************************************************
--- Copyright (c) 2019 :
+-- Copyright (c) 2026 :
 -- Westermo Network Technologies AB
--- 640 40 Stora Sundby
--- Sweden
--- url: http://www.westermo.com
+-- url: https://www.westermo.com
 --
--- Contact:  support@westermo.se
+-- Contact:  support@westermo.com
 -- Description: Westermo Common EVENT MIB-file
 --
 -- ****************************************************************************
@@ -20,10 +18,24 @@ IMPORTS
     MODULE-IDENTITY
     FROM SNMPv2-SMI
 
+    TEXTUAL-CONVENTION,
+    TruthValue
+    FROM SNMPv2-TC
+
     MODULE-COMPLIANCE,
     OBJECT-GROUP,
     NOTIFICATION-GROUP
     FROM SNMPv2-CONF
+
+    sysName,
+    sysLocation
+    FROM SNMPv2-MIB
+
+    TruthValue
+    FROM SNMPv2-TC
+
+    hrSystemDate
+    FROM HOST-RESOURCES-MIB
 
     entPhysicalName
     FROM ENTITY-MIB
@@ -41,61 +53,155 @@ IMPORTS
 -- module
 
 event MODULE-IDENTITY
-    LAST-UPDATED "201909030000Z"
+    LAST-UPDATED "202605110000Z"
     ORGANIZATION "Westermo"
     CONTACT-INFO
-    "Copyright (c) 2019:
+    "Copyright (c) 2026:
     Westermo Network Technologies AB
-    640 40 Stora Sundby
-    Sweden
-    url: http://www.westermo.com
+    url: https://www.westermo.com
 
-    Contact:  support@westermo.se
+    Contact:  support@westermo.com
     Description: Westermo Common EVENT MIB-file"
 
     DESCRIPTION
-    "Westermo Common EVENT MIB-file."
+        "Westermo Common EVENT MIB-file."
+
+    REVISION "202605110000Z"
+    DESCRIPTION
+        "Added HealthMonitor Notification"
+
+    REVISION "202603240000Z"
+    DESCRIPTION
+        "Added StormDetect Notification"
+
+    REVISION "202212160000Z"
+    DESCRIPTION
+        "Minor revision.
+        - Including 'eventStatusSummaryAlarm' and 'summaryAlarmTrapEnabled'"
+
+    REVISION "202210050000Z"
+    DESCRIPTION
+        "Major revision.
+        - Including 'sysName','sysLocation' and 'hrSystemDate' in every trap,
+          thus existing traps are redefined.
+        - Introducing text conventions EventTriggerId, EventTriggerType,
+          EventTriggerStatus and EventTriggerMessage to be used in
+          eventStatusTable entries.
+        - Expanding eventStatusTable to hold eventStatusTriggerType,
+          eventStatusTriggerStatus and eventStatusTriggerMessage.
+          The eventStatusGroup is adapted accordingly.
+        - Aligning all traps to be of form 'eventOk' and 'eventWarning',
+          numbering 'eventOk' first and 'eventWarning' second.
+          This implies change of names and possibly semantics
+          for the following traps
+          - powerSupplyOk (formerly powerSupplyHigh)
+            and powerSupplyWarning (formerly powerSupplyLow)
+            Typically no change of semantics, as power trigger typically
+            is configured to give warning when power goes low
+            (alarm condition 'low')
+          - temperatureOk (formerly temperatureHigh)
+            and temperatureWarning (formerly tempereratureLow)
+            Here there may be a semantical change, as the temperature traps now
+            depend whether the temperature trigger is configured to give alarm
+            if a temperature goes above a threshold (alarm condition 'high') or
+            if it goes below a threshold (alarm condition 'low')."
 
     REVISION "201909030000Z"
     DESCRIPTION
-    "Initial revision."
+        "Initial revision."
 
 ::= { common 3 }
 
 
--- ========================================================== ==
+--
+-- Textual Conventions
+--
+
+EventTriggerId ::= TEXTUAL-CONVENTION
+    DISPLAY-HINT "d"
+    STATUS       current
+    DESCRIPTION
+        "The alarm trigger identifier. It unique identifies the identifier
+        with each unit configuration."
+    SYNTAX       Integer32 (1..255)
+
+EventTriggerType ::= TEXTUAL-CONVENTION
+    STATUS       current
+    DESCRIPTION
+        "The alarm trigger type."
+    SYNTAX      INTEGER  {
+       summary(1),
+       ping(2),
+       power(3),
+       temperature(4),
+       ring(5),
+       link(6),
+       storm(7),
+       healthmonitor(8)
+    }
+
+EventTriggerStatus ::= TEXTUAL-CONVENTION
+    STATUS       current
+    DESCRIPTION
+        "The alarm trigger status (ok or warning)."
+    SYNTAX      INTEGER  {
+       ok(1),
+       warning(2)
+    }
+
+EventTriggerMessage ::= TEXTUAL-CONVENTION
+    DISPLAY-HINT "63a"
+    STATUS       current
+    DESCRIPTION
+        "Text describing the reason of the change in trigger state."
+	SYNTAX      OCTET STRING (SIZE (0..63))
+
+-- ---------------------------------------------------------- --
 -- subtrees in the WESTERMO-EVENT-MIB
--- ========================================================== ==
--- ========================================================== ==
+-- ---------------------------------------------------------- --
+-- ---------------------------------------------------------- --
 -- Node top definitions
--- ========================================================== ==
+-- ---------------------------------------------------------- --
 
-eventStatus		        OBJECT IDENTIFIER ::= { event 1 }
-eventConfig 		    OBJECT IDENTIFIER ::= { event 2 }
-eventNotifications	    OBJECT IDENTIFIER ::= { event 3 }
-eventConformance        OBJECT IDENTIFIER ::= { event 4 }
+eventStatus	                    OBJECT IDENTIFIER ::= { event 1 }
+eventConfig 		            OBJECT IDENTIFIER ::= { event 2 }
+eventNotifications	            OBJECT IDENTIFIER ::= { event 3 }
+eventConformance                OBJECT IDENTIFIER ::= { event 4 }
 
-pingNotifications       OBJECT IDENTIFIER ::= { eventNotifications 2 }
-pingNotificationPrefix  OBJECT IDENTIFIER ::= { pingNotifications 0 }
+summaryNotifications            OBJECT IDENTIFIER ::= { eventNotifications 1 }
+summaryNotificationPrefix       OBJECT IDENTIFIER ::= { summaryNotifications 0 }
 
-powerNotifications      OBJECT IDENTIFIER ::= { eventNotifications 3 }
-powerNotificationPrefix OBJECT IDENTIFIER ::= { powerNotifications 0 }
+pingNotifications               OBJECT IDENTIFIER ::= { eventNotifications 2 }
+pingNotificationPrefix          OBJECT IDENTIFIER ::= { pingNotifications 0 }
 
-temperatureNotifications
-                        OBJECT IDENTIFIER ::= { eventNotifications 4 }
-temperatureNotificationPrefix 
-                        OBJECT IDENTIFIER ::= { temperatureNotifications 0 }
+powerNotifications              OBJECT IDENTIFIER ::= { eventNotifications 3 }
+powerNotificationPrefix         OBJECT IDENTIFIER ::= { powerNotifications 0 }
 
--- ========================================================== ==
+temperatureNotifications        OBJECT IDENTIFIER ::= { eventNotifications 4 }
+temperatureNotificationPrefix   OBJECT IDENTIFIER ::= { temperatureNotifications 0 }
+
+ringNotifications               OBJECT IDENTIFIER ::= { eventNotifications 5 }
+ringNotificationPrefix		    OBJECT IDENTIFIER ::= { ringNotifications 0 }
+
+-- linkNotifications               OBJECT IDENTIFIER ::= { eventNotifications 6 }
+-- linkNotificationPrefix          OBJECT IDENTIFIER ::= { linkNotifications 0 }
+
+stormDetectNotification         OBJECT IDENTIFIER ::= { eventNotifications 7 }
+stormDetectNotificationPrefix   OBJECT IDENTIFIER ::= { stormDetectNotification 0 }
+
+healthMonitorNotification         OBJECT IDENTIFIER ::= { eventNotifications 8 }
+healthMonitorNotificationPrefix   OBJECT IDENTIFIER ::= { healthMonitorNotification 0 }
+
+-- ---------------------------------------------------------- --
 -- the eventStatusTable
--- ========================================================== ==
+-- ---------------------------------------------------------- --
 
 eventStatusTable OBJECT-TYPE
     SYNTAX      SEQUENCE OF EventStatusEntry
     MAX-ACCESS  not-accessible
     STATUS      current
     DESCRIPTION
-    "Table containing a list of event trigger id's."
+        "Table containing a list of event trigger id's."
 ::= { eventStatus 1 }
 
 eventStatusEntry OBJECT-TYPE
@@ -103,110 +209,318 @@ eventStatusEntry OBJECT-TYPE
     MAX-ACCESS  not-accessible
     STATUS      current
     DESCRIPTION
-    "The row containing information for a specific event trigger"
+        "The row containing information for a specific event trigger"
     INDEX        { eventStatusTriggerId }
 ::= { eventStatusTable 1 }
 
 EventStatusEntry ::=
     SEQUENCE {
-        eventStatusTriggerId Integer32
+        eventStatusTriggerId EventTriggerId,
+        eventStatusTriggerType EventTriggerType,
+        eventStatusTriggerStatus EventTriggerStatus,
+        eventStatusTriggerMessage EventTriggerMessage
     }
 
 eventStatusTriggerId OBJECT-TYPE
-    SYNTAX      Integer32 (0..255)
+    SYNTAX      EventTriggerId
     MAX-ACCESS  read-only
     STATUS      current
     DESCRIPTION
-    "Event trigger id"
+        "Event trigger id"
 ::= { eventStatusEntry 1 }
 
--- ========================================================== ==
--- Notifications
--- ========================================================== ==
-
--- ========================================================== ==
--- Ping notification
--- ========================================================== ==
-
-pingNotificationOK NOTIFICATION-TYPE
-    OBJECTS     { eventStatusTriggerId }
+eventStatusTriggerType OBJECT-TYPE
+    SYNTAX      EventTriggerType
+    MAX-ACCESS  read-only
     STATUS      current
     DESCRIPTION
-    "Notification associated with eventStatusTriggerId"
+        "Event trigger type (link trigger, ring trigger, ...)"
+::= { eventStatusEntry 2 }
+
+eventStatusTriggerStatus OBJECT-TYPE
+    SYNTAX      EventTriggerStatus
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Event trigger Status (Ok or Warning)"
+::= { eventStatusEntry 3 }
+
+eventStatusTriggerMessage OBJECT-TYPE
+    SYNTAX      EventTriggerMessage
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Event trigger Status Message"
+::= { eventStatusEntry 4 }
+
+eventStatusSummaryAlarm OBJECT-TYPE
+    SYNTAX  INTEGER {
+                    ok(1),         -- None of the configured alarm
+                                   -- sources reports alarm condition.
+                                   -- Alternatively, no alarm source
+                                   -- is configured.
+                    warning(2)    -- At least one of the configured
+                                   -- alarm sources reports alarm
+                                   -- condition.
+      }
+    MAX-ACCESS    read-only
+    STATUS  current
+    DESCRIPTION
+   "The eventStatusSummaryAlarm reports ''warning'' when at least one
+   of the configured alarm/event sources reports alarm condition.
+   WeOS supports an extensive set of alarm/event sources and a
+   flexible alarm handling framework.
+   The sources affecting the eventStatusSummaryAlarm are those
+   configured to affect the unit's status LED, typically
+   labeled ''ON'' and located on the unit's front panel."
+    ::= { eventStatus 2 }
+
+-- ---------------------------------------------------------- --
+-- Configuration
+-- ---------------------------------------------------------- --
+
+eventConfigSummaryTrapEnabled OBJECT-TYPE
+    SYNTAX  TruthValue
+    MAX-ACCESS    read-write
+    STATUS  current
+    DESCRIPTION
+        "Enable/Disable support for sending summaryAlarm traps.
+        True(1) if summaryAlarm traps are enabled.
+        False(2) if summaryAlarm traps are disabled.
+        Traps will be sent if (and only if) the eventStatusSummaryAlarm
+        changes status ('warning => ok' or 'ok => warning')."
+    ::=  { eventConfig 1 }
+
+-- ---------------------------------------------------------- --
+-- Notifications
+-- ---------------------------------------------------------- --
+
+summaryNotificationOK NOTIFICATION-TYPE
+    OBJECTS     {
+        sysName, sysLocation, hrSystemDate, eventStatusSummaryAlarm
+    }
+    STATUS      current
+    DESCRIPTION
+        "Notification that this summary-trigger reach state OK."
+::= { summaryNotificationPrefix 1 }
+
+summaryNotificationWarning NOTIFICATION-TYPE
+    OBJECTS     {
+        sysName, sysLocation, hrSystemDate, eventStatusSummaryAlarm
+    }
+    STATUS      current
+    DESCRIPTION
+        "Notification that this summary-trigger reach state Warning
+    (i.e. this is an alarm indication)."
+::= { summaryNotificationPrefix 2 }
+
+-- ---------------------------------------------------------- --
+-- Ping notification
+-- ---------------------------------------------------------- --
+
+pingNotificationOK NOTIFICATION-TYPE
+    OBJECTS     {
+        sysName, sysLocation, hrSystemDate,
+        eventStatusTriggerId, eventStatusTriggerType, eventStatusTriggerStatus,
+        eventStatusTriggerMessage
+    }
+    STATUS      current
+    DESCRIPTION
+        "Notification that this ping-trigger reach state OK."
 ::= { pingNotificationPrefix 1 }
 
 pingNotificationWarning NOTIFICATION-TYPE
-    OBJECTS     { eventStatusTriggerId }
+    OBJECTS     {
+        sysName, sysLocation, hrSystemDate,
+        eventStatusTriggerId, eventStatusTriggerType, eventStatusTriggerStatus,
+        eventStatusTriggerMessage
+    }
     STATUS      current
     DESCRIPTION
-    "Notification associated with eventStatusTriggerId"
+        "Notification that this ping-trigger reach state Warning
+    (i.e. this is an alarm indication)."
 ::= { pingNotificationPrefix 2 }
 
--- ========================================================== ==
+-- ---------------------------------------------------------- --
 -- Power notification
--- ========================================================== ==
+-- ---------------------------------------------------------- --
 
-powerSupplyHigh NOTIFICATION-TYPE
-    OBJECTS     { entPhysicalName, entPhySensorValue }
+powerSupplyOk NOTIFICATION-TYPE
+    OBJECTS     {
+        sysName, sysLocation, hrSystemDate,
+        eventStatusTriggerId, eventStatusTriggerType, eventStatusTriggerStatus,
+        eventStatusTriggerMessage, entPhysicalName, entPhySensorValue
+    }
     STATUS      current
     DESCRIPTION
-    "Notification associated with power sensor state."
+        "Notification that this power-trigger reach state OK."
 ::= { powerNotificationPrefix 1 }
 
-powerSupplyLow NOTIFICATION-TYPE
-    OBJECTS     { entPhysicalName, entPhySensorValue }
+powerSupplyWarning NOTIFICATION-TYPE
+    OBJECTS     {
+        sysName, sysLocation, hrSystemDate,
+        eventStatusTriggerId, eventStatusTriggerType, eventStatusTriggerStatus,
+        eventStatusTriggerMessage, entPhysicalName, entPhySensorValue
+    }
     STATUS      current
     DESCRIPTION
-    "Notification associated with power sensor state."
+        "Notification that this power-trigger reach state Warning
+        (i.e. this is an alarm indication)."
 ::= { powerNotificationPrefix 2 }
 
--- ========================================================== ==
+-- ---------------------------------------------------------- --
 -- Temperature notification
--- ========================================================== ==
+-- ---------------------------------------------------------- --
 
-temperatureHigh NOTIFICATION-TYPE
-    OBJECTS     { 
-        entPhysicalName, 
-        entPhySensorValue, 
-        entPhySensorScale, 
-        entPhySensorPrecision
+temperatureOk NOTIFICATION-TYPE
+    OBJECTS     {
+        sysName, sysLocation, hrSystemDate,
+        eventStatusTriggerId, eventStatusTriggerType, eventStatusTriggerStatus,
+        eventStatusTriggerMessage, entPhysicalName, entPhySensorValue,
+        entPhySensorScale, entPhySensorPrecision
     }
     STATUS      current
-    DESCRIPTION 
-    "Notification associated with temperature sensor state."
+    DESCRIPTION
+        "Notification that this temperature-trigger reaches state OK."
 ::= { temperatureNotificationPrefix 1 }
 
-temperatureLow NOTIFICATION-TYPE
-    OBJECTS     { 
-        entPhysicalName, 
-        entPhySensorValue, 
-        entPhySensorScale, 
-        entPhySensorPrecision
+temperatureWarning NOTIFICATION-TYPE
+    OBJECTS     {
+        sysName, sysLocation, hrSystemDate,
+        eventStatusTriggerId, eventStatusTriggerType, eventStatusTriggerStatus,
+        eventStatusTriggerMessage, entPhysicalName, entPhySensorValue,
+        entPhySensorScale, entPhySensorPrecision
     }
     STATUS      current
-    DESCRIPTION 
-    "Notification associated with temperature sensor state."
+    DESCRIPTION
+        "Notification that this temperature-trigger reach state Warning
+        (i.e. this is an alarm indication)."
 ::= { temperatureNotificationPrefix 2 }
 
--- ========================================================== ==
+ -- ---------------------------------------------------------- --
+ -- Ring notification
+ -- ---------------------------------------------------------- --
+
+ringNotificationOK NOTIFICATION-TYPE
+    OBJECTS     {
+        sysName, sysLocation, hrSystemDate,
+        eventStatusTriggerId, eventStatusTriggerType, eventStatusTriggerStatus,
+        eventStatusTriggerMessage
+    }
+    STATUS      current
+    DESCRIPTION
+        "Notification that this ring-trigger reach state OK."
+::= { ringNotificationPrefix 1 }
+
+ringNotificationWarning NOTIFICATION-TYPE
+    OBJECTS     {
+        sysName, sysLocation, hrSystemDate,
+        eventStatusTriggerId, eventStatusTriggerType, eventStatusTriggerStatus,
+        eventStatusTriggerMessage
+    }
+    STATUS      current
+    DESCRIPTION
+        "Notification that this ring-trigger reach state Warning
+        (i.e. this is an alarm indication)."
+::= { ringNotificationPrefix 2 }
+
+-- ---------------------------------------------------------- --
+-- Storm detection notifications
+-- ---------------------------------------------------------- --
+
+    stormDetectOK NOTIFICATION-TYPE
+        OBJECTS     {
+            sysName, sysLocation, hrSystemDate,
+            eventStatusTriggerId, eventStatusTriggerType, eventStatusTriggerStatus,
+            eventStatusTriggerMessage
+        }
+        STATUS      current
+        DESCRIPTION
+             "Notification that this storm detection trigger reaches state OK."
+    ::= { stormDetectNotificationPrefix 1 }
+
+    stormDetectWarning NOTIFICATION-TYPE
+        OBJECTS     {
+            sysName, sysLocation, hrSystemDate,
+            eventStatusTriggerId, eventStatusTriggerType, eventStatusTriggerStatus,
+            eventStatusTriggerMessage
+        }
+        STATUS      current
+        DESCRIPTION
+            "Notification that this storm detection trigger reaches state Warning.
+            (i.e. this is an alarm indication)."
+    ::= { stormDetectNotificationPrefix 2 }
+
+-- ---------------------------------------------------------- --
+-- Health monitor notifications
+-- ---------------------------------------------------------- --
+
+    healthMonitorOK NOTIFICATION-TYPE
+        OBJECTS     {
+            sysName, sysLocation, hrSystemDate,
+            eventStatusTriggerId, eventStatusTriggerType, eventStatusTriggerStatus,
+            eventStatusTriggerMessage
+        }
+        STATUS      current
+        DESCRIPTION
+             "Notification that this health monitor trigger reaches state OK."
+    ::= { healthMonitorNotificationPrefix 1 }
+
+    healthMonitorWarning NOTIFICATION-TYPE
+        OBJECTS     {
+            sysName, sysLocation, hrSystemDate,
+            eventStatusTriggerId, eventStatusTriggerType, eventStatusTriggerStatus,
+            eventStatusTriggerMessage
+        }
+        STATUS      current
+        DESCRIPTION
+            "Notification that this health monitor trigger reaches state Warning.
+            (i.e. this is an alarm indication)."
+    ::= { healthMonitorNotificationPrefix 2 }
+
+
+-- ---------------------------------------------------------- --
 -- Event conformance information
--- ========================================================== ==
+-- ---------------------------------------------------------- --
 
 eventGroups      OBJECT IDENTIFIER ::= { eventConformance 1 }
 eventCompliances OBJECT IDENTIFIER ::= { eventConformance 2 }
 
--- ========================================================== ==
+-- ---------------------------------------------------------- --
 -- Units of conformance
--- ========================================================== ==
+-- ---------------------------------------------------------- --
 
 eventStatusGroup OBJECT-GROUP
     OBJECTS {
-        eventStatusTriggerId
+        eventStatusTriggerId,
+        eventStatusTriggerType,
+        eventStatusTriggerStatus,
+        eventStatusTriggerMessage,
+        eventStatusSummaryAlarm
     }
     STATUS current
     DESCRIPTION
-   "Event status group."
+        "Event status group."
 ::= { eventGroups 1 }
+
+eventConfigGroup OBJECT-GROUP
+    OBJECTS {
+        eventConfigSummaryTrapEnabled
+    }
+    STATUS current
+    DESCRIPTION
+        "Event config group."
+::= { eventGroups 2 }
+
+summaryStatusGroup NOTIFICATION-GROUP
+    NOTIFICATIONS {
+        summaryNotificationOK,
+        summaryNotificationWarning
+    }
+    STATUS  current
+    DESCRIPTION
+        "Summary status group."
+::= { eventGroups 3 }
 
 pingStatusGroup NOTIFICATION-GROUP
     NOTIFICATIONS {
@@ -215,44 +529,76 @@ pingStatusGroup NOTIFICATION-GROUP
     }
     STATUS  current
     DESCRIPTION
-   "Ping status group."
-::= { eventGroups 2 }
+        "Ping status group."
+::= { eventGroups 4 }
 
 powerStatusGroup NOTIFICATION-GROUP
     NOTIFICATIONS {
-        powerSupplyHigh,
-        powerSupplyLow
+        powerSupplyOk,
+        powerSupplyWarning
     }
     STATUS  current
     DESCRIPTION
-   "Power status group."
-::= { eventGroups 3 }
+        "Power status group."
+::= { eventGroups 5 }
 
 temperatureStatusGroup NOTIFICATION-GROUP
     NOTIFICATIONS {
-        temperatureHigh,
-        temperatureLow
+        temperatureOk,
+        temperatureWarning
     }
     STATUS  current
     DESCRIPTION
-   "Temperature status group."
-::= { eventGroups 4 }
+        "Temperature status group."
+::= { eventGroups 6 }
 
--- ========================================================== ==
+ringStatusGroup NOTIFICATION-GROUP
+    NOTIFICATIONS {
+        ringNotificationOK,
+        ringNotificationWarning
+    }
+    STATUS  current
+    DESCRIPTION
+        "Ring status group."
+::= { eventGroups 7 }
+
+stormDetectGroup NOTIFICATION-GROUP
+    NOTIFICATIONS {
+        stormDetectOK,
+        stormDetectWarning
+    }
+    STATUS  current
+    DESCRIPTION
+        "Storm detection status group."
+::= { eventGroups 8 }
+
+healthMonitorGroup NOTIFICATION-GROUP
+    NOTIFICATIONS {
+        healthMonitorOK,
+        healthMonitorWarning
+    }
+    STATUS  current
+    DESCRIPTION
+        "Health monitor status group."
+::= { eventGroups 9 }
+
+-- ---------------------------------------------------------- --
 -- Compliance statements
--- ========================================================== ==
+-- ---------------------------------------------------------- --
 
 eventCompliance MODULE-COMPLIANCE
     STATUS  current
     DESCRIPTION
-    "The compliance statement for SNMP entities that implement
-    the Westermo Event MIB."
+        "The compliance statement for SNMP entities that implement
+        the Westermo Event MIB."
     MODULE
     MANDATORY-GROUPS {
+        summaryStatusGroup,
         eventStatusGroup,
         pingStatusGroup,
-        powerStatusGroup, 
-        temperatureStatusGroup
+        powerStatusGroup,
+        temperatureStatusGroup,
+        ringStatusGroup
     }
     ::= { eventCompliances 1 }
 

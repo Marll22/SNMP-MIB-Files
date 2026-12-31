@@ -18,7 +18,7 @@ IMPORTS
     FROM SNMPv2-TC;
 
 openGearFrameMib MODULE-IDENTITY
-  LAST-UPDATED "201404041200Z"
+  LAST-UPDATED "202109281200Z"
   ORGANIZATION "www.rossvideo.org"
   CONTACT-INFO
     "postal:   Ross Video Limited
@@ -27,6 +27,18 @@ openGearFrameMib MODULE-IDENTITY
                Canada
 
      email:    support@rossvideo.com"
+  DESCRIPTION
+    "Adding support for updated Power Supplies."
+  REVISION     "202109281200Z"
+  DESCRIPTION
+    "Improved PSU alarms."
+  REVISION     "201907171200Z"
+  DESCRIPTION
+    "Added new fields for Frame Glow and support for OGX Frame."
+  REVISION     "201805081200Z"
+  DESCRIPTION
+    "Added network switch port speed parameter."
+  REVISION     "201603181200Z"
   DESCRIPTION
     "Fix another error relating to OG3 PSU status"
   REVISION     "201404011200Z"
@@ -164,7 +176,8 @@ OpenGearFrameEntry ::= SEQUENCE {
     openGearFrameSerialNumber   DisplayString,
     openGearFrameBoardSN        DisplayString,
     openGearFrameMACAddress     DisplayString,
-    openGearFrameFirmwareRev    DisplayString
+    openGearFrameFirmwareRev    DisplayString,
+    openGearFrameProductName    DisplayString
 }
 
 openGearFrameIndex    OBJECT-TYPE
@@ -256,6 +269,13 @@ openGearFrameFirmwareRev    OBJECT-TYPE
       "The version number of the firmware in this frame."
     ::= { openGearFrameEntry 11 }
 
+openGearFrameProductName    OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+      "The product name of the frame."
+    ::= { openGearFrameEntry 12 }
 --
 --  Table of Hardware Info
 --
@@ -295,8 +315,8 @@ OpenGearFrameHardwareEntry ::= SEQUENCE {
     openGearFrameAVRState         INTEGER,
     openGearFrameMidPlaneId       Integer32,
     openGearDataSafeState         INTEGER,
-    openGearPSU1Status            INTEGER,
-    openGearPSU2Status            INTEGER
+    openGearFanCtrlID             INTEGER,
+    openGearFramePowerCap         INTEGER
 }
 
 openGearFrameStatus    OBJECT-TYPE
@@ -308,16 +328,18 @@ openGearFrameStatus    OBJECT-TYPE
        Any nonzero value indicates an error condition.  The status value
        is a bitfield, where each bit represents a different error:
           0x0001 - the fan door has been open too long.
-          0x0002 - a power supply fuse has blown
-          0x0004 - there is a power supply fault (typically no mains supply)
-          0x0008 - power supply is overloaded
-          0x0010 - a power-supply fan has stalled
+          0x0002 - psu fuse blown.
+          0x0004 - psu fault.
+          0x0008 - psu is overloaded
+          0x0010 - psu fan has stalled
           0x0020 - a frame-door fan has stalled
           0x0040 - error condition(s) reported by card(s)
        The following additional bits apply to OG3-FR high power frame only:
           0x0080 - the reference card is missing/faulty
-          0x0100 - an AC line cord is unplugged
-          0x0200 - one of the power supplies is switched OFF
+          0x0100 - psu AC missing
+          0x0200 - psu power off
+          0x0400 - psu is overloaded
+          0x0800 - card warning
        "
     ::= { openGearFrameHardwareEntry 1 }
 
@@ -451,29 +473,21 @@ openGearDataSafeState    OBJECT-TYPE
       "Indicates if there is a new card is inserted."
     ::= { openGearFrameHardwareEntry 15 }
 
-openGearPSU1Status    OBJECT-TYPE
-    SYNTAX      INTEGER  {
-      present     (1),
-      notPresent  (2),
-      missing     (4)
-    }
+openGearFanCtrlID    OBJECT-TYPE
+    SYNTAX      Integer32
     MAX-ACCESS  read-only
     STATUS      current
     DESCRIPTION
-      "The presence/absence status of the power supply unit PSU1."
-    ::= { openGearFrameHardwareEntry 16 }
+      "The frame's fan controller ID."
+    ::= { openGearFrameHardwareEntry 18 }
 
-openGearPSU2Status    OBJECT-TYPE
-    SYNTAX      INTEGER  {
-      present     (1),
-      notPresent  (2),
-      missing     (4)
-    }
+openGearFramePowerCap    OBJECT-TYPE
+    SYNTAX      Integer32
     MAX-ACCESS  read-only
     STATUS      current
     DESCRIPTION
-      "The presence/absence status of the power supply unit PSU2."
-    ::= { openGearFrameHardwareEntry 17 }
+      "The frame's power capacity per slot."
+    ::= { openGearFrameHardwareEntry 19 }
 
 --
 --  Table of Power readings
@@ -513,7 +527,11 @@ OpenGearFramePowerEntry ::= SEQUENCE {
     openGearFramePSU1SoftwareRev DisplayString,
     openGearFramePSU2SoftwareRev DisplayString,
     openGearFramePSU1Current75  Integer32,
-    openGearFramePSU2Current75  Integer32
+    openGearFramePSU2Current75  Integer32,
+    openGearPSU1Status          Integer32,
+    openGearPSU2Status          Integer32,
+    openGearPSU1FanRPM          DisplayString,
+    openGearPSU2FanRPM          DisplayString
 }
 
 openGearFramePower    OBJECT-TYPE
@@ -642,6 +660,84 @@ openGearFramePSU2Current75    OBJECT-TYPE
       "The -7.5V current reading (mA) from power supply 2.
        This will read 0 if there is no power supply in slot 2."
     ::= { openGearFramePowerEntry 15 }
+
+openGearPSU1Status    OBJECT-TYPE
+    SYNTAX      INTEGER  {
+      present     (1),
+      notPresent  (2),
+      missing     (4),
+      fault       (8),
+      fanFault    (16),
+      fuseBlown   (32),
+      acMissing   (64),
+      powerOff    (128),
+      alarmMasked (256),
+      incompatible (512)
+    }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+      "The status of the power supply unit PSU1.  The status value
+       is a bitfield, where each bit represents a different error:
+          0x0001 - the psu is present.
+          0x0002 - the psu is not present (alarm masked).
+          0x0004 - the psu is not present.
+          0x0008 - there is a power supply fault (typically no mains supply)
+          0x0010 - there is a power-supply fan fault
+          0x0020 - the power supply fuse has blown
+          0x0040 - the AC line cord is unplugged
+          0x0080 - the power supply is switched OFF
+          0x0100 - an alarm has been masked
+          0x0200 - psu is incompatible with frame
+       "
+    ::= { openGearFramePowerEntry 16 }
+
+openGearPSU2Status    OBJECT-TYPE
+    SYNTAX      INTEGER  {
+      present     (1),
+      notPresent  (2),
+      missing     (4),
+      fault       (8),
+      fanFault    (16),
+      fuseBlown   (32),
+      acMissing   (64),
+      powerOff    (128),
+      alarmMasked (256),
+      incompatible (512)
+    }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+      "The status of the power supply unit PSU2.  The status value
+       is a bitfield, where each bit represents a different error:
+          0x0001 - the psu is present.
+          0x0002 - the psu is not present (alarm masked).
+          0x0004 - the psu is not present.
+          0x0008 - there is a power supply fault (typically no mains supply)
+          0x0010 - there is a power-supply fan fault
+          0x0020 - the power supply fuse has blown
+          0x0040 - the AC line cord is unplugged
+          0x0080 - the power supply is switched OFF
+          0x0100 - an alarm has been masked
+          0x0200 - psu is incompatible with frame
+       "
+    ::= { openGearFramePowerEntry 17 }
+
+openGearPSU1FanRPM      OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+      "RPM of Power supply fans."
+    ::= { openGearFramePowerEntry 18 }
+
+openGearPSU2FanRPM      OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+      "RPM of Power supply fans."
+    ::= { openGearFramePowerEntry 19 }
 
 --
 --  Table of Setup parameters
@@ -2668,7 +2764,8 @@ openGearFrameSwitchEntry     OBJECT-TYPE
 
   OpenGearFrameSwitchEntry ::= SEQUENCE {
     openGearFrameSwitchIndex        Unsigned32,
-    openGearFramePortStatusArray             INTEGER
+    openGearFramePortStatusArray    INTEGER,
+    openGearFramePortSpeedArray     INTEGER
   }
 
 openGearFrameSwitchIndex   OBJECT-TYPE
@@ -2692,8 +2789,104 @@ openGearFramePortStatusArray    OBJECT-TYPE
   STATUS      current
   DESCRIPTION
   "link status for port"
-  DEFVAL  { notify }
+  DEFVAL  { noLink }
   ::= { openGearFrameSwitchEntry 2 }
+
+openGearFramePortSpeedArray    OBJECT-TYPE
+  SYNTAX      INTEGER  {
+    speed1000Mbps    (0),
+    speed100Mbps     (1),
+    speed10Mbps      (2)
+  }
+  MAX-ACCESS  read-write
+  STATUS      current
+  DESCRIPTION
+  "link speed for port"
+  DEFVAL  { speed1000Mbps }
+  ::= { openGearFrameSwitchEntry 4 }
+
+--
+--  Table of Frame Glow parameters
+--
+openGearFrameGlowTable     OBJECT-TYPE
+    SYNTAX      SEQUENCE OF OpenGearFrameGlowEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+      "A table containing Frame Glow setup parameters for all openGear frames at this node."
+    ::= { openGearFrameObjects 28 }
+
+openGearFrameGlowEntry     OBJECT-TYPE
+    SYNTAX      OpenGearFrameGlowEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+      "A conceptual row within 'openGearFrameGlowTable'."
+    INDEX       { openGearFrameIndex }
+    ::= { openGearFrameGlowTable 1 }
+
+OpenGearFrameGlowEntry ::= SEQUENCE {
+    openGearFrameGlowUse                INTEGER,
+    openGearFrameGlowLocateFrame        INTEGER,
+    openGearFrameGlowTheme              INTEGER,
+    openGearFrameGlowFlashOnError       INTEGER
+}
+
+openGearFrameGlowUse    OBJECT-TYPE
+  SYNTAX      INTEGER  {
+    off  (0),
+    frameStatus (1),
+    solidColor (2)
+  }
+  MAX-ACCESS  read-write
+  STATUS      current
+  DESCRIPTION
+    "To control the Frame Glow LED usage."
+  DEFVAL  { solidColor }
+  ::= { openGearFrameGlowEntry 1 }
+
+openGearFrameGlowLocateFrame    OBJECT-TYPE
+  SYNTAX      INTEGER  {
+    off  (0),
+    on (1)
+  }
+  MAX-ACCESS  read-write
+  STATUS      current
+  DESCRIPTION
+    "Use the Frame Glow LED to locate the frame."
+  DEFVAL  { off }
+  ::= { openGearFrameGlowEntry 2 }
+
+openGearFrameGlowTheme    OBJECT-TYPE
+  SYNTAX      INTEGER  {
+    custom      (0),
+    default     (1),
+    traditional (2),
+    cool        (3),
+    americana   (4),
+    fall        (5),
+    purpleHaze (6),
+    paintSpill (7),
+    ultrix      (8)
+  }
+  MAX-ACCESS  read-write
+  STATUS      current
+  DESCRIPTION
+    "To control the Frame Glow LED color theme."
+  DEFVAL  { default }
+  ::= { openGearFrameGlowEntry 3 }
+
+openGearFrameGlowFlashOnError    OBJECT-TYPE
+  SYNTAX      INTEGER  {
+    off  (0),
+    on (1)
+  }
+  MAX-ACCESS  read-write
+  STATUS      current
+  DESCRIPTION
+    "Flash the Frame Glow LED on error condition."
+  DEFVAL  { off }
+  ::= { openGearFrameGlowEntry 4 }
 
 --
 -- Conformance
@@ -2734,6 +2927,7 @@ openGearFrameInfoGroup OBJECT-GROUP
     openGearFrameBoardSN,
     openGearFrameMACAddress,
     openGearFrameFirmwareRev,
+    openGearFrameProductName,
     openGearFrameStatus,
     openGearFrameFanDoor,
     openGearFrameFanSpeed,
@@ -2751,6 +2945,10 @@ openGearFrameInfoGroup OBJECT-GROUP
     openGearDataSafeState,
     openGearPSU1Status,
     openGearPSU2Status,
+    openGearPSU1FanRPM,
+    openGearPSU2FanRPM,
+    openGearFanCtrlID,
+    openGearFramePowerCap,
     openGearFramePower,
     openGearFramePSU1Current,
     openGearFramePSU2Current,
@@ -2763,7 +2961,7 @@ openGearFrameInfoGroup OBJECT-GROUP
     openGearFramePSU1Serial,
     openGearFramePSU2Serial,
     openGearFramePSU1SoftwareRev,
-    openGearFramePSU1SoftwareRev,
+    openGearFramePSU2SoftwareRev,
     openGearFramePSU1Current75,
     openGearFramePSU2Current75,
     openGearActionOnCardFault,
@@ -2871,7 +3069,14 @@ openGearFrameInfoGroup OBJECT-GROUP
     openGearSlot19DataSafeDisable,
     openGearSlot20DataSafeDisable,
     openGearDataSafeForceUpdate,
-    openGearMaskDataSafeWarning
+    openGearMaskDataSafeWarning,
+    openGearFramePortStatusArray,
+    openGearFramePortSpeedArray,
+    openGearFrameGlowUse,
+    openGearFrameGlowLocateFrame,
+    openGearFrameGlowTheme,
+    openGearFrameGlowFlashOnError
+
   }
   STATUS  current
   DESCRIPTION
