@@ -72,11 +72,11 @@ into the corresponding manufacturer `OIDS.csv` files.
 ## Coverage
 
 - Manufacturers covered: **1436**
-- OID rows written (including enterprise roots): **2873421**
-- Unique numeric OIDs: **2608339**
+- OID rows written (including enterprise roots): **2876095**
+- Unique numeric OIDs: **2611013**
 - MIB files processed: **22403**
 - IANA PEN records: **68250**
-- Web-documented OID rows (`kind=web-documented`): **15738**
+- Web-documented OID rows (`kind=web-documented`): **15730**
 
 ## Top manufacturers by OID count
 
@@ -90,7 +90,7 @@ into the corresponding manufacturer `OIDS.csv` files.
 | 6 | [Metaswitch](M/Metaswitch/) | 91994 |
 | 7 | [Nortel](N/Nortel/) | 90565 |
 | 8 | [Alcatel](A/Alcatel/) | 81477 |
-| 9 | [Huawei](H/Huawei/) | 68786 |
+| 9 | [Huawei](H/Huawei/) | 71460 |
 | 10 | [LANCOM](L/LANCOM/) | 51265 |
 | 11 | [IBM](I/IBM/) | 47350 |
 | 12 | [H3C](H/H3C/) | 43369 |
