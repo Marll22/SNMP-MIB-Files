@@ -1,0 +1,1695 @@
+--
+-- SVN: $Rev: 33131 $ - $Date: 2013-05-23 13:18:19 +0200 (to, 23 mai 2013) $
+--
+
+VIGW-PLAT-VIDEO-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+  MODULE-IDENTITY, OBJECT-TYPE, Integer32, Unsigned32
+    FROM SNMPv2-SMI
+  DisplayString, TEXTUAL-CONVENTION, TruthValue
+    FROM SNMPv2-TC
+  OBJECT-GROUP, MODULE-COMPLIANCE
+    FROM SNMPv2-CONF
+  vigwPlatformMIBs
+    FROM VIGW-BASE-MIB
+  AlarmStatus, Uint32
+    FROM VIGW-TC-MIB;
+
+
+vigwPlatformVideoMIB MODULE-IDENTITY
+  LAST-UPDATED  "201305230000Z" -- May 23, 2013
+  ORGANIZATION  "N.A."
+  CONTACT-INFO  "N.A."  
+  DESCRIPTION   "This MIB module describes objects to control
+                 video handling entities within a product."
+		                                       
+  REVISION      "201305230000Z" -- May 23, 2013                          
+  DESCRIPTION   "Added videoMonitorObjects"
+  
+  REVISION      "201207270000Z"  -- July 27, 2012
+  DESCRIPTION   "Added MIBs for test image configuration."
+
+  REVISION      "201007010000Z"  -- July 1, 2010
+  DESCRIPTION   "Updated unit of videoStatDelayPeriod."
+
+  REVISION      "201006240000Z"  -- June 24, 2010
+  DESCRIPTION   "Added videoEmbVbiDataWssEnable and videoEmbVbiDataWssPresent."
+
+  REVISION      "201005100000Z"  -- May 10, 2010
+  DESCRIPTION   "Added lossless to videoJp2kDecWaveletTransformType."
+                          
+  REVISION      "201003040000Z"  -- March 4, 2010
+  DESCRIPTION   "Changed videoJp2kEncMode and videoJp2kDecMode syntax."
+
+  REVISION      "201002220000Z"  -- February 22, 2010
+  DESCRIPTION   "Added statistics on delay."
+
+  REVISION      "200912160000Z"  -- December 16, 2009
+  DESCRIPTION   "Version 0.17 beta:
+                Added iptrMultiReceive to GlobalVPortType."
+
+  REVISION      "200911230000Z"  -- November 23, 2009
+  DESCRIPTION   "Version 0.15 beta:
+                Added videoPhysPortIsEnabled and 
+                videoPhysPortAcceptedFormat to VideoPhysPortEntry."
+
+  REVISION      "200909090000Z"  -- September 9, 2009
+  DESCRIPTION   "Version 0.13 beta:
+                Merged the enable functionality previously found in 
+                videoJp2kEncEnable into videoJp2kEncMode. The 
+                videoJp2kEncEnable parameter has been kept as read-only.
+                Added new video formats and removed unused video formats
+                from the videoFormat parameter."
+                 
+  REVISION      "200907240000Z"  -- July 24, 2009
+  DESCRIPTION   "Version 0.11 beta:
+                 Added videoJp2kEncMaxTotalBitrate. Changed
+                 videoJp2kEncMaxComprBitrate to read-only."
+
+  REVISION      "200906240000Z"  -- June 24, 2009
+  DESCRIPTION   "Version 0.9 beta:
+                 Added VPS. Added SDID to ancillary data entry. Ancillary
+                 data DID and SDID are now offset by +1. Generalised
+                 descriptions."
+                 
+  REVISION      "200906090000Z"  -- June 9, 2009
+  DESCRIPTION   "Version 0.7 beta:
+                 Added 'notApplicable' to videoPhysPortOut3GMode."
+                 
+  REVISION      "200906050000Z"  -- June 5, 2009
+  DESCRIPTION   "Version 0.5 beta:
+                 Added GlobalVPortType 'null'."
+                 
+  REVISION      "200904140000Z"  -- April 14, 2009
+  DESCRIPTION   "Version 0.3 beta:
+                 Updates."
+                 
+  REVISION      "200904040000Z"  -- April 4, 2009
+  DESCRIPTION   "Version 0.1 beta:
+                 Initial draft version."
+  ::= { vigwPlatformMIBs 4 }
+
+
+videoNotifications OBJECT IDENTIFIER ::= { vigwPlatformVideoMIB 0 }
+videoObjects       OBJECT IDENTIFIER ::= { vigwPlatformVideoMIB 1 }
+videoConformance   OBJECT IDENTIFIER ::= { vigwPlatformVideoMIB 2 }
+
+videoPhysObjects   OBJECT IDENTIFIER ::= { videoObjects 2 }
+videoEncObjects    OBJECT IDENTIFIER ::= { videoObjects 3 }
+videoDecObjects    OBJECT IDENTIFIER ::= { videoObjects 4 }
+videoEmbeddedObjects OBJECT IDENTIFIER ::= { videoObjects 5 }
+videoStatObjects OBJECT IDENTIFIER ::= { videoObjects 6 }
+videoMonitorObjects OBJECT IDENTIFIER ::= {videoObjects 7}
+
+--
+-- Textual conventions
+--
+
+GlobalVPortId ::= TEXTUAL-CONVENTION
+  DISPLAY-HINT  "x"
+  STATUS        current
+  DESCRIPTION
+          "Defines an integer that uniquely identifies a video port within a
+           unit. The video port can be of any type. The available video port
+           types are listed in GlobalVPortType."
+  SYNTAX        Integer32 (1..65535)
+
+
+GlobalVPortType ::= TEXTUAL-CONVENTION
+  STATUS        current
+  DESCRIPTION
+          "An integer that indicates the type of video port.
+             null          : A special port that discards all data sent to it
+                             and provides no data to anyone reading from it.
+             dvbAsi        : Handles DVB ASI signals only.
+             sdi270mIn     : Handles input of SD SDI signals plus DVB ASI.
+             sdi270mOut    : Handles output of SD SDI signals plus DVB ASI.
+             sdi1d5gIn     : Handles input of 1.5 GHz SDI, SD SDI and DVB ASI.
+             sdi1d5gOut    : Handles output of 1.5 GHz SDI, SD SDI and DVB ASI.
+             sdi3gIn       : Handles input of 3 GHz, 1.5 GHz SDI, SD SDI and
+                             DVB ASI.      
+             sdi3gOut      : Handles output of 3 GHz, 1.5 GHz SDI, SD SDI and
+                             DVB ASI.      
+             yCrCbJp2kEnc  : Encodes YCrCb video into a JPEG2000 Code Stream.
+             jp2kDecYCrCb  : Decodes a JPEG2000 Code Stream into YCrCb video.
+             yCrCbMonitor  : Monitors YCrCb video
+             vRefSdiBBTriLevel : Video reference input capable of handling
+                                 SD SDI, analogue Black Burst and analogue
+                                 Tri-Level sync.
+             embAud48kHzSynchr : Processes 48 kHz synchronous audio embedded in
+                                 an SDI signal.
+             ancillaryData : Processing of SDI Ancillary data other than audio.
+             vbiData       : Processing of SDI VBI data encoded as video.
+             iptrReceive   : Handles IP receive. 
+             iptrMultiReceive : Handles a collection of IP receive. This type 
+                             is used for objects in the iptrReceiveTable. It is 
+                             typically used as input source to an object of the 
+                             type jp2kDecYCrCb."
+  SYNTAX        INTEGER {
+                  null                (1),
+                  dvbAsi              (2),
+                  sdi270mIn           (3),
+                  sdi270mOut          (4),
+                  sdi1d5gIn           (5),
+                  sdi1d5gOut          (6),
+                  sdi3gIn             (7),
+                  sdi3gOut            (8),
+                  yCrCbJp2kEnc        (9),
+                  jp2kDecYCrCb       (10),
+                  vRefSdiBBTriLevel  (11),
+                  embAud48kHzSynchr  (12),
+                  ancillaryData      (13),
+                  vbiData            (14),
+                  iptrReceive        (15),
+                  iptrMultiReceive   (16),
+                  yCrCbMonitor       (17)
+                }
+
+
+VideoFormat ::= TEXTUAL-CONVENTION
+  STATUS        current
+  DESCRIPTION   "Specifies the video format of a video signal."
+  SYNTAX        INTEGER {
+                  unknown              (1),
+                  sd480I29d97Hz        (2),
+                  sd576I25Hz           (3),
+                  hd1080P60Hz          (4),
+                  hd1080P59d94Hz       (5),
+                  hd1080P50Hz          (6),
+                  hd1080I30Hz          (7),
+                  hd1080I29d97Hz       (8),
+                  hd1080I25Hz          (9),
+                  hd1080P25Hz         (12),
+                  hd1080P24Hz         (13),
+                  hd1080P23d98Hz      (14),
+                  hd720P60Hz          (15),
+                  hd720P59d94Hz       (16),
+                  hd720P50Hz          (17),
+                  hd1080Psf25Hz       (22),
+                  hd1080Psf24Hz       (23),
+                  hd1080Psf23d98Hz    (24),
+                  blackBurstI29d97Hz   (32),
+                  blackBurstI25Hz      (33),
+                  triLevel1125L60Hz    (34),
+                  triLevel1125L59d94Hz (35),
+                  triLevel1125L50Hz    (36),
+                  triLevel1125L30Hz    (40),
+                  triLevel1125L29d97Hz (41),
+                  triLevel1125L25Hz    (42),
+                  triLevel1125L24Hz    (43),
+                  triLevel1125L23d98Hz (44),
+                  triLevel750L60Hz     (45),
+                  triLevel750L59d94Hz  (46),
+                  triLevel750L50Hz     (47),
+                  hd1080P2K50Hz      (106),
+                  hd1080P2K48Hz      (107),
+                  hd1080P2K47d95Hz   (108),
+                  hd1080P2K25Hz      (112),
+                  hd1080P2K24Hz      (113),
+                  hd1080P2K23d98Hz   (114),
+                  hd1080Psf2K25Hz    (122),
+                  hd1080Psf2K24Hz    (123),
+                  hd1080Psf2K23d98Hz (124),
+                  mpeg2Ts            (901),
+                  illegalFormat      (999)
+                }
+                       
+AcceptedVideoFormat ::= TEXTUAL-CONVENTION
+  STATUS        current
+  DESCRIPTION   "Specifies the accepted video format of a video signal."
+  SYNTAX        INTEGER {
+                  notApplicable        (0),
+                  any                  (1),
+                  sd480I29d97Hz        (2),
+                  sd576I25Hz           (3),
+                  hd1080P60Hz          (4),
+                  hd1080P59d94Hz       (5),
+                  hd1080P50Hz          (6),
+                  hd1080I30Hz          (7),
+                  hd1080I29d97Hz       (8),
+                  hd1080I25Hz          (9),
+                  hd1080P25Hz         (12),
+                  hd1080P24Hz         (13),
+                  hd1080P23d98Hz      (14),
+                  hd720P60Hz          (15),
+                  hd720P59d94Hz       (16),
+                  hd720P50Hz          (17),
+                  hd1080Psf25Hz       (22),
+                  hd1080Psf24Hz       (23),
+                  hd1080Psf23d98Hz    (24),
+                  blackBurstI29d97Hz   (32),
+                  blackBurstI25Hz      (33),
+                  triLevel1125L60Hz    (34),
+                  triLevel1125L59d94Hz (35),
+                  triLevel1125L50Hz    (36),
+                  triLevel1125L30Hz    (40),
+                  triLevel1125L29d97Hz (41),
+                  triLevel1125L25Hz    (42),
+                  triLevel1125L24Hz    (43),
+                  triLevel1125L23d98Hz (44),
+                  triLevel750L60Hz     (45),
+                  triLevel750L59d94Hz  (46),
+                  triLevel750L50Hz     (47),
+                  hd1080P2K50Hz      (106),
+                  hd1080P2K48Hz      (107),
+                  hd1080P2K47d95Hz   (108),
+                  hd1080P2K25Hz      (112),
+                  hd1080P2K24Hz      (113),
+                  hd1080P2K23d98Hz   (114),
+                  hd1080Psf2K25Hz    (122),
+                  hd1080Psf2K24Hz    (123),
+                  hd1080Psf2K23d98Hz (124),
+                  mpeg2Ts            (901),
+                  illegalFormat      (999)
+                }
+                       
+
+Jp2kWaveletTransformType ::= TEXTUAL-CONVENTION
+  STATUS        current
+  DESCRIPTION   "JPEG2000 Wavelet transform type."
+  SYNTAX        INTEGER { 
+                  floatingpoint  (1),
+                  integer        (2)
+                }
+
+SyncLossAction ::= TEXTUAL-CONVENTION
+  STATUS        current
+  DESCRIPTION "Encoder action on losing sync on SDI input."
+  SYNTAX  INTEGER {
+	  stopEncoding (1),
+	  encodeFreezeFrame (2),
+	  encodeCustomImage (3)
+	}
+  
+SignalLossAction ::= TEXTUAL-CONVENTION
+  STATUS        current
+  DESCRIPTION "Decoder action on losing input signal."
+  SYNTAX  INTEGER {
+	  dcOutput (1),
+	  outputFreezeFrame (2),
+	  outputCustomImage (3)
+	}
+  
+TestImageContent ::= TEXTUAL-CONVENTION
+  STATUS        current
+  DESCRIPTION "Content of the generated video image."
+  SYNTAX INTEGER {
+	  black (1),
+	  grey (2),
+	  green (3),
+	  magenta (4)
+        }
+  
+--
+-- Objects
+--
+
+
+-- Complete list of video ports
+
+videoPortTable  OBJECT-TYPE
+  SYNTAX       SEQUENCE OF VideoPortEntry
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION
+          "Global video port table. Lists all video ports in a unit.
+           All video ports listed here shall be present in separate lists for
+           the various video port types.
+           The videoGlobalVPortId in this list is re-used as index for the same
+           video port in the separate tables."
+::= { videoObjects 1 }
+
+
+videoPortEntry OBJECT-TYPE
+  SYNTAX      VideoPortEntry
+  MAX-ACCESS  not-accessible
+  STATUS      current
+  DESCRIPTION "An entry in the videoPortTable."
+  INDEX       { videoGlobalVPortId }
+::= { videoPortTable 1 }
+
+
+VideoPortEntry ::= SEQUENCE {
+  videoGlobalVPortId      GlobalVPortId,
+  videoPortType           GlobalVPortType
+}
+
+
+videoGlobalVPortId OBJECT-TYPE
+  SYNTAX       GlobalVPortId
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION "This is a unique index that describes this video port within the product.
+               It may e.g. be a physical port number, but the allocation of this ID is
+               product specific."
+  ::= { videoPortEntry 1 }
+
+
+videoPortType OBJECT-TYPE
+  SYNTAX       GlobalVPortType
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION "This is the type of video port. See type definition for available types."
+  ::= { videoPortEntry 2 }
+
+
+
+
+-- Physical Video ports
+
+videoPhysPortTable  OBJECT-TYPE
+  SYNTAX       SEQUENCE OF VideoPhysPortEntry
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION  "Physical video port table. Contains top level information
+                for a physical video port."
+::= { videoPhysObjects 1 }
+
+
+videoPhysPortEntry OBJECT-TYPE
+  SYNTAX      VideoPhysPortEntry
+  MAX-ACCESS  not-accessible
+  STATUS      current
+  DESCRIPTION "An entry in the videoPortTable."
+  INDEX       { videoGlobalVPortId }
+::= { videoPhysPortTable 1 }
+
+
+VideoPhysPortEntry ::= SEQUENCE {
+  videoPhysPortType           GlobalVPortType,
+  videoPhysPortIsOutput       TruthValue,
+  videoPhysPortSubId          Uint32,
+  videoPhysPortEnable         TruthValue,
+  videoPhysPortInputSource    GlobalVPortId,
+  videoPhysPortSyncDetected   INTEGER,
+  videoPhysPortLabel          DisplayString,
+  videoPhysPortFormat         INTEGER,
+  videoPhysPortMaxCap         INTEGER,
+  videoPhysPortAvailable      TruthValue,
+  videoPhysPortSdiBitrate     Uint32,
+  videoPhysPortSdiChksumErrs  Uint32,
+  videoPhysPortInDualLink     TruthValue,
+  videoPhysPortOut3GMode      INTEGER,
+  videoPhysPortAlarmStatus    AlarmStatus,
+  videoPhysPortIsEnabled      TruthValue,
+  videoPhysPortAcceptedFormat INTEGER
+}
+
+
+videoPhysPortType OBJECT-TYPE
+  SYNTAX       GlobalVPortType
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION "This is the type of video port. See type definition for available types."
+  ::= { videoPhysPortEntry 1 }
+
+
+videoPhysPortIsOutput OBJECT-TYPE
+  SYNTAX          TruthValue
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Indicates the type of port. If true, it is an output port,
+                   if false, it is an input port."
+  ::= { videoPhysPortEntry 2 }
+
+videoPhysPortSubId OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Index of the port of a specific type (input or output).
+                 Runs from 0 for port 1, and so on."
+  ::= { videoPhysPortEntry 3 }
+
+videoPhysPortEnable OBJECT-TYPE
+  SYNTAX          TruthValue
+  MAX-ACCESS      read-write
+  STATUS          current
+  DESCRIPTION
+          "Setting this to true will enable the port, either input or output,
+           depending on the type of port, as indicated by videoPhysPortIsOutput.
+           CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL"
+  ::= { videoPhysPortEntry 4 }
+
+videoPhysPortInputSource OBJECT-TYPE
+  SYNTAX       GlobalVPortId
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION
+          "This is the global ID (videoGlobalVPortId) of the module that is the
+          input source to this port. This only applies to output ports.
+          CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL"
+  ::= { videoPhysPortEntry 5 }
+
+
+videoPhysPortSyncDetected OBJECT-TYPE
+  SYNTAX       INTEGER {
+                 noSync(0),
+                 sync(1)
+               }
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION "This flag indicates whether the actual video port is in sync or not.
+               For output ports, the value is always sync(1)."
+  ::= { videoPhysPortEntry 6 }
+
+videoPhysPortLabel OBJECT-TYPE
+  SYNTAX       DisplayString
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "A textual label that describes the video port."
+  ::= { videoPhysPortEntry 7 }
+
+videoPhysPortFormat  OBJECT-TYPE
+  SYNTAX       VideoFormat
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "Specifies the video format of the signal on the video port."
+  ::= { videoPhysPortEntry 8 }
+
+videoPhysPortMaxCap OBJECT-TYPE
+  SYNTAX       INTEGER {
+                 sdi270MHz                (1),
+                 sdi1d5GHz                (2),
+                 sdi1d5GHzDualLink        (3),
+                 sdi3GHz                  (4)
+               }
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION "Indicates maximum SDI bitrate capability of this video port.
+               A port will handle all bitrates up to and including the one
+               indicated by the value of this parameter."
+  ::= { videoPhysPortEntry 9 }
+
+videoPhysPortAvailable OBJECT-TYPE
+  SYNTAX          TruthValue
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Indicates whether this port is available for use."
+  ::= { videoPhysPortEntry 10 }
+
+videoPhysPortSdiBitrate OBJECT-TYPE
+  SYNTAX        Uint32
+  UNITS         "bits per second"
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Serial data bitrate in bits per second on video port."
+  ::= { videoPhysPortEntry 11 }
+
+videoPhysPortSdiChksumErrs OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Counter for detected SDI CRC errors (HD) or EDH errors (SD).
+                 Only applies to input ports."
+  ::= { videoPhysPortEntry 12 }
+
+videoPhysPortInDualLink OBJECT-TYPE
+  SYNTAX        TruthValue
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "Sets whether a 1.5G HD-SDI signal is part of a Dual Link
+                 3G HD-SDI signal or not. If Dual Link, the same setting must
+                 be set on both Dual Link ports. Dual Link ports are always
+                 paired with videoPortSubId values 0 & 1, 2 & 3, and so on.
+                 Only applies to input ports.
+                 CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL."
+  ::= { videoPhysPortEntry 13 }
+
+videoPhysPortOut3GMode OBJECT-TYPE
+  SYNTAX        INTEGER {
+                  notApplicable           (0),
+                  sdiNative3g             (1),
+                  sdiDualLinkIn3g         (2),
+                  sdiDualLink             (3)
+                }
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "Sets output mode for 3G SDI streams. If Dual Link, the same
+                 setting must be set on both Dual Link ports. Dual Link ports
+                 are always paired with videoPortSubId values 0 & 1, 2 & 3, and
+                 so on.
+                 Only applies to output ports.
+                 CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL."
+  ::= { videoPhysPortEntry 14 }
+
+videoPhysPortAlarmStatus  OBJECT-TYPE
+  SYNTAX       AlarmStatus
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION "This value indicates the top level alarm status for this particular 
+               video port."
+  ::= { videoPhysPortEntry 15 }
+
+videoPhysPortIsEnabled OBJECT-TYPE
+  SYNTAX          TruthValue
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION
+          "This value indicates whether the port is enabled or not."
+  ::= { videoPhysPortEntry 16 }
+
+videoPhysPortAcceptedFormat  OBJECT-TYPE
+  SYNTAX       AcceptedVideoFormat
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "Specifies the accepted video format of the signal on the video port."
+  ::= { videoPhysPortEntry 17 }
+
+
+
+
+-- Video Encoding objects
+
+videoJp2kEncTable  OBJECT-TYPE
+  SYNTAX       SEQUENCE OF VideoJp2kEncEntry
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION  "Table of JPEG2000 Encoders. The elements of this table are all
+                of GlobalVPortType YCrCbJp2kEnc."
+::= { videoEncObjects 1 }
+
+
+videoJp2kEncEntry OBJECT-TYPE
+  SYNTAX      VideoJp2kEncEntry
+  MAX-ACCESS  not-accessible
+  STATUS      current
+  DESCRIPTION "An entry in the videoJp2kEncTable."
+  INDEX       { videoGlobalVPortId }
+::= { videoJp2kEncTable 1 }
+
+
+VideoJp2kEncEntry ::= SEQUENCE {
+  videoJp2kEncAvailable  TruthValue,
+  videoJp2kEncEnable     TruthValue,
+  videoJp2kEncLabel      DisplayString,
+  videoJp2kEncMode       INTEGER,
+  videoJp2kEncInputSource        GlobalVPortId,
+
+  videoJp2kEncMaxComprBitrate    Uint32,
+  videoJp2kEncCurrComprBitrate   Uint32,
+
+  videoJp2kEncAutoChromaWeight   TruthValue,
+  videoJp2kEncConfChromaWeight   Unsigned32,
+  videoJp2kEncCurrChromaWeight   Unsigned32,
+
+  videoJp2kEncLosslessMode         TruthValue,
+  videoJp2kEncWaveletTransformType INTEGER,
+
+  videoJp2kEncMaxTotalBitrate    Uint32,
+  
+  videoJp2kEncForceGeneratedSignal TruthValue,
+  
+  videoJp2kEncSyncLossAction         SyncLossAction,
+  videoJp2kEncSyncLossDelayBeforeSwitching   INTEGER,
+  videoJp2kEncSyncLossImageContent             TestImageContent,
+  videoJp2kEncSyncLossEnableTextOverlay       TruthValue,
+  videoJp2KEncSyncLossTextOverlayString        DisplayString,
+  
+  videoJp2kEncGeneratedSignalFormat                 VideoFormat,
+  videoJp2kEncGeneratedSignalContent                TestImageContent,
+  videoJp2kEncGeneratedSignalEnableTextOverlay  TruthValue,
+  videoJp2kEncGeneratedSignalTextOverlayString   DisplayString  
+}
+
+
+videoJp2kEncAvailable OBJECT-TYPE
+  SYNTAX          TruthValue
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION
+          "Indicates whether this encoder is available for use.
+           In the case that there are limited internal resources, a particular
+           encoder or decoder may become unavailable as other objects are
+           enabled. However, an enabled object (videop2kEncEnable is true)
+           will never become unavailable."
+  ::= { videoJp2kEncEntry 1 }
+
+videoJp2kEncEnable OBJECT-TYPE
+  SYNTAX          TruthValue
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     
+          "When true, encoding is enabled."
+  ::= { videoJp2kEncEntry 2 }
+
+videoJp2kEncLabel OBJECT-TYPE
+  SYNTAX       DisplayString
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "A textual label that describes the encoder."
+  ::= { videoJp2kEncEntry 3 }
+
+videoJp2kEncMode OBJECT-TYPE
+  SYNTAX        INTEGER {
+                  disabled          (0),
+                  sdi270m           (1),
+                  sdi1d5g           (2),
+                  sdi3g             (3)
+                }
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION
+          "Sets processing mode. When set to 'disabled' the encoder is 
+           disabled, otherwise it is enabled. Will handle video bitrates up to
+           and including the selected mode.
+           In the case that there are limited internal resources, some modes
+           may not be available. If this is the case, changing to these modes
+           will not be allowed.
+           CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL."
+  ::= { videoJp2kEncEntry 4 }
+
+
+videoJp2kEncInputSource OBJECT-TYPE
+  SYNTAX       GlobalVPortId
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION
+          "This is the global ID (videoGlobalVPortId) of the module that is the
+           input source to the encoder. This would normally be a physical input
+           port, but may also be other types of ports.
+           CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL"
+  ::= { videoJp2kEncEntry 5 }
+
+
+videoJp2kEncMaxComprBitrate OBJECT-TYPE
+  SYNTAX          Uint32
+  UNITS           "bits per second"
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     
+          "Maximum compressed data bitrate for encoder.
+           CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL"
+  ::= { videoJp2kEncEntry 6 }
+
+
+videoJp2kEncCurrComprBitrate OBJECT-TYPE
+  SYNTAX          Uint32
+  UNITS           "bits per second"
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Current compressed data bitrate for channel"
+  ::= { videoJp2kEncEntry 7 }
+
+
+videoJp2kEncAutoChromaWeight OBJECT-TYPE
+  SYNTAX          TruthValue
+  MAX-ACCESS      read-write
+  STATUS          current
+  DESCRIPTION     "Set to true to automatically calculate chroma bitrate weight
+                   based on currently configured compressed bitrate.
+                   This parameter is not used for encoding of SD video."
+  ::= { videoJp2kEncEntry 8 }
+
+
+videoJp2kEncConfChromaWeight OBJECT-TYPE
+  SYNTAX          Unsigned32 (1..25)
+  UNITS           "percentage"
+  MAX-ACCESS      read-write
+  STATUS          current
+  DESCRIPTION     "Configured chroma bitrate weight (percentage). Not used when
+                   videoJp2kEncAutoChromaWeight is true.
+                   This parameter is not applicable when encoding SD video."
+  ::= { videoJp2kEncEntry 9 }
+
+
+videoJp2kEncCurrChromaWeight OBJECT-TYPE
+  SYNTAX          Unsigned32
+  UNITS           "percentage"
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Current chroma bitrate weight (percentage). Reflects auto-
+                   calculated value when videoJp2kEncAutoChromaWeight is true.
+                   Otherwise this is the same as videoJp2kEncConfChromaWeight.
+                   This parameter is not applicable when encoding SD video."
+  ::= { videoJp2kEncEntry 10 }
+
+
+videoJp2kEncLosslessMode OBJECT-TYPE
+  SYNTAX          TruthValue
+  MAX-ACCESS      read-write
+  STATUS          current
+  DESCRIPTION     "Set to true to enable JPEG2000 lossless mode
+                   CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL"
+  ::= { videoJp2kEncEntry 11 }
+
+videoJp2kEncWaveletTransformType OBJECT-TYPE
+  SYNTAX          Jp2kWaveletTransformType
+  MAX-ACCESS      read-write
+  STATUS          current
+  DESCRIPTION     "Wavelet transform type.
+                   CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL"
+  ::= { videoJp2kEncEntry 12 }
+  
+videoJp2kEncMaxTotalBitrate OBJECT-TYPE
+  SYNTAX          Uint32
+  UNITS           "bits per second"
+  MAX-ACCESS      read-write
+  STATUS          current
+  DESCRIPTION     
+          "Maximum total bitrate for encoder, including audio, ancillary and other
+           data.
+           CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL"
+  ::= { videoJp2kEncEntry 13 }
+
+videoJp2kEncForceGeneratedSignal OBJECT-TYPE
+  SYNTAX          TruthValue
+  MAX-ACCESS      read-write
+  STATUS          current
+  DESCRIPTION     
+          "Force encoder to use generated signal as source instead of SDI input port."
+  ::= { videoJp2kEncEntry 14 }
+
+videoJp2kEncSyncLossAction  OBJECT-TYPE
+  SYNTAX         SyncLossAction
+  MAX-ACCESS  read-write
+  STATUS         current
+  DESCRIPTION "Encoder action on losing sync on SDI input."
+  ::= { videoJp2kEncEntry 15 }
+  
+videoJp2kEncSyncLossDelayBeforeSwitching  OBJECT-TYPE
+  SYNTAX        INTEGER
+  MAX-ACCESS read-write
+  STATUS        current
+  DESCRIPTION "Time to wait after losing SDI input sync before switching to
+		      configured sync loss signal."
+  ::= { videoJp2kEncEntry 16 } 
+  
+videoJp2kEncSyncLossImageContent OBJECT-TYPE
+  SYNTAX        TestImageContent
+  MAX-ACCESS read-write
+  STATUS        current
+  DESCRIPTION "Content of the custom sync loss image."
+  ::= { videoJp2kEncEntry 17 }
+
+videoJp2kEncSyncLossEnableTextOverlay  OBJECT-TYPE
+  SYNTAX        TruthValue
+  MAX-ACCESS read-write
+  STATUS        current
+  DESCRIPTION  "Enable text overlay for custom sync loss image."
+  ::= { videoJp2kEncEntry 18 }
+
+videoJp2KEncSyncLossTextOverlayString OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS read-write
+  STATUS        current
+  DESCRIPTION "Text overlay string for custom sync loss image."
+  ::= { videoJp2kEncEntry 19 }
+  
+videoJp2kEncGeneratedSignalFormat  OBJECT-TYPE
+  SYNTAX        VideoFormat
+  MAX-ACCESS read-write
+  STATUS        current
+  DESCRIPTION "Video format of the generated signal."
+  ::= { videoJp2kEncEntry 20 }
+  
+videoJp2kEncGeneratedSignalContent OBJECT-TYPE
+  SYNTAX        TestImageContent
+  MAX-ACCESS read-write
+  STATUS        current
+  DESCRIPTION "Content of the generated signal."
+  ::= { videoJp2kEncEntry 21 }
+
+videoJp2kEncGeneratedSignalEnableTextOverlay  OBJECT-TYPE
+  SYNTAX        TruthValue
+  MAX-ACCESS read-write
+  STATUS        current
+  DESCRIPTION  "Enable text overlay for the generated signal."
+  ::= { videoJp2kEncEntry 22 }
+
+videoJp2kEncGeneratedSignalTextOverlayString OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS read-write
+  STATUS        current
+  DESCRIPTION "Text overlay string for the generated signal."
+  ::= { videoJp2kEncEntry 23 }
+
+
+-- Video Decoding objects
+
+videoJp2kDecTable  OBJECT-TYPE
+  SYNTAX       SEQUENCE OF VideoJp2kDecEntry
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION  "Table of JPEG2000 Decoders. The elements of this table are all
+                of GlobalVPortType jp2kDecYCrCb."
+::= { videoDecObjects 1 }
+
+
+videoJp2kDecEntry OBJECT-TYPE
+  SYNTAX      VideoJp2kDecEntry
+  MAX-ACCESS  not-accessible
+  STATUS      current
+  DESCRIPTION "An entry in the videoJp2kDecTable."
+  INDEX       { videoGlobalVPortId }
+::= { videoJp2kDecTable 1 }
+
+
+VideoJp2kDecEntry ::= SEQUENCE {
+  videoJp2kDecAvailable  TruthValue,
+  videoJp2kDecEnable     TruthValue,
+  videoJp2kDecLabel      DisplayString,
+  videoJp2kDecMode       INTEGER,
+  videoJp2kDecInputSource            GlobalVPortId,
+
+  videoJp2kDecCurrComprBitrate       Uint32,
+
+  videoJp2kDecProgressionOrder       INTEGER,
+  videoJp2kDecCodeblockWidth         Unsigned32,
+  videoJp2kDecCodeblockHeight        Unsigned32,
+  videoJp2kDecTransformLevels        Unsigned32,
+  videoJp2kDecWaveletTransformType   INTEGER,
+  
+  videoJp2kDecForceGeneratedSignal TruthValue,
+  
+  videoJp2kDecSignalLossAction         SignalLossAction,
+  videoJp2kDecSignalLossDelayBeforeSwitching   INTEGER,
+  videoJp2kDecSignalLossImageContent             TestImageContent,
+  videoJp2kDecSignalLossEnableTextOverlay       TruthValue,
+  videoJp2KDecSignalLossTextOverlayString        DisplayString,
+  
+  videoJp2kDecGeneratedSignalType                    INTEGER,
+  videoJp2kDecGeneratedSignalFormat                 VideoFormat,
+  videoJp2kDecGeneratedSignalContent                TestImageContent,
+  videoJp2kDecGeneratedSignalEnableTextOverlay  TruthValue,
+  videoJp2kDecGeneratedSignalTextOverlayString   DisplayString 
+}
+
+
+videoJp2kDecAvailable OBJECT-TYPE
+  SYNTAX          TruthValue
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION
+          "Indicates whether this decoder is available for use.
+           In the case that there are limited internal resources, a particular
+           encoder or decoder may become unavailable as other objects are
+           enabled. However, an enabled object (videop2kDecEnable is true)
+           will never become unavailable."
+  ::= { videoJp2kDecEntry 1 }
+
+videoJp2kDecEnable OBJECT-TYPE
+  SYNTAX          TruthValue
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     
+          "When true, decoding is enabled."
+  ::= { videoJp2kDecEntry 2 }
+
+videoJp2kDecLabel OBJECT-TYPE
+  SYNTAX       DisplayString
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "A textual label that describes the decoder."
+  ::= { videoJp2kDecEntry 3 }
+
+videoJp2kDecMode OBJECT-TYPE
+  SYNTAX        INTEGER {
+                  disabled          (0),
+                  sdi270m           (1),
+                  sdi1d5g           (2),
+                  sdi3g             (3)
+                }
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION
+          "Sets processing mode. When set to 'disabled' the encoder is 
+           disabled, otherwise it is enabled. Will handle video bitrates up to
+           and including the selected mode.
+           In the case that there are limited internal resources, some modes
+           may not be available. If this is the case, changing to these modes
+           will not be allowed.
+           CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL."
+  ::= { videoJp2kDecEntry 4 }
+
+
+videoJp2kDecInputSource OBJECT-TYPE
+  SYNTAX       GlobalVPortId
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION
+          "This is the global ID (videoGlobalVPortId) of the module that is the
+          input source to the encoder. This would normally be an IP transport
+          port, but may also be other types of ports.
+          CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL"
+  ::= { videoJp2kDecEntry 5 }
+
+
+videoJp2kDecCurrComprBitrate OBJECT-TYPE
+  SYNTAX          Uint32
+  UNITS           "bits per second"
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Current compressed data bitrate for channel"
+  ::= { videoJp2kDecEntry 6 }
+
+
+videoJp2kDecProgressionOrder OBJECT-TYPE
+  SYNTAX          INTEGER {
+                    lrcp (1),
+                    rlcp (2),
+                    rpcl (3),
+                    pcrl (4),
+                    cprl (5)
+                  }
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Current code stream progression order"
+  ::= { videoJp2kDecEntry 7 }
+
+
+videoJp2kDecCodeblockWidth OBJECT-TYPE
+  SYNTAX          Unsigned32
+  UNITS           "pixels"
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Current code block width in pixels"
+  ::= { videoJp2kDecEntry 8 }
+
+
+videoJp2kDecCodeblockHeight OBJECT-TYPE
+  SYNTAX          Unsigned32
+  UNITS           "pixels"
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Current code block height in pixels"
+  ::= { videoJp2kDecEntry 9 }
+
+
+videoJp2kDecTransformLevels OBJECT-TYPE
+  SYNTAX          Unsigned32
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Current number of transform levels"
+  ::= { videoJp2kDecEntry 10 }
+
+
+videoJp2kDecWaveletTransformType OBJECT-TYPE
+  SYNTAX          INTEGER {
+                    floatingpoint (1),
+                    integer       (2),
+                    lossless      (3)
+                  }
+
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Current wavelet transform type."
+  ::= { videoJp2kDecEntry 11 }
+
+videoJp2kDecForceGeneratedSignal OBJECT-TYPE
+  SYNTAX          TruthValue
+  MAX-ACCESS      read-write
+  STATUS          current
+  DESCRIPTION     
+          "Force decoder to output generated signal instead of decoded signal."
+  ::= { videoJp2kDecEntry 12 }
+
+videoJp2kDecSignalLossAction OBJECT-TYPE
+  SYNTAX         SignalLossAction
+  MAX-ACCESS  read-write
+  STATUS         current
+  DESCRIPTION "Decoder action on losing input signal."
+  ::= { videoJp2kDecEntry 13 }
+  
+videoJp2kDecSignalLossDelayBeforeSwitching OBJECT-TYPE
+  SYNTAX        INTEGER
+  MAX-ACCESS read-write
+  STATUS        current
+  DESCRIPTION "Time to wait after losing input signal before switching to
+		      configured signal loss signal."
+  ::= { videoJp2kDecEntry 14 } 
+  
+videoJp2kDecSignalLossImageContent OBJECT-TYPE
+  SYNTAX        TestImageContent
+  MAX-ACCESS read-write
+  STATUS        current
+  DESCRIPTION "Content of the custom signal loss image."
+  ::= { videoJp2kDecEntry 15 }
+
+videoJp2kDecSignalLossEnableTextOverlay  OBJECT-TYPE
+  SYNTAX        TruthValue
+  MAX-ACCESS read-write
+  STATUS        current
+  DESCRIPTION  "Enable text overlay for custom signal loss image."
+  ::= { videoJp2kDecEntry 16 }
+
+videoJp2KDecSignalLossTextOverlayString OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS read-write
+  STATUS        current
+  DESCRIPTION "Text overlay string for custom signal loss image."
+  ::= { videoJp2kDecEntry 17 }
+
+videoJp2kDecGeneratedSignalType  OBJECT-TYPE
+  SYNTAX        INTEGER {
+                       dcOutput (1) ,
+		       outputCustomImage (3)
+		     }
+  MAX-ACCESS read-write	
+  STATUS        current
+  DESCRIPTION "The type of the generated signal."
+  ::= { videoJp2kDecEntry 18 }
+
+videoJp2kDecGeneratedSignalFormat  OBJECT-TYPE
+  SYNTAX        VideoFormat
+  MAX-ACCESS read-write
+  STATUS        current
+  DESCRIPTION "Video format of the generated signal."
+  ::= { videoJp2kDecEntry 19 }
+  
+videoJp2kDecGeneratedSignalContent OBJECT-TYPE
+  SYNTAX        TestImageContent
+  MAX-ACCESS read-write
+  STATUS        current
+  DESCRIPTION "Content of the generated signal."
+  ::= { videoJp2kDecEntry 20 }
+
+videoJp2kDecGeneratedSignalEnableTextOverlay  OBJECT-TYPE
+  SYNTAX        TruthValue
+  MAX-ACCESS read-write
+  STATUS        current
+  DESCRIPTION  "Enable text overlay for the generated signal."
+  ::= { videoJp2kDecEntry 21 }
+
+videoJp2kDecGeneratedSignalTextOverlayString OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS read-write
+  STATUS        current
+  DESCRIPTION "Text overlay string for the generated signal."
+  ::= { videoJp2kDecEntry 22 }
+
+
+-- Sdi Monitoring objects
+
+videoSdiMonTable  OBJECT-TYPE
+  SYNTAX       SEQUENCE OF VideoSdiMonEntry
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION  "Table of Sdi Monitors. The elements of this table are all
+                of GlobalVPortType yCrCbMonitor."
+::= { videoMonitorObjects 1 }
+
+
+videoSdiMonEntry OBJECT-TYPE
+  SYNTAX      VideoSdiMonEntry
+  MAX-ACCESS  not-accessible
+  STATUS      current
+  DESCRIPTION "An entry in the videoSdiMonTable."
+  INDEX       { videoGlobalVPortId }
+::= { videoSdiMonTable 1 }
+
+VideoSdiMonEntry ::= SEQUENCE {
+  videoSdiMonAvailable   TruthValue,
+  videoSdiMonEnable      TruthValue,
+  videoSdiMonLabel       DisplayString,
+  videoSdiMonThumbEnable TruthValue 
+}
+
+
+videoSdiMonAvailable OBJECT-TYPE
+  SYNTAX          TruthValue
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION
+          "Indicates whether this monitor is available for use.
+           In the case that there are limited internal resources, a particular
+           encoder or decoder may become unavailable as other objects are
+           enabled. However, an enabled object (videop2kEncEnable is true)
+           will never become unavailable."
+  ::= { videoSdiMonEntry 1 }
+
+videoSdiMonEnable OBJECT-TYPE
+  SYNTAX          TruthValue
+  MAX-ACCESS      read-write
+  STATUS          current
+  DESCRIPTION     
+          "When true, monitoring is enabled."
+  ::= { videoSdiMonEntry 2 }
+
+videoSdiMonLabel OBJECT-TYPE
+  SYNTAX       DisplayString
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "A textual label that describes the monitor."
+  ::= { videoSdiMonEntry 3 }
+
+videoSdiMonThumbEnable OBJECT-TYPE
+  SYNTAX          TruthValue
+  MAX-ACCESS      read-write
+  STATUS          current
+  DESCRIPTION     
+          "When true, thumbnail is enabled."
+  ::= { videoSdiMonEntry 4 }
+
+
+-- Video Embedded Audio objects
+
+videoEmbAudTable  OBJECT-TYPE
+  SYNTAX       SEQUENCE OF VideoEmbAudEntry
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION  "Table of SDI embedded Audio processors. The elements of this
+                table are all of GlobalVPortType embAud48kHzSynchr."
+::= { videoEmbeddedObjects 1 }
+
+
+videoEmbAudEntry OBJECT-TYPE
+  SYNTAX      VideoEmbAudEntry
+  MAX-ACCESS  not-accessible
+  STATUS      current
+  DESCRIPTION
+          "An entry in the videoEmbAudTable.
+           Since embedded audio is always part of a signal with video, this
+           being either and SDI input or an IP RTP stream, the first index of
+           this table, videoGlobalVPortId, will be the index of the port where
+           this video signal is located.
+           Not all port types can contain a videoEmbAudTable. Currently the port
+           types that may allow this are (from GlobalVPorttype):
+             sdi270mIn,
+             sdi1d5gIn,
+             sdi3gIn,
+             yCrCbJp2kEnc,
+             jp2kDecYCrCb,
+             iptrReceive."
+  INDEX       { videoGlobalVPortId, videoEmbAudChannelIndex }
+::= { videoEmbAudTable 1 }
+
+
+VideoEmbAudEntry ::= SEQUENCE {
+  videoEmbAudChannelIndex    Integer32,
+  videoEmbAudChannelEnable   TruthValue,
+  videoEmbAudChannelState    INTEGER
+
+}
+
+videoEmbAudChannelIndex OBJECT-TYPE
+  SYNTAX          Integer32 (1..16)
+  MAX-ACCESS      not-accessible
+  STATUS          current
+  DESCRIPTION     "Index in the table (i.e. embedded audio channel number)."
+  ::= { videoEmbAudEntry 1 }
+
+
+videoEmbAudChannelEnable OBJECT-TYPE
+  SYNTAX          TruthValue
+  MAX-ACCESS      read-write
+  STATUS          current
+  DESCRIPTION     "Set to true if the audio channel is to be processed.
+                   CHANGE OF VALUE MAY CAUSE INTERRUPTION TO OUTPUT SIGNAL"
+  ::= { videoEmbAudEntry 2 }
+
+
+videoEmbAudChannelState OBJECT-TYPE
+  SYNTAX          INTEGER {
+                    notPresent  (1),
+                    inactive    (2),
+                    activeOk    (3),
+                    alarm       (4)
+                  }
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Indicates current state for the audio channel."
+  ::= { videoEmbAudEntry 3 }
+
+
+
+-- VBI Data objects
+
+videoEmbVbiDataTable  OBJECT-TYPE
+  SYNTAX       SEQUENCE OF VideoEmbVbiDataEntry
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION  "Table of SDI VBI data processors. The elements of this
+                table are all of GlobalVPortType vbiData."
+::= { videoEmbeddedObjects 2 }
+
+
+videoEmbVbiDataEntry OBJECT-TYPE
+  SYNTAX      VideoEmbVbiDataEntry
+  MAX-ACCESS  not-accessible
+  STATUS      current
+  DESCRIPTION
+          "An entry in the videoEmbVbiDataTable.
+           Since VBI data is always part of a signal with video, this
+           being either an SDI input or an IP RTP stream, the first index of
+           this table, videoGlobalVPortId, will be the index of the port where
+           this video signal is located.
+           VBI data is only present in SD SDI signals. For HD SDI signals,
+           ancillary data is used instead.
+           Not all port types can contain a videoEmbVbiDataTable. Currently the
+           port types that may allow this are (from GlobalVPorttype):
+             sdi270mIn,
+             yCrCbJp2kEnc,
+             jp2kDecYCrCb,
+             iptrReceive."
+  INDEX       { videoGlobalVPortId }
+::= { videoEmbVbiDataTable 1 }
+
+
+VideoEmbVbiDataEntry ::= SEQUENCE {
+
+  videoEmbVbiDataVitcEnable           TruthValue,
+  videoEmbVbiDataVitcPresent          TruthValue,
+  videoEmbVbiDataVitcLine1            Unsigned32,
+  videoEmbVbiDataVitcLine2            Unsigned32,
+-- SD 25 Hz only
+  videoEmbVbiDataVideoIndexEnable     TruthValue,
+  videoEmbVbiDataTtxEnable            TruthValue,
+  videoEmbVbiDataTtxDataBitrate       Uint32,
+  videoEmbVbiDataVpsEnable            TruthValue,
+  videoEmbVbiDataVpsPresent           TruthValue,
+  videoEmbVbiDataWssEnable            TruthValue,
+  videoEmbVbiDataWssPresent           TruthValue
+
+}
+
+
+videoEmbVbiDataVitcEnable OBJECT-TYPE
+  SYNTAX        TruthValue
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "If set to true, timecode (VITC) handling is enabled."
+  ::= { videoEmbVbiDataEntry 1 }
+
+
+videoEmbVbiDataVitcPresent OBJECT-TYPE
+  SYNTAX        TruthValue
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "If true, VITC is present in signal."
+  ::= { videoEmbVbiDataEntry 2 }
+
+
+videoEmbVbiDataVitcLine1  OBJECT-TYPE
+  SYNTAX        Unsigned32 (1..22)
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "Select first line with VITC.
+                 For an input, this configures the line number to look
+                 for VITC.
+                 For an output, this configures the first line number to
+                 place VITC in."
+  ::= { videoEmbVbiDataEntry 3 }
+
+
+videoEmbVbiDataVitcLine2  OBJECT-TYPE
+  SYNTAX        Unsigned32 (0..22)
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "Select second line with VITC.
+                 For an input port, this is not used.
+                 For an output, this configures the second line number to
+                 place VITC in. If only one line is to be used for VITC, set
+                 this parameter to 0."
+  ::= { videoEmbVbiDataEntry 4 }
+
+
+videoEmbVbiDataVideoIndexEnable OBJECT-TYPE
+  SYNTAX        TruthValue
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "If set to true, video index handling is enabled.
+                 Only handled for sd576I25Hz"
+  ::= { videoEmbVbiDataEntry 5 }
+  
+
+videoEmbVbiDataTtxEnable OBJECT-TYPE
+  SYNTAX        TruthValue
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "If set to true, World System Teletext handling is enabled.
+                 Only handled for sd576I25Hz"
+  ::= { videoEmbVbiDataEntry 6 }
+
+
+videoEmbVbiDataTtxDataBitrate OBJECT-TYPE
+  SYNTAX        Uint32
+  UNITS         "bits per second"
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Current World System Teletext data bitrate for channel.
+                 Only handled for sd576I25Hz"
+  ::= { videoEmbVbiDataEntry 7 }
+
+
+videoEmbVbiDataVpsEnable OBJECT-TYPE
+  SYNTAX        TruthValue
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "If set to true, Video Programme System (VPS) handling is enabled."
+  ::= { videoEmbVbiDataEntry 8 }
+
+
+videoEmbVbiDataVpsPresent OBJECT-TYPE
+  SYNTAX        TruthValue
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "If true, Video Programme System (VPS) information is present in signal."
+  ::= { videoEmbVbiDataEntry 9 }
+
+
+
+videoEmbVbiDataWssEnable OBJECT-TYPE
+  SYNTAX        TruthValue
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "If set to true, WSS is decoded, transmitted and reinserted on the decoder.
+                 If set to false, WSS is transferred as part of the video."
+  ::= { videoEmbVbiDataEntry 10 }
+
+
+videoEmbVbiDataWssPresent OBJECT-TYPE
+  SYNTAX        TruthValue
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "If true, WSS is decoded and transmitted on IP."
+  ::= { videoEmbVbiDataEntry 11 }
+
+
+
+-- SDI Ancillary Data objects
+
+videoEmbAncDataTable  OBJECT-TYPE
+  SYNTAX       SEQUENCE OF VideoEmbAncDataEntry
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION  "Table of SDI Ancillary data processors. The elements of this
+                table are all of GlobalVPortType ancillaryData."
+::= { videoEmbeddedObjects 3 }
+
+
+videoEmbAncDataEntry OBJECT-TYPE
+  SYNTAX      VideoEmbAncDataEntry
+  MAX-ACCESS  not-accessible
+  STATUS      current
+  DESCRIPTION
+          "An entry in the videoEmbAncDataTable.
+           Since Ancillary data is always part of a signal with video, this
+           being either an SDI input or an IP RTP stream, the first index of
+           this table, videoGlobalVPortId, will be the index of the port where
+           this video signal is located.
+           Not all port types can contain a videoEmbAncDataTable. Currently the
+           port types that may allow this are (from GlobalVPorttype):
+             sdi270mIn,
+             sdi1d5gIn,
+             sdi3gIn,
+             yCrCbJp2kEnc,
+             jp2kDecYCrCb,
+             iptrReceive."
+  INDEX       { videoGlobalVPortId, videoEmbAncDataDID, videoEmbAncDataSDID }
+::= { videoEmbAncDataTable 1 }
+
+
+VideoEmbAncDataEntry ::= SEQUENCE {
+  videoEmbAncDataDID          Integer32,
+  videoEmbAncDataSDID         Integer32,
+  videoEmbAncDataLabel        DisplayString
+
+-- Parameters for ancillary data will be added shortly
+
+}
+
+
+videoEmbAncDataDID OBJECT-TYPE
+  SYNTAX       Integer32 (1..1023)
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION  "The Data Identifier (DID) of the ancillary data stream,
+                offset by +1."
+  ::= { videoEmbAncDataEntry 1 }
+
+
+
+videoEmbAncDataSDID OBJECT-TYPE
+  SYNTAX       Integer32 (1..1023)
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION  "The Secondary Data Identifier (SDID) of the ancillary data stream
+               offset by +1."
+  ::= { videoEmbAncDataEntry 2 }
+
+
+
+videoEmbAncDataLabel OBJECT-TYPE
+  SYNTAX       DisplayString
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "A textual label that describes the ancillary data type."
+  ::= { videoEmbAncDataEntry 3 }
+
+
+
+
+           
+--
+-- The videoStatDelayTable
+--
+
+videoStatDelayTable OBJECT-TYPE
+    SYNTAX       SEQUENCE OF VideoStatDelayEntry
+    MAX-ACCESS   not-accessible
+    STATUS       current
+    DESCRIPTION
+        "The videoStatDelayTable contains statistics related to the delay introduced by the unit."
+    ::= { videoStatObjects 1 }
+
+videoStatDelayEntry OBJECT-TYPE
+    SYNTAX       VideoStatDelayEntry
+    MAX-ACCESS   not-accessible
+    STATUS       current
+    DESCRIPTION
+        "Information about statistics related to a specific IP video source."
+    INDEX { videoGlobalVPortId, videoStatIndex }
+    ::= { videoStatDelayTable 1 }
+
+VideoStatDelayEntry ::= SEQUENCE {
+    videoStatIndex         Integer32,
+    videoStatDelayPeriod   Integer32,
+    videoStatDelayLabel    DisplayString,
+    videoStatDelayCurrent  Integer32,
+    videoStatDelayMin      Integer32,
+    videoStatDelayMax      Integer32
+}
+
+videoStatIndex OBJECT-TYPE
+  SYNTAX       Integer32 (1..1000)
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION "This index is used to identify the sub-entry for a given 'videoGlobalVPortId' value."
+  ::= { videoStatDelayEntry 1 }
+  
+videoStatDelayPeriod OBJECT-TYPE
+  SYNTAX          Integer32
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Measurement period in 0.1 milliseconds."
+  ::= { videoStatDelayEntry 2 }
+
+videoStatDelayLabel OBJECT-TYPE
+  SYNTAX          DisplayString
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Measurement period description."
+  ::= { videoStatDelayEntry 3 }
+
+videoStatDelayCurrent OBJECT-TYPE
+  SYNTAX          Integer32
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Current value."
+  ::= { videoStatDelayEntry 4 }
+
+videoStatDelayMin OBJECT-TYPE
+  SYNTAX          Integer32
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Minimum value measured during the period."
+  ::= { videoStatDelayEntry 5 }
+
+videoStatDelayMax OBJECT-TYPE
+  SYNTAX          Integer32
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "Maximum value measured during the period."
+  ::= { videoStatDelayEntry 6 }
+
+
+
+
+
+
+
+--
+-- Define conformance and object groups
+--
+
+videoCompliances OBJECT IDENTIFIER ::= { videoConformance 1 } 
+videoGroups      OBJECT IDENTIFIER ::= { videoConformance 2 }
+
+videoPortGroup OBJECT-GROUP
+  OBJECTS {
+    videoPortType
+  }
+  STATUS current
+  DESCRIPTION "This is the main video port group."
+::= { videoGroups 1 }
+
+
+videoPhysPortGroup OBJECT-GROUP
+  OBJECTS {
+    videoPhysPortType,
+    videoPhysPortIsOutput,
+    videoPhysPortSubId,
+    videoPhysPortEnable,
+    videoPhysPortInputSource,
+    videoPhysPortSyncDetected,
+    videoPhysPortLabel,
+    videoPhysPortFormat,
+    videoPhysPortMaxCap,
+    videoPhysPortAvailable,
+    videoPhysPortSdiBitrate,
+    videoPhysPortSdiChksumErrs,
+    videoPhysPortInDualLink,
+    videoPhysPortOut3GMode,
+    videoPhysPortAlarmStatus,
+    videoPhysPortIsEnabled,
+    videoPhysPortAcceptedFormat
+  }
+  STATUS current
+  DESCRIPTION "This is the physical video port group."
+::= { videoGroups 2 }
+
+
+videoEncGroup OBJECT-GROUP
+  OBJECTS {
+    videoJp2kEncAvailable,
+    videoJp2kEncEnable,
+    videoJp2kEncLabel,
+    videoJp2kEncMode,
+    videoJp2kEncInputSource,
+    videoJp2kEncMaxComprBitrate,
+    videoJp2kEncCurrComprBitrate,
+    videoJp2kEncAutoChromaWeight,
+    videoJp2kEncConfChromaWeight,
+    videoJp2kEncCurrChromaWeight,
+    videoJp2kEncLosslessMode,
+    videoJp2kEncWaveletTransformType,
+    videoJp2kEncMaxTotalBitrate,
+    videoJp2kEncForceGeneratedSignal,
+    videoJp2kEncSyncLossAction,
+    videoJp2kEncSyncLossDelayBeforeSwitching,
+    videoJp2kEncSyncLossImageContent,
+    videoJp2kEncSyncLossEnableTextOverlay,
+    videoJp2KEncSyncLossTextOverlayString,
+    videoJp2kEncGeneratedSignalFormat,
+    videoJp2kEncGeneratedSignalContent,
+    videoJp2kEncGeneratedSignalEnableTextOverlay,
+    videoJp2kEncGeneratedSignalTextOverlayString 
+  }
+  STATUS current
+  DESCRIPTION "This is the video encoder group."
+::= { videoGroups 3 }
+
+
+videoDecGroup OBJECT-GROUP
+  OBJECTS {
+    videoJp2kDecAvailable,
+    videoJp2kDecEnable,
+    videoJp2kDecLabel,
+    videoJp2kDecMode,
+    videoJp2kDecInputSource,
+    videoJp2kDecCurrComprBitrate,
+    videoJp2kDecProgressionOrder,
+    videoJp2kDecCodeblockWidth,
+    videoJp2kDecCodeblockHeight,
+    videoJp2kDecTransformLevels,
+    videoJp2kDecWaveletTransformType,
+    videoJp2kDecForceGeneratedSignal,
+    videoJp2kDecSignalLossAction ,
+    videoJp2kDecSignalLossDelayBeforeSwitching,
+    videoJp2kDecSignalLossImageContent,
+    videoJp2kDecSignalLossEnableTextOverlay,
+    videoJp2KDecSignalLossTextOverlayString,
+    videoJp2kDecGeneratedSignalType,
+    videoJp2kDecGeneratedSignalFormat,
+    videoJp2kDecGeneratedSignalContent,
+    videoJp2kDecGeneratedSignalEnableTextOverlay,
+    videoJp2kDecGeneratedSignalTextOverlayString
+  }
+  STATUS current
+  DESCRIPTION "This is the video decoder group."
+::= { videoGroups 4 }
+
+
+videoEmbeddedGroup OBJECT-GROUP
+  OBJECTS {
+    videoEmbAudChannelEnable,
+    videoEmbAudChannelState,
+
+    videoEmbVbiDataVitcEnable,
+    videoEmbVbiDataVitcPresent,
+    videoEmbVbiDataVitcLine1,
+    videoEmbVbiDataVitcLine2,
+    videoEmbVbiDataVideoIndexEnable,
+    videoEmbVbiDataTtxEnable,
+    videoEmbVbiDataTtxDataBitrate,
+    videoEmbVbiDataVpsEnable,
+    videoEmbVbiDataVpsPresent,
+    videoEmbVbiDataWssEnable,
+    videoEmbVbiDataWssPresent,
+
+    videoEmbAncDataLabel
+  }
+  STATUS current
+  DESCRIPTION "This is the embedded data processor group."
+::= { videoGroups 5 }
+
+
+
+videoStatGroup OBJECT-GROUP
+  OBJECTS {    
+    videoStatDelayPeriod,
+    videoStatDelayLabel,
+    videoStatDelayCurrent,
+    videoStatDelayMin,       
+    videoStatDelayMax      
+  }
+  STATUS current
+  DESCRIPTION "This is the video statistics group."
+::= { videoGroups 6 }
+
+videoMonitorGroup OBJECT-GROUP
+  OBJECTS {
+    videoSdiMonAvailable,
+    videoSdiMonEnable,
+    videoSdiMonLabel,
+    videoSdiMonThumbEnable
+  }
+  STATUS current
+  DESCRIPTION "This is the video monitoring group."
+::= {videoGroups 7}
+
+vigwPlatformVideoMIBCompliance MODULE-COMPLIANCE 
+  STATUS        current
+  DESCRIPTION   "The compliance statement for the vigwPlatformVideoMIB module."
+
+  MODULE     -- This module
+
+    MANDATORY-GROUPS {
+      videoPortGroup,
+      videoPhysPortGroup,
+      videoEncGroup,
+      videoDecGroup,
+      videoEmbeddedGroup,
+      videoMonitorGroup
+
+    }
+
+    GROUP         videoStatGroup
+    DESCRIPTION   "This group is supported by devices incorporating 
+                   video statistics."
+                   
+  ::= { videoCompliances 1 }
+
+
+END
