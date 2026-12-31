@@ -103,3 +103,10 @@ Classify 7800 frame controllers with the sourced sysObjectID prefixes. Use the e
 - Notes: Factory default IP on the EMR-32x32-3G is `192.168.245.17`. SNMPv1 read community default is `public` and read/write default is `private`. Numeric OIDs were not printed.
 - Source: https://evertz.com/resources/manuals/?id=707
 - Source: https://evertz.com/resources/manuals/?id=708
+
+## 5601MSC
+
+- PEN: 6827
+- Notes: SNMP is off by default. Default read community is `public` and default write community is `private`. The unit can send traps to four destinations. Stored `MSC5601-MIB` uses `1.3.6.1.4.1.6827.50.78` and does not define a serial object.
+- Source: https://www.manualslib.com/manual/3327169/Evertz-5601msc.html?page=102
+- Source: https://www.manualslib.com/manual/3327169/Evertz-5601msc.html?page=103

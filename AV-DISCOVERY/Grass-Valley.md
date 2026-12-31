@@ -129,3 +129,9 @@ Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID i
 
 - Notes: The NV8500 Series User's Guide UG0034-09 extracted text does not mention SNMP. The manualsdir configuration page describes MRC and NV9000-SE and does not mention SNMP. Do not invent an NV8500 community string.
 - Source: https://www.manualslib.com/manual/937182/Grass-Valley-Nv8500-Series.html
+
+## Kaleido Software v14.2 community
+
+- PEN: 3872
+- Notes: The Kaleido Software User's Manual v14.2 says the SNMP Community box contains `public` by default. The manual covers Kaleido-Modular and Kaleido-Modular-X as well as Kaleido-X.
+- Source: https://manuals.plus/m/ca5b93429ae579f82c459ca94bcb38ea67192d425c13a521738b843fba7080d0

@@ -57,3 +57,9 @@ Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID i
 - PEN: 27399
 - Notes: The Ultrix Acuity 15.0b setup manual and the Carbonite 15.7 user manual extracted text do not mention SNMP. Ultrix release notes version 6.2.0 say that as of v5.2.0 the factory default SNMP community changed from `public` to `ultricore`. Pull request #14 already changes Ross MIB and OID files.
 - Source: https://documentation.rossvideo.com/files/Release%20Notes%20(ARCHIVED%20DO%20NOT%20USE)/Ultrix/Ultrix%20Release%20Notes%20Version%206_2_0.pdf
+
+## MFC write community default
+
+- PEN: 27399
+- Notes: MFC release notes say the SNMP write community name is `private` by default. Pull request #14 already changes Ross MIB and OID files.
+- Source: https://documentation.rossvideo.com/files/openGear%20Partners/MFC_Release_Notes_2.pdf
