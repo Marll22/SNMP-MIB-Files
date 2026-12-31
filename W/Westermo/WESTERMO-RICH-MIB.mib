@@ -1,0 +1,325 @@
+-- ****************************************************************************
+-- Copyright (c) 2024 :
+-- Westermo Network Technologies AB
+-- url: http://www.westermo.com
+--
+-- Contact:  support@westermo.com
+-- Description: Westermo RICH MIB-file
+--
+-- ****************************************************************************
+
+WESTERMO-RICH-MIB DEFINITIONS::= BEGIN
+
+IMPORTS
+	OBJECT-GROUP, MODULE-COMPLIANCE			
+		FROM SNMPv2-CONF			
+	iso, IpAddress, Integer32, Unsigned32, OBJECT-TYPE, 
+	MODULE-IDENTITY			
+		FROM SNMPv2-SMI			
+	MacAddress, TruthValue, TEXTUAL-CONVENTION			
+		FROM SNMPv2-TC
+	common
+	FROM WESTERMO-OID-MIB;
+
+-- ***********************************************************************
+-- Ring Chaining (RICH) OID
+-- ***********************************************************************
+-- 1.3.6.1.4.1.16177.2.10
+rich MODULE-IDENTITY 
+	LAST-UPDATED "202404290000Z"
+	ORGANIZATION "Westermo"
+	CONTACT-INFO 
+		"Copyright (c) 2024:
+		Westermo Network Technologies AB
+		url: http://www.westermo.com
+		Contact:  support@westermo.com"
+
+	DESCRIPTION
+		"This MIB module defines the Network Management interfaces
+		for the Ring Chaining (RiCh) defined by ???.
+		
+		This definition specifies a pure monitoring variant of a SNMP entity."
+
+	REVISION "202404290000Z"
+	DESCRIPTION
+		"Initial revision" 
+
+::= { common 10 }
+
+
+--
+-- Textual conventions
+--
+
+	RichOrientation::= TEXTUAL-CONVENTION
+		STATUS current
+		DESCRIPTION 
+			"Represents the orientation of the ring in relation to the
+			direction of the chain. The direction of the chain points
+			to the extremity ring with the numerically lowest UUID."
+		SYNTAX INTEGER
+			{
+			same(1),
+			different(2),
+			undefined(3)
+			}
+
+	RichRole::= TEXTUAL-CONVENTION
+		STATUS current
+		DEFINITION
+			"Represents the role of the ring in the chain.
+			Extremity 1 is the end ring with the numerically lowest UUID."
+		SYNTAX INTEGER
+			{
+			intermediate(0),
+			extremity1(1),
+			extremity2(2),
+			single(3)
+			}
+
+
+-- ***********************************************************************
+-- objects groups of RICH object identifiers
+-- ***********************************************************************
+		-- 1.3.6.1.4.1.16177.2.10.1
+		richObjects OBJECT IDENTIFIER::= { rich 1 }
+
+
+-- RICH general information.
+		-- 1.3.6.1.4.1.16177.2.10.1.1
+		richGenInfo OBJECT IDENTIFIER::= { richObjects 1 }
+
+
+		-- 1.3.6.1.4.1.16177.2.10.1.1.1
+		richVersion OBJECT-TYPE
+			SYNTAX Unsigned32
+			MAX-ACCESS read-only
+			STATUS current
+			DESCRIPTION
+				"RICH version.
+
+				Interpreted version string is 'M.m.r.n' for raw value 'Mmrn'H.
+				First version is '1.0.0.0'."
+			::= { richGenInfo 1 }
+
+
+-- RICH TOPOLOGY information.
+		-- 1.3.6.1.4.1.16177.2.10.1.4
+		richTopoInfo OBJECT IDENTIFIER::= { richObjects 4 }
+
+
+-- Local Ring information
+		-- 1.3.6.1.4.1.16177.2.10.1.4.1
+		richLocalRingInfo OBJECT IDENTIFIER::= { richTopoInfo 1 }
+
+
+		-- 1.3.6.1.4.1.16177.2.10.1.4.1.1
+		richLocalRingUuid OBJECT-TYPE
+			SYNTAX OCTET STRING (SIZE (16))
+			MAX-ACCESS read-only
+			STATUS current
+			DESCRIPTION
+				"This Ring's UUID (Universally Unique IDentifier)."
+			::= { richLocalRingInfo 1 }
+
+		-- 1.3.6.1.4.1.16177.2.10.1.4.1.2
+		richLocalRingDir1Coupling OBJECT-TYPE
+			SYNTAX Unsigned32
+			MAX-ACCESS read-only
+			STATUS current
+			DESCRIPTION
+				"Rico id associated with ring coupling direction 1."
+			::= { richLocalRingInfo 2 }
+
+		-- 1.3.6.1.4.1.16177.2.10.1.4.1.3
+		richLocalRingDir2Coupling OBJECT-TYPE
+			SYNTAX Unsigned32
+			MAX-ACCESS read-only
+			STATUS current
+			DESCRIPTION
+				"Rico id associated with ring coupling direction 2."
+			::= { richLocalRingInfo 3 }
+
+		-- 1.3.6.1.4.1.16177.2.10.1.4.1.4
+		richChainCRC OBJECT-TYPE
+			SYNTAX Unsigned32
+			MAX-ACCESS read-only
+			STATUS current
+			DESCRIPTION
+				"CRC32 of the chain calculated based on the UUID, role
+				and orientation of all rings in the chain."
+			::= { richLocalRingInfo 4 }
+
+
+		-- 1.3.6.1.4.1.16177.2.10.1.4.1.5
+		richChainCRCValid OBJECT-TYPE
+			SYNTAX TruthValue
+			MAX-ACCESS read-only
+			STATUS current
+			DESCRIPTION
+				"Flag which describes that the chain CRC is equal
+				to all other ring's chain CRC."
+			::= { richLocalRingInfo 5 }
+
+
+		-- 1.3.6.1.4.1.16177.2.10.1.4.3	
+		richRingCnt OBJECT-TYPE
+			SYNTAX Unsigned32 (1..31)
+			MAX-ACCESS read-only
+			STATUS current
+			DESCRIPTION
+				"Number of rings in chain."
+			::= { richTopoInfo 3 }
+
+
+		-- 1.3.6.1.4.1.16177.2.10.1.4.4
+		richRingTable OBJECT-TYPE
+			SYNTAX SEQUENCE OF richRingEntry
+			MAX-ACCESS not-accessible
+			STATUS current
+			DESCRIPTION
+				"Ordered table of rings in chain, starting with the
+				ring with the numericlly lowest UUID."
+			::= { richTopoInfo 4 }
+
+
+		-- 1.3.6.1.4.1.16177.2.10.1.4.4.1
+		richRingEntry OBJECT-TYPE
+			SYNTAX RichRingEntry
+			MAX-ACCESS not-accessible
+			STATUS current
+			DESCRIPTION
+				"Entry for Ring table."
+			INDEX { richRingTableIdx }
+			::= { richRingTable 1 }
+
+
+		RichRingEntry::=
+			SEQUENCE { 
+				richRingTableIdx
+					Unsigned32,
+				richRingUuid
+					OCTET STRING,
+				richRingOrientation
+					RichOrientation,
+				richRingRole
+					RichRole,
+				richChainCRC
+					Unsigned32
+			 }
+
+
+		-- 1.3.6.1.4.1.16177.2.10.1.4.4.1.1
+		richRingTableIdx OBJECT-TYPE
+			SYNTAX Unsigned32 (1..32)
+			MAX-ACCESS read-only
+			STATUS current
+			DESCRIPTION
+				"Ring index in ring table.
+				 Index 1 is the ring at the chain extremity with the lowest ring UUID."
+			::= { richRingEntry 1 }
+
+
+		-- 1.3.6.1.4.1.16177.2.10.1.4.4.1.2
+		richRingUuid OBJECT-TYPE
+			SYNTAX OCTET STRING (SIZE (16))
+			MAX-ACCESS read-only
+			STATUS current
+			DESCRIPTION
+				"Ring UUID (Universally Unique IDentifier)."
+			::= { richRingEntry 2 }
+
+
+		-- 1.3.6.1.4.1.16177.2.10.1.4.4.1.3
+		richRingOrientation OBJECT-TYPE
+			SYNTAX RichOrientation
+			MAX-ACCESS read-only
+			STATUS current
+			DESCRIPTION
+				"Orientation of the ring in relation to the direction of the chain."
+			::= { richRingEntry 3 }
+
+
+		-- 1.3.6.1.4.1.16177.2.10.1.4.4.1.4
+		richRingRole OBJECT-TYPE
+			SYNTAX RichRole
+			MAX-ACCESS read-only
+			STATUS current
+			DESCRIPTION
+				"Ring role on the network."
+			::= { richRingEntry 4 }
+
+
+		-- 1.3.6.1.4.1.16177.2.10.1.4.4.1.5
+		richChainCRC OBJECT-TYPE
+			SYNTAX Unsigned32
+			MAX-ACCESS read-only
+			STATUS current
+			DESCRIPTION
+				"CRC32 of chain."
+			::= { richRingEntry 5 }
+
+
+-- ---------------------------------------------------------- --
+-- Notifications
+-- ---------------------------------------------------------- --
+-- RICH TOPOLOGY information.
+		-- 1.3.6.1.4.1.16177.2.10.1.5
+		richNotifications OBJECT IDENTIFIER::= { richObjects 5 }
+
+
+		-- 1.3.6.1.4.1.16177.2.10.1.5.1	
+		richNotifyChainCRCValid NOTIFICATION-TYPE
+			OBJECTS { richChainCRC }
+			STATUS current
+			DESCRIPTION
+				"Notification that all chain CRC received from other rings are
+				equal with the rings own chain CRC."
+			::= { richNotifications 1 }
+
+
+		-- 1.3.6.1.4.1.16177.2.10.1.5.2	
+		richNotifyChainCRCInvalid NOTIFICATION-TYPE
+			OBJECTS { richChainCRC }
+			STATUS current
+			DESCRIPTION
+				"Notification that all rings in the chain no
+				longer have the same chain CRC."
+			::= { richNotifications 2 }
+
+-- *********************************************************************** 
+-- conformance statements 
+-- ***********************************************************************
+		-- 1.3.6.1.4.1.16177.2.10.2
+		richConformance OBJECT IDENTIFIER::= { rich 2 }
+
+
+		-- 1.3.6.1.4.1.16177.2.10.1.2
+		richBasicGroup OBJECT-GROUP
+			OBJECTS { richVersion, richLocalRingUuid, richLocalRingDir1Coupling,
+				richLocalRingDir2Coupling, richChainCRC, richChainCRCValid,
+                richRingCnt, richRingTableIdx, richRingUuid,
+                richRingOrientation, richRingRole,
+				richChainCRC }
+			STATUS current
+			DESCRIPTION 
+				"Mandatory parameters which are to monitor 
+				the status of RICH."
+			::= { richConformance 2 }
+
+
+		-- 1.3.6.1.4.1.16177.2.10.1.4
+		richBasicCompliance MODULE-COMPLIANCE
+			STATUS current
+			DESCRIPTION 
+				"Basic implementation requirements for RICH monitoring support.
+				The agent shall support the monitoring of mandatory parameters."
+			MODULE -- this module
+				MANDATORY-GROUPS { richBasicGroup }
+			::= { richConformance 4 }
+
+	END
+
+--
+-- 
+--
