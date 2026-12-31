@@ -40,6 +40,17 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Notes: Default communities printed in the manual are read `LDRUser`, write `LDRAdm`, and trap `LDRUser`. The MIB file `lv5600w.my` is saved from the instrument to USB or downloaded by FTP. The Leader OID index was not updated in this pass because PR #14 already modifies that file.
 - Source: https://leaderphabrix.com/SoftwareDownloads/Leader/lv5600w_7600w_e_v8_fw87.pdf
 
+## LV5300, LV5350, and LV7300 waveform monitor and rasterizer
+
+- PEN: 20111
+- sysObjectID: the manual lists standard MIB-II `sysObjectID` as supported and does not print the returned value
+- Firmware OID: `l40sysInfoFirmware` `1.3.6.1.4.1.20111.40.1.2.6.1`
+- Serial OID: not published in the sources checked. The serial number is printed on the rear label.
+- Other useful OIDs: `lv5300` is `{ leader 40 }` and `lv5300ST1` is `{ lv5300 1 }`, so the product tree starts at `1.3.6.1.4.1.20111.40.1`. Trap manager 1 is `l40trapManagerIp1` `1.3.6.1.4.1.20111.40.1.9.1.1.1.0`. The manual says LV5350 and LV7300 use the same tree with `lv5350` or `lv7300` names.
+- SNMP versions: SNMPv2
+- Notes: Default communities printed in the manual are read `LDRUser`, write `LDRAdm`, and trap `LDRUser`. The MIB file `lv5300.my`, `lv5350.my`, or `lv7300.my` is saved from the instrument to USB or downloaded by FTP. The Leader OID index was not updated because PR #14 already modifies that file.
+- Source: https://leaderphabrix.com/SoftwareDownloads/Leader/lv5300a_5350_7300_e_v28_fw87.pdf
+
 ## ServiceNow use
 
 Classify Leader instruments from PEN 20111 together with sysDescr, because a product sysObjectID value was not printed in the manuals checked. Use the LV5600 trap-manager OID only after a walk confirms that tree.
