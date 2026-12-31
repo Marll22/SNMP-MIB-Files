@@ -81,7 +81,7 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## PESA
 
 - PEN: 13674
-- Notes: Cheetah manuals name `PESA-TC.MIB` and `PESA-MATRIX.MIB` and print frame serial, product id, and software revision objects. The agent is SNMPv2c and compatible with SNMPv1 managers. The historic FTP host `ftp1.pesa.com` did not respond. Numeric OIDs were not printed on the manual pages checked, so none were invented.
+- Notes: Cheetah manuals name `PESA-TC.MIB` and `PESA-MATRIX.MIB`. The 512x512 manual prints `pesaMatrix ::= { pesa 1 }`, `pesaMatrixMibObjects ::= { pesaMatrix 1 }`, frame table `{ pesaMatrixMibObjects 2 }`, `pesaFrameSerialNumber ::= { pesaFrameEntry 4 }`, and `pesaFrameInvSoftwareRev ::= { pesaFrameInvEntry 6 }`. The PESA-TC assignment of `pesa` was not printed on the fetched pages, so a full numeric serial OID was not recorded. Default communities printed in the Ethernet appendix are read `public`, write `private`, and trap `public`. The agent is SNMPv2c and compatible with SNMPv1 managers. Current pesa.com support pages do not host the MIB download.
 - Source: https://www.manualslib.com/manual/1688212/Qustream-Pesa-Cheetah-128-Series.html?page=87
 - Source: https://www.manualslib.com/manual/3573827/Pesa-Cheetah-512x512.html?page=89
 

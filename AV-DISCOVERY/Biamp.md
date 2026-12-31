@@ -6,15 +6,16 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 
 - PEN: 44457
 - sysObjectID: not published in the sources checked
-- sysDescr pattern: 1.3.6.1.4.1.44457.1.1.7 productId
-- Model OID: 1.3.6.1.4.1.44457.1.1.8
-- Serial OID: 1.3.6.1.4.1.44457.1.1.2 appVersion
-- Firmware OID: 1.3.6.1.4.1.44457.1.1.9
-- MAC OID: Hostname 1.3.6.1.4.1.44457.1.1.1. Traps cover USB, microphones, line fault, call state, and HDMI connections.
-- Other useful OIDs: none recorded
-- SNMP versions: Devio MIB and OID index are in open PR #14 and are not duplicated in this branch. Facts here are from the public Biamp MIB download.
-- Notes: https://support.biamp.com/Devio/Configuration/Using_SNMP_with_Devio
-- Source: None
+- sysDescr pattern: not published in the sources checked
+- Model OID: 1.3.6.1.4.1.44457.1.1.7 (`productId`)
+- Serial OID: 1.3.6.1.4.1.44457.1.1.8 (`serialNumber`)
+- Firmware OID: 1.3.6.1.4.1.44457.1.1.2 (`appVersion`)
+- MAC OID: 1.3.6.1.4.1.44457.1.1.9 (`macAddress`)
+- Other useful OIDs: hostname `deviceName` 1.3.6.1.4.1.44457.1.1.1; SNMP agent version `snmpVersion` 1.3.6.1.4.1.44457.1.1.3. Traps cover USB, microphones, line fault, call state, and HDMI connections.
+- SNMP versions: SNMPv2c
+- Notes: Default read community is `DevioRO` and default write community is `Devio`. The Devio MIB file and its compiled OID index are in open PR #14 and are not duplicated on this branch.
+- Source: https://downloads.biamp.com/assets/docs/default-source/control/devio_ii_snmp_mib_documentation_v2-3_sep21.pdf
+- Source: https://support.biamp.com/Devio/Configuration/Using_SNMP_with_Devio
 
 ## ServiceNow use
 
