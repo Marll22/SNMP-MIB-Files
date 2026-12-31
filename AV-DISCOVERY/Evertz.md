@@ -48,3 +48,11 @@ Classify 7800 frame controllers with the sourced sysObjectID prefixes. Use the e
 - Notes: The MAGNUM-SDVN manual describes an SNMP Control app for monitoring SNMP-enabled devices. The checked pages do not say the Magnum server answers SNMP for its own identity. DreamCatcher sources checked use serial, web, and TCP port 5001, and do not mention SNMP. Do not reuse the 7800 frame-controller sysObjectID prefixes for these products.
 - Source: https://www.manualslib.com/manual/3326348/Evertz-Magnum-Sdvn.html
 - Source: https://bitfocus.io/connections/evertz-dreamcatcher
+
+## MViP and MVP
+
+- PEN: 6827
+- Other useful OIDs: DataMiner prints MViP traps `faultVideoBlackFalse` `1.3.6.1.4.1.6827.50.297.5.0.1000` and `faultVideoBlackTrue` `1.3.6.1.4.1.6827.50.297.5.0.1001`. The stored mini-experimental module assigns `miniexprMVIP2` to `1.3.6.1.4.1.6827.50.297`.
+- Notes: The MVP user's guide documents SNMP trap destination setup and does not print numeric OIDs. DataMiner connector defaults of public and private are connector defaults. No public MViP MIB file was retrieved.
+- Source: https://docs.dataminer.services/connector/doc/Evertz_MViP.html
+- Source: https://evertz.com/resources/manuals/?id=604
