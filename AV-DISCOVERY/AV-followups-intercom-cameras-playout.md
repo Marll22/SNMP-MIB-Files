@@ -28,6 +28,7 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Source: http://resource.datavideo.com/Instruction_Manuals/NVS-33_E9_A5_EN.pdf
 - Source: https://www.bhphotovideo.com/lit_files/1087242.pdf
 - Source: https://datavideo.com/us/protocol/90/http-control-commands
+- PTC-140 and PTC-285 manuals checked in a later pass document DVIP, VISCA, and ONVIF. The fetched manual text does not mention SNMP. PTC-140 default IP printed is 192.168.5.163.
 
 ## Amino Communications
 

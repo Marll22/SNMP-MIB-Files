@@ -35,6 +35,17 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Source: https://www.pelco.com/fs/documents/C6608M-B_VxSNMPAgent_v1.1_QuickStartGuide_rebranded.pdf
 - Source: P/Pelco/PELCO-VIDEOXPERT-MIB.mib
 
+## Spectra Enhanced PTZ
+
+- PEN: 25066
+- sysObjectID: not published in the sources checked
+- Model OID: not printed in the Spectra Enhanced sources checked
+- Serial OID: not printed in the Spectra Enhanced sources checked
+- Firmware OID: not printed in the Spectra Enhanced sources checked
+- Notes: Firmware release 5.34.0.42 says improved MIB OIDs include manufacturer name, model number, serial number, and version number, and does not print the numeric OIDs. The operations manual documents SNMP v2c and v3 and says the MIB is on www.pelco.com/updates. That page did not return a MIB file in this pass. IANA 63980 is Pelco Solutions and was not used here.
+- Source: https://www.pelco.com/fs/documents/Spectra-Enhanced-8-PTZ-Firmware-Release-Notes-v5.42.0.44.pdf
+- Source: https://www.pelco.com/fs/documents/pelco-spectra-enhanced-ptz-and-spectra-pro-ptz-operations-manual-en.pdf
+
 ## ServiceNow use
 
-Query the Sarix diagnostic OIDs only after a walk shows the `1.3.6.1.4.1.25066.1` tree. Query the VideoXpert objects only after a walk shows `1.3.6.1.4.1.25066.10`. Do not assume every Pelco camera implements the Sarix tree.
+Query the Sarix diagnostic OIDs only after a walk shows the `1.3.6.1.4.1.25066.1` tree. Query Spectra Enhanced identity objects only after a walk shows which tree that firmware implements. Query the VideoXpert objects only after a walk shows `1.3.6.1.4.1.25066.10`. Do not assume every Pelco camera implements the Sarix tree.
