@@ -72,11 +72,11 @@ into the corresponding manufacturer `OIDS.csv` files.
 ## Coverage
 
 - Manufacturers covered: **1436**
-- OID rows written (including enterprise roots): **2949703**
-- Unique numeric OIDs: **2675225**
+- OID rows written (including enterprise roots): **2949772**
+- Unique numeric OIDs: **2675294**
 - MIB files processed: **22409**
 - IANA PEN records: **68250**
-- Web-documented OID rows (`kind=web-documented`): **15533**
+- Web-documented OID rows (`kind=web-documented`): **15531**
 
 ## Top manufacturers by OID count
 
@@ -94,10 +94,10 @@ into the corresponding manufacturer `OIDS.csv` files.
 | 10 | [LANCOM](L/LANCOM/) | 51265 |
 | 11 | [IBM](I/IBM/) | 49162 |
 | 12 | [H3C](H/H3C/) | 47537 |
-| 13 | [ALAXALA Networks](A/ALAXALA Networks/) | 32282 |
-| 14 | [ZyXEL](Z/ZyXEL/) | 32256 |
+| 13 | [ZyXEL](Z/ZyXEL/) | 32294 |
+| 14 | [ALAXALA Networks](A/ALAXALA Networks/) | 32282 |
 | 15 | [ADVA](A/ADVA/) | 30657 |
-| 16 | [Juniper](J/Juniper/) | 29463 |
+| 16 | [Juniper](J/Juniper/) | 29466 |
 | 17 | [ICR-OS](I/ICR-OS/) | 28005 |
 | 18 | [DASAN](D/DASAN/) | 27984 |
 | 19 | [EnGenius](E/EnGenius/) | 27301 |
