@@ -16,6 +16,14 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - Notes: No SNMP MIB was found in this pass.
 - Source: https://ashly.com/knowledge-base/
 
+## Protea amplifiers and ne24.24M
+
+- PEN: not recorded
+- Notes: The Ashly Ethernet protocol document defines UDP control for PE Series amplifiers. A reseller page lists TCP/IP, Telnet, and SNMP for the ne24.24M. A Zabbix community article monitored Protea amplifiers with an external script against the Ashly protocol. No Ashly MIB or PEN was found.
+- Source: https://ashly.com/wp-content/uploads/2015/08/Ethernet-Communications-v5_3.pdf
+- Source: https://www.avgear.com/products/ashly-ne24-24m-logic-16x4-network-protea-dsp-audio-matrix-processor
+- Source: https://monitoreverything.net/2020/06/18/monitoring-ashly-protea-amplifiers-with-zabbix/
+
 ## ServiceNow use
 
 Do not assume Ashly devices answer SNMP.
