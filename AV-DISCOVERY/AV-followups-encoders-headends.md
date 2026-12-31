@@ -385,3 +385,12 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Source: https://www.blankom.de/assets/downloads/Manual_vma_191.pdf
 - Source: https://www.blankom.de/assets/downloads/917x.x1_ema308_708_eng_jh4.pdf
 - Source: https://www.blankom.de/downloads.html
+
+## Eddystone Broadcast
+
+- PEN: 35496, Interface Devices Ltd.
+- Serial OID: iRMU `irmuSerial` `1.3.6.1.4.1.35496.3.1.1.1.1`. E2023 `E2023_Serial` `1.3.6.1.4.1.35496.3.2.1.1.1`.
+- Firmware OID: iRMU `irmuFirmware` `1.3.6.1.4.1.35496.3.1.1.1.5`.
+- Notes: See `AV-DISCOVERY/Eddystone-Broadcast.md`. The public MIB files failed `smilint -l 3` and were indexed only.
+- Source: https://www.eddystone-broadcast.com/downloads/
+
