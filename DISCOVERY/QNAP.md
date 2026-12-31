@@ -144,7 +144,7 @@ LibreNMS snmprec for TVS-871U-RP shows manufacturer `QNAP`, model `TVS-871U-RP`,
 | QES 2.1.x / 2.2.x | Same SNMP page. File name `NAS.mib`. |
 | QNE Network 1.0.x, QNE ADRA 1.0.x | Control Panel > Services > SNMP Service > Download. Docs call it the device MIB file and do not publish the file name. |
 
-Public re-uploads of `NAS.mib` still carry `LAST-UPDATED "202002200000Z"` (“NAS mib ver 2.0”). No public QNE MIB module was found.
+Official firmware images now ship newer modules. QTS 5.2.12 and QTS 6.1 `NAS.mib` carry `LAST-UPDATED "202611110000Z"`. QTS 6.1 `QTS-MIB` adds `volumeIOPSRead`, `volumeIOPSWrite`, and `volumeLatency` on `volumeTableEntry`. QTS 6.1 `NAS-MIB` comments out the legacy `diskPerformance` table; QTS 5.2.12 still defines it. QuTS hero h5.2.11 and h6.1 still ship the 2020-02-20 hero tree, published on the device as module `QTS-MIB` with `{ qnap 2 }`. No public QNE MIB module was found.
 
 ## Sources
 

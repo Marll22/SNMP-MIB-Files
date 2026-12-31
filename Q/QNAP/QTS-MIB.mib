@@ -9,12 +9,19 @@ QTS-MIB DEFINITIONS ::= BEGIN
          FROM SNMPv2-SMI;
 
 qnap MODULE-IDENTITY
-    LAST-UPDATED "202002200000Z"
+    LAST-UPDATED "202611110000Z"
     ORGANIZATION "www.qnap.com"
     CONTACT-INFO
          "support@qnap.com"
     DESCRIPTION
         "NAS mib"
+    REVISION     "202611110000Z"
+    DESCRIPTION
+        "eventInformMsg, eventWarningMsg and eventErrorMsg are
+        accessible-for-notify: they are only sent in the eventInform,
+        eventWarning and eventError notifications. SYNTAX of cacheStatus
+        and sysUPSStatus is OCTET STRING and of upsStatus Integer32,
+        which is what the agent returns."
     REVISION     "202002200000Z"
     DESCRIPTION
         "NAS mib ver 2.0" 
@@ -60,7 +67,7 @@ DiskTableEntryDef ::=
         diskSerialNumber OCTET STRING,
         diskType OCTET STRING,
         diskStatus OCTET STRING,
-        diskTemperature OCTET STRING,
+        diskTemperature Integer32,
         diskCapacity Counter64
     }
 diskIndex OBJECT-TYPE
@@ -122,7 +129,7 @@ diskStatus OBJECT-TYPE
     ::= { diskTableEntry 7 }
 
 diskTemperature OBJECT-TYPE
-    SYNTAX  OCTET STRING
+    SYNTAX  Integer32
     MAX-ACCESS  read-only
     STATUS  current
     DESCRIPTION "The temperature of hard drive."
@@ -387,7 +394,10 @@ VolumeTableEntryDef ::=
         volumeStatus   OCTET STRING,
         volumeSSDCache Integer32 ,
         volumeThin Integer32 ,
-        volumeName OCTET STRING
+        volumeName OCTET STRING,
+        volumeIOPSRead Integer32,
+        volumeIOPSWrite Integer32,
+        volumeLatency Integer32
     }
 volumeIndex OBJECT-TYPE
     SYNTAX  Integer32 (0..4096)
@@ -451,6 +461,26 @@ volumeName OBJECT-TYPE
     DESCRIPTION "Volume Name."
     ::= { volumeTableEntry 8 }
 
+volumeIOPSRead OBJECT-TYPE
+    SYNTAX  Integer32
+    MAX-ACCESS  read-only
+    STATUS  current
+    DESCRIPTION "Read IOPS of volume (io/sec)."
+    ::= { volumeTableEntry 9 }
+
+volumeIOPSWrite OBJECT-TYPE
+    SYNTAX  Integer32
+    MAX-ACCESS  read-only
+    STATUS  current
+    DESCRIPTION "Write IOPS of volume (io/sec)."
+    ::= { volumeTableEntry 10 }
+
+volumeLatency OBJECT-TYPE
+    SYNTAX  Integer32
+    MAX-ACCESS  read-only
+    STATUS  current
+    DESCRIPTION "Latency of volume (ms)."
+    ::= { volumeTableEntry 11 }
 --cache
 cacheAccelerationServiceEnabled OBJECT-TYPE
     SYNTAX  INTEGER {
@@ -488,11 +518,13 @@ cacheWriteHitRate OBJECT-TYPE
     ::= { storage 13 } 
 
 cacheStatus OBJECT-TYPE
-    SYNTAX  Integer32 
+    SYNTAX  OCTET STRING
     MAX-ACCESS  read-only
     STATUS  current
     DESCRIPTION
-            "Status of cache."
+            "Status of the cache acceleration volume as text: the volume
+             status, Rebuilding RAID... while its RAID group rebuilds,
+             or -- when there is no cache volume."
     ::= { storage 14 } 
 
 cacheType OBJECT-TYPE
@@ -1133,7 +1165,7 @@ DiskSMARTInfoTableEntryDef ::=
         diskSMARTInfoAttributeCurrent Integer32 , 
         diskSMARTInfoAttributeWorst Integer32 , 
         diskSMARTInfoAttributeThreshold Integer32 ,             
-        diskSMARTInfoAttributeRAW Integer32 , 
+        diskSMARTInfoAttributeRAW  Counter64, 
         diskSMARTInfoAttributeStatus OCTET STRING       
     } 
 diskSMARTInfoIndex OBJECT-TYPE
@@ -1186,7 +1218,7 @@ diskSMARTInfoAttributeThreshold OBJECT-TYPE
     ::= { diskSMARTInfoTableEntry 7}
 
 diskSMARTInfoAttributeRAW OBJECT-TYPE
-    SYNTAX  Integer32 
+    SYNTAX  Counter64
     MAX-ACCESS  read-only
     STATUS  current
     DESCRIPTION "diskSMARTInfoAttributeCurrent."
@@ -1891,7 +1923,7 @@ systemEventMsg        OBJECT IDENTIFIER ::= { system 1 }
  -- system event
   eventInformMsg OBJECT-TYPE
        SYNTAX  OCTET STRING
-       MAX-ACCESS  read-only
+       MAX-ACCESS  accessible-for-notify
        STATUS  current
        DESCRIPTION
             "Information event of NAS system."
@@ -1899,7 +1931,7 @@ systemEventMsg        OBJECT IDENTIFIER ::= { system 1 }
 
   eventWarningMsg OBJECT-TYPE
       SYNTAX  OCTET STRING
-      MAX-ACCESS  read-only
+      MAX-ACCESS  accessible-for-notify
       STATUS  current
       DESCRIPTION
            "Warning event of NAS system."
@@ -1907,7 +1939,7 @@ systemEventMsg        OBJECT IDENTIFIER ::= { system 1 }
 
   eventErrorMsg OBJECT-TYPE
       SYNTAX  OCTET STRING
-      MAX-ACCESS  read-only
+      MAX-ACCESS  accessible-for-notify
       STATUS  current
       DESCRIPTION
            "Error event of NAS system."
@@ -2092,7 +2124,12 @@ systemAvailableMem OBJECT-TYPE
     MAX-ACCESS read-only
     STATUS     current
     DESCRIPTION
-        "System available memory"
+        "Memory available for starting new applications without
+        swapping, in bytes: MemAvailable in /proc/meminfo, the same
+        value as the available column of free. Page cache that cannot
+        be dropped (such as tmpfs) and memory reserved by the kernel
+        are not counted, so systemTotalMem is not equal to
+        systemUsedMemory plus systemAvailableMem."
     ::= { system 15 }
     
 systemUsedMemory OBJECT-TYPE
@@ -2100,7 +2137,9 @@ systemUsedMemory OBJECT-TYPE
     MAX-ACCESS read-only
     STATUS     current
     DESCRIPTION
-        "System used memory"
+        "Memory used by the system, in bytes: MemTotal minus MemFree,
+        Buffers and Cached in /proc/meminfo. This is the used memory
+        shown by Resource Monitor."
     ::= { system 16 }
 
 systemCacheMemory OBJECT-TYPE
@@ -2131,11 +2170,11 @@ sysPowerStatus OBJECT-TYPE
     ::= { system 19 }
 
 sysUPSStatus OBJECT-TYPE
-    SYNTAX  Integer32 
+    SYNTAX  OCTET STRING
     MAX-ACCESS  read-only
     STATUS  current
     DESCRIPTION
-         "System UPS status."
+         "System UPS status as text: ok, failed or unknown."
     ::= { system 20 }
 
 sysUptime OBJECT-TYPE
@@ -2154,11 +2193,12 @@ sysUptime OBJECT-TYPE
     external            OBJECT IDENTIFIER ::= { qts 13 }
 
 upsStatus OBJECT-TYPE
-    SYNTAX OCTET STRING
+    SYNTAX Integer32
     MAX-ACCESS read-only
     STATUS     current
     DESCRIPTION
-            "ups status"
+            "UPS power status: 1 = on line power (OL),
+             0 = on battery (OB), -1 = no UPS or another state."
     ::= { external 1 }
 
 upsModel OBJECT-TYPE
@@ -2610,3 +2650,5 @@ appDisplayPermission OBJECT-TYPE
 
 
 END
+
+
