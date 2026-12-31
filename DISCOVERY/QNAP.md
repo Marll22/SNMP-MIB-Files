@@ -27,6 +27,7 @@ Observed and documented `sysObjectID.0` (`.1.3.6.1.2.1.1.2.0`) values:
 | `1.3.6.1.4.1.55062.1` | QTS | QNAP QTS 5.2 docs: default OID `1.3.6.1.4.1.55062`; SNMP::Info treats `.55062.1` as QTS |
 | `1.3.6.1.4.1.55062.2` | QuTS hero | QNAP QTS 4.5 MIB page; SNMP::Info treats `.55062.2` as QuTS hero |
 | `1.3.6.1.4.1.55062.3` | QNE | QNAP 4.5.2 MIB structure table only. No public device walk of this value was found. |
+| `1.3.6.1.4.1.55062.31` | QSW managed switch | Live SNMPv3 walk of QSW-M3216R-8S8T, 2026-12-12. The same walk found no rows under `1.3.6.1.4.1.55062`. |
 
 GLPI Agent and FusionInventory `sysobject.ids` map both `24681` and `55062` to `Qnap STORAGE`.
 
@@ -45,6 +46,7 @@ Public walks and vendor libraries show these `sysDescr.0` forms:
 | `Linux <hostname> <firmware>` | `Linux hostname 4.2.2` | LibreNMS snmprec for TVS-871U-RP. Model is not always in `sysDescr`. |
 | `Linux <model> <qts-firmware>` | `Linux TS-X41 5.2.5.3145` | SNMP::Info::Layer7::QNAP |
 | `Linux <model> h<hero-firmware>` | `Linux TS-X73A h5.2.10.3577` | SNMP::Info. A leading `h` on the firmware token identifies QuTS hero when `sysObjectID` is generic. |
+| `SNMPV2` | `SNMPV2` | QSW-M3216R-8S8T walk. `sysName` was the model string `QSW-M3216R-8S8T`. Do not classify this switch from `sysDescr` alone. |
 
 Useful regular expressions:
 
@@ -130,14 +132,15 @@ LibreNMS snmprec for TVS-871U-RP shows manufacturer `QNAP`, model `TVS-871U-RP`,
 1. If `sysObjectID` starts with `1.3.6.1.4.1.55062.2`, classify as QuTS hero and read the `.55062.2.12` scalars.
 2. If `sysObjectID` starts with `1.3.6.1.4.1.55062.1` or equals `1.3.6.1.4.1.55062`, classify as QTS and read the `.55062.1.12` scalars. If those scalars are empty, retry the QuTS hero scalars.
 3. If `sysObjectID` starts with `1.3.6.1.4.1.24681`, classify as legacy QNAP. Probe `es-SystemUptime` to separate ES/QES from Turbo NAS.
-4. If `sysObjectID` is missing, use `sysDescr` plus ENTITY-MIB manufacturer `QNAP` / `QNAP Systems`.
-5. Prefer `firmwareVersion` from the 55062 tree. Otherwise parse the firmware token from `sysDescr`, keeping a leading `h` for QuTS hero. Use ENTITY-MIB only when those are absent.
+4. If `sysObjectID` is `1.3.6.1.4.1.55062.31`, classify as a QSW managed switch. Expect standard IF-MIB and SNMPv2-MIB only.
+5. If `sysObjectID` is missing, use `sysDescr` plus ENTITY-MIB manufacturer `QNAP` / `QNAP Systems`.
+6. Prefer `firmwareVersion` from the 55062 tree. Otherwise parse the firmware token from `sysDescr`, keeping a leading `h` for QuTS hero. Use ENTITY-MIB only when those are absent.
 
 ## MIB download locations
 
 | OS | Where the device serves the MIB |
 | --- | --- |
-| QTS 5.2.x, QuTS hero h5.2.x / h5.3.x / h6.0.x | Control Panel > Network & File Services > SNMP > Download. File name `NAS.mib`. |
+| QTS 5.2.x / 6.1.x, QuTS hero h5.2.x / h5.3.x / h6.0.x | Control Panel > Network & File Services > SNMP > Download. File name `NAS.mib`. QTS 6.1 docs still print default OID `1.3.6.1.4.1.55062`. |
 | QES 2.1.x / 2.2.x | Same SNMP page. File name `NAS.mib`. |
 | QNE Network 1.0.x, QNE ADRA 1.0.x | Control Panel > Services > SNMP Service > Download. Docs call it the device MIB file and do not publish the file name. |
 
@@ -146,6 +149,10 @@ Public re-uploads of `NAS.mib` still carry `LAST-UPDATED "202002200000Z"` (“NA
 ## Sources
 
 - https://docs.qnap.com/operating-system/qts/5.2.x/en-us/downloading-the-snmp-mib-AAB5A006.html
+- https://docs.qnap.com/operating-system/qts/6.1.x/qts6.1.x-ug-en-us.pdf
+- https://www.qnap.com/en/how-to/faq/article/which-mibs-are-supported-by-qsw-managed-switches
+- https://github.com/doku-code/homelab-iac/blob/master/docs/architecture/topology-in-grafana.md
+- https://github.com/netdata/netdata/blob/master/src/go/plugin/go.d/config/go.d/snmp.trap-profiles/default/qnap-systems-inc.yaml
 - https://docs.qnap.com/operating-system/quts-hero/6.0.x/en-us/downloading-the-snmp-mib-AAB5A006.html
 - https://docs.qnap.com/operating-system/qts/4.5.x/en-us/GUID-0FEFB116-5B8B-4406-8C12-D95CF336702C.html
 - https://docs.qnap.com/operating-system/qes/2.2.x/en-us/snmp-management-information-base-mib-8BF32338.html
