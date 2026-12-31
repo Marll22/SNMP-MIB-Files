@@ -40,6 +40,13 @@ Grass Valley USA holds PEN 4947. Miranda Technologies, later part of Grass Valle
 - Source: https://wwwapps.grassvalley.com/manuals/k2_summit_v10.1.3/core/x-cc/content/topic/k2/spec/r_MIBK2ClientGrassValleySpec.html
 - Source: https://www.manualsdir.com/manuals/796140/grass-valley-k2-media-client-system-guide-v33.html?page=223
 - Source: https://www.manualsdir.com/manuals/796372/grass-valley-karrera-video-production-center-installation-v41.html?page=266
+- SNMP versions: the Karrera manual lists SNMP v1 and SNMP v2c. SNMP is optional and requires a license key tied to the frame System ID. An unlicensed frame still runs the minimal SNMP agent from the operating system.
+- Serial OID: a public iControl supported-device guide prints control-panel serial `gcpPanelSerialNumber` `1.3.6.1.4.1.4947.2.6.1.1.4` and panel part number `gcpPanelPartNumber` `1.3.6.1.4.1.4947.2.6.1.1.5`. A frame serial OID was not printed in that guide.
+- Other useful OIDs: the same guide prints `vsmModuleStatus` `1.3.6.1.4.1.4947.2.5.1.1.1.1.6`, `vsmThFanUnitStatus` `1.3.6.1.4.1.4947.2.5.1.1.2.1.1`, and `vsmIpAddress` `1.3.6.1.4.1.4947.2.5.1.3.1.1.2`.
+- Kahuna: the checked Kahuna 9600 and 6400 installation manual does not mention SNMP. IANA 49844 is KAHUNA Ventures LLC. Do not classify a Kahuna switcher from 49844, and do not apply the Karrera VSM objects to Kahuna without a Kahuna source.
+- Source: https://device.report/m/0af677b649dd3a66e8e77b59169533bc9df794985ecb6a64a88fdb82715d256c
+- Source: https://www.manualslib.com/manual/1991449/Belden-Grass-Valley-K-Frame.html?page=282
+- Source: https://wwwapps.grassvalley.com/docs/Manuals/switchers/kahuna_9600/13-06514-040_Kahuna_Makerik_9600_and_6400_Installation_Manual_Iss_9_Rev_3.4.pdf
 
 ## Trinix
 

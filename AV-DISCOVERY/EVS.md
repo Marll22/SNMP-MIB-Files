@@ -13,9 +13,10 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - MAC OID: not published in the sources checked
 - Other useful OIDs: a public Zabbix template records operational status `1.3.6.1.4.1.5353.2.2.1.1.1.6.1`, PSU status `1.3.6.1.4.1.5353.3.2.1.1.2.0`, recorder channel count `.3.2.1.3.1.0`, total capacity `.3.2.1.4.1.0`, and free space `.3.2.1.4.2.0`. The full list is in `OID/E/EVS Broadcast Equipment/OIDS.csv`.
 - SNMP versions: XNet Monitor manuals say monitoring uses SNMP. They do not name v1, v2c, or v3.
-- Notes: The manuals say the MIB is defined on each EVS server. The EVS download area requires a customer login. No public MIB file was retrieved. XNet Monitor polls the PC LAN connector, not the high-bandwidth video Ethernet ports.
+- Notes: The manuals say the MIB is defined on each EVS server. The EVS download area requires a customer login. No public MIB file was retrieved. XNet Monitor polls the PC LAN connector, not the high-bandwidth video Ethernet ports. The XT-VIA technical reference lists SNMP on UDP port 161 and traps on UDP port 162, and says the default or public community is read-only. The public Zabbix template does not print a serial OID.
 - Source: https://manualzz.com/doc/6802939/evs-xnet-web-monitor-snmp-monitoring-user-manual
 - Source: https://www.hibino-provision.co.jp/support/evs/files/XNetMonitor_userman_1.6.11_JP.pdf
+- Source: https://www.hibino-provision.co.jp/support/evs/files/xtvia_TechRef_20.5_JP.pdf
 - Source: OID/E/EVS Broadcast Equipment/OIDS.csv
 
 ## ServiceNow use
