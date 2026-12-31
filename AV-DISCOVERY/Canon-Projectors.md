@@ -19,6 +19,14 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Source: https://support.usa.canon.com/kb/s/article/ART172899
 - Source: https://support.usa.canon.com/kb/s/article/ART131466
 
+## MS-500 camera
+
+- PEN: 1602
+- SNMP versions: the MS-500 product page and spec sheet list SNMPv1, SNMPv2c, and SNMPv3 over MIB2.
+- Notes: Those pages do not print a community string, a sysObjectID, or a private OID. Canon support article ART139892 describes SNMP enable and community name, and says v1 and v2c are supported and v3 is unsupported. The fetched article text does not name MS-500, so that version statement is not applied to MS-500. The article does not print a factory community. Do not classify MS-500 from Canon printer sysObjectID values.
+- Source: https://www.usa.canon.com/shop/p/ms-500
+- Source: https://support.usa.canon.com/kb/s/article/ART139892
+
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware. Do not classify a Canon device as a projector from the printer sysObjectID values.
