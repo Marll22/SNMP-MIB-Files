@@ -14,9 +14,10 @@ Grass Valley USA holds PEN 4947. Miranda Technologies, later part of Grass Valle
 - Firmware OID: not published in the sources checked
 - MAC OID: not published in the sources checked
 - Other useful OIDs: the Kaleido-X manual says managers need KALEIDO-KX-MIB and MIRANDA-MIB, downloaded from `http://<multiviewer>/pub/KALEIDO-KX-MIB.mib` and `http://<multiviewer>/pub/MIRANDA-MIB.mib`. Kaleido-IP uses Kaleido-IP-MIB and MIRANDA-MIB. Kaleido-IP X310 and X110 health status is also offered on port 1161 with basebrd5_v1 and basebrd5_v2. The manual says Kaleido-X does not support GetBulk, and that GetBulk on kxVideoTable returns no such instance.
-- SNMP versions: the manual discusses SNMP requests and traps on port 161. It does not name a default community.
+- SNMP versions: the manual discusses SNMP requests and traps on port 161. The Kaleido-X16 user manual says the Community box contains `public` by default.
 - Notes: Public copies of KALEIDO-KX-MIB, Kaleido-IP-MIB, and MIRANDA-MIB were not retrieved in this pass. GitHub code search for those module names returned no file. oidref lists Miranda Technologies Inc. at PEN 3872 and does not publish child objects for that enterprise.
 - Source: https://www.manualsdir.com/manuals/796233/grass-valley-kaleido-x-v780.html?page=174
+- Source: https://miranda.manymanuals.com/processors/kaleido-x16/user-manual-1903086/162
 
 ## iControl GSM for Densite and Imaging cards
 

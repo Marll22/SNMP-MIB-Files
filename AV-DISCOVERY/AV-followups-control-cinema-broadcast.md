@@ -89,7 +89,7 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## Utah Scientific
 
 - PEN: 11434
-- Notes: The product guide says SC controllers include SNMP support and that UTAH-200/XFD frames are SNMP-enabled through RCONmini. The UTAH-100 control software manual says SNMP can perform takes and read status, and that trap destinations are configured on the device. The SC-4 guide says Ethernet port 1 ships with default IP address `192.168.5.230` unless specified before shipment. The U-CON V4 guide shows an SNMP configuration button. No numeric OID or public MIB file was found.
+- Notes: The product guide says SC controllers include SNMP support and that UTAH-200/XFD frames are SNMP-enabled through RCONmini. The UTAH-100 control software manual says SNMP can perform takes and read status, and that trap destinations are configured on the device. The SC-4 guide says Ethernet port 1 ships with default IP address `192.168.5.230` unless specified before shipment. The U-CON V4 guide shows an SNMP configuration button. The fetched U-CON text does not print a factory community string. A Phoenix Broadband SC4 battery-controller manual is a different product and was not used for Utah community defaults. No numeric OID or public MIB file was found.
 - Source: https://utahscientific.com/wp-content/uploads/2024/04/US-Catalog-2502-web.pdf
 - Source: https://utahscientific.com/support/protected/manuals/X-Series%20Control%20Software%20Manual.pdf
 - Source: https://utahscientific.com/wp-content/uploads/2022/10/SC-4-Guide.pdf

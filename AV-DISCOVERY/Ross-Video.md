@@ -33,6 +33,14 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - Notes: The Ultrix user guide says SNMP requires the Ultricore-SNMP license, uses SNMP version 2, and defaults the community name to `ultricore`. The guide names ULTRIX-NODE reference objects and does not print their numeric OIDs. On FR1 and FR2, poll `ultrixNodeAlarmsRefBStatus` for the physical reference input. The MIB download requires a Ross login. Pull request #14 already updates Ross MIB and OID files, so this branch does not add Ultrix MIB files. Do not classify an Ultrix frame from the openGear serial OIDs.
 - Source: https://documentation.rossvideo.com/files/Manuals/Routers/Ultrix/User%20Guides/Ultrix%20User%20Guide%20(2101DR-004).pdf
 
+
+## MFC-OG3-N and oGx SNMP option
+
+- PEN: 27399
+- Notes: The MFC-OG3-N and MFC-8322-S User Guide revision 3 says SNMP on the MFC-OG3-N is a licensed option, that the agent accepts GET and SET on default port 161 using SNMP version 1 or SNMP version 2c, and that the MFC-8322-S does not support SNMP. Read and write community strings are configurable. The guide prints `public` and `private` as examples. Trap targets use the form `##.#.#.##/aaa;bb;cc`. The Ross oGx product page lists option `SNMP-OGX` as adding SNMP to `MFC-OGX-N`, and lists `OGX-FR-CNS` as a frame with SNMP pre-installed. Pull request #14 already changes Ross MIB and OID files, so this branch did not edit those files.
+- Source: https://documentation.rossvideo.com/files/Manuals/Signal%20Processing/openGear/MFC_OG3.pdf
+- Source: https://www.rossvideo.com/products/signal-processing/opengear/frames-accessories/ogx-frame/
+
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.

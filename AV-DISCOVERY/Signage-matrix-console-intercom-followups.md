@@ -27,6 +27,7 @@ SNMP identification notes for ServiceNow Discovery. Numeric OIDs are recorded on
 - PEN: 28174. IANA assigns 28174 to Solid State Logic.
 - The C10 HD installation guide says the SBC is the SNMP agent for the Blackrock DSP card, the console, and the RIO unit. The guide says the SBC supports SNMPv1 and SNMPv2 and not SNMPv3. MIB files are stored on the SBC at `/usr/share/snmp/mibs`, named for the Blackrock DSP card and console and for the B-RIO. The guide says no C10 objects are writable.
 - The guide names objects including `sslC10SerialNumber`, `sslC10ModelString`, `sslC10SoftwareVerString`, `sslC10UptimeString`, and traps including `sslC10DspReboot` and `sslC10Psu1Fail`. The extracted guide text does not print numeric OIDs. No public C10 MIB file was retrieved.
+- The same guide says the default public community is `public`, the default private community is `private`, and the default trap community is `public`. The trap receiver is configured as a computer hostname.
 - Live and System T notes remain in the existing Solid State Logic identification row. Those products export the MIB from the console.
 - Source: https://www.solid-state-logic.co.jp/docs/C10_HD_Installation_Guide.pdf
 

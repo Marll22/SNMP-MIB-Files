@@ -11,10 +11,10 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - Serial OID: not published in the sources checked
 - Firmware OID: not published in the sources checked
 - MAC OID: not published in the sources checked
-- Other useful OIDs: none found. The Videohub developer manual documents a text protocol on TCP port 9990. Product listings say openGear frames can enable SNMP with a license for frame temperature, fans, power supplies, and card status.
-- SNMP versions: openGear SNMP license listings mention SNMP v1, v2c, and v3
-- Notes: No Blackmagic MIB file was found. Videohub discovery should not depend on SNMP.
-- Sources: https://documents.blackmagicdesign.com/DeveloperManuals/VideohubDeveloperInformation.pdf ; Blackmagic openGear SNMP license product listings
+- Other useful OIDs: none found. The Videohub developer manual documents a text protocol on TCP port 9990. Dealer listings name `BMD-SNMP-OG3` for the high-density openGear frame and `BMD-SNMP-OGX` or `SNMP-OGX` for OGx frames. Those listings say the license loads directly to the frame and needs no external gateway.
+- SNMP versions: the AVGear `BMD-SNMP-OGX` feature list prints SNMP v1 and v2. A specs block on the same page also prints SNMP v1, v2c, and v3.
+- Notes: No Blackmagic MIB file was found. Videohub discovery should not depend on SNMP. A licensed openGear frame may answer under the frame maker enterprise. Ross Video holds PEN 27399. Do not assume a Blackmagic-branded frame returns PEN 66706 without a walk. The December 2014 Blackmagic OpenGear Converters manual does not mention SNMP.
+- Sources: https://documents.blackmagicdesign.com/DeveloperManuals/VideohubDeveloperInformation.pdf ; https://muzeekworld.com/products/blackmagic-design-bmd-snmp-og3-snmp-support-license-for-opengear-high-density-modular-frame ; https://www.rossvideo.com/products/signal-processing/opengear/frames-accessories/ogx-frame/ ; https://documents.blackmagicdesign.com/UserManuals/BlackmagicOpenGearManual.pdf
 
 ## ATEM production switchers
 
