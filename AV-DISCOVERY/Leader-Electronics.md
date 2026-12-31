@@ -31,6 +31,15 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Source: https://www.leader.co.jp/uploads/2022/02/lv5600_7600_e_13_61.pdf
 - Source: https://www.leader.co.jp/en/support/download/lt4448/
 
+## LV5600W waveform monitor and LV7600W rasterizer
+
+- PEN: 20111
+- sysObjectID: the manual lists standard MIB-II `sysObjectID` as supported and does not print the returned value
+- Other useful OIDs: `lv5600w` is `{ leader 46 }` and `lv5600wST1` is `{ lv5600w 1 }`, so the product tree starts at 1.3.6.1.4.1.20111.46.1. Trap manager 1 is `l46trapManagerIp1` 1.3.6.1.4.1.20111.46.1.9.1.1.1.0. LV7600W uses the same tree with `lv7600w` names.
+- SNMP versions: SNMPv2
+- Notes: Default communities printed in the manual are read `LDRUser`, write `LDRAdm`, and trap `LDRUser`. The MIB file `lv5600w.my` is saved from the instrument to USB or downloaded by FTP. The Leader OID index was not updated in this pass because PR #14 already modifies that file.
+- Source: https://leaderphabrix.com/SoftwareDownloads/Leader/lv5600w_7600w_e_v8_fw87.pdf
+
 ## ServiceNow use
 
 Classify Leader instruments from PEN 20111 together with sysDescr, because a product sysObjectID value was not printed in the manuals checked. Use the LV5600 trap-manager OID only after a walk confirms that tree.
