@@ -342,3 +342,16 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Source: https://snr.systems/site/data-files/SNR%20CaTV/SNR-IPQAM/Old%20MIB/MIB%20%28for%202.3.1b%20version%29/BWSC_Q2000_MIB.mib
 - Notes: snr.systems also publishes `2500C_mib.rar` for the SNR-IPPAL modulator. `IP_TO_ANALOG_MOLATOR-MIB` failed `smilint` because identifiers contain underscores. Software version `1.3.6.1.4.1.28810.2.1006.1.1`, hardware version `1.3.6.1.4.1.28810.2.1006.1.2`, and `sysVersion` `1.3.6.1.4.1.28810.2.1006.1.3` were indexed as web-documented rows. The archive reuses the same NEODS root and system modules as the DX332 pack.
 - Source: https://snr.systems/site/data-files/SNR%20CaTV/SNR-IPPAL/MIBs/
+
+## Kylone
+
+- PEN in the published MIB: 51009. IANA assigns 51009 to Skylone Technology Ltd.
+- sysDescr pattern: monitoring guide walk prints `productName` `Kylone Headend EE`. A sysDescr string was not printed.
+- Model OID: `productName` `1.3.6.1.4.1.51009.1.1`
+- Firmware OID: `productVersion` `1.3.6.1.4.1.51009.1.2`. Build string `productBuild` `1.3.6.1.4.1.51009.1.3`.
+- MAC OID: peer table column `peerMacAddr` `1.3.6.1.4.1.51009.14.2.1.3`. The MIB description text for that column says lock status, while the monitoring guide lists the column as the peer MAC address.
+- Other useful OIDs: `engTemperature` `1.3.6.1.4.1.51009.15.8`. Module identity `kylone` `1.3.6.1.4.1.51009.100`.
+- SNMP versions: monitoring guide documents SNMPv1, SNMPv2c, and SNMPv3. Polling only. The headend sends no traps.
+- Notes: Public file `https://kylone.com/doc/KYLONE-MIB.mib` is revision 2.3, LAST-UPDATED `202610132300Z`. `smilint -l 3` reported that MODULE-IDENTITY is not the first declaration, that `inpBitrate` is redefined, and that SEQUENCE `InpEntry` is missing columnar object `inpBitrate`. The file was not committed. Identity objects were resolved with smidump and indexed as web-documented rows. The guide says the default SNMP read scope is the system group only. Walk examples use community `public`; that example was not treated as a confirmed factory default.
+- Source: https://kylone.com/monitoring
+- Source: https://kylone.com/doc/KYLONE-MIB.mib
