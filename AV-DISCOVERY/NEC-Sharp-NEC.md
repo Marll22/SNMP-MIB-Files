@@ -5,16 +5,18 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 ## ViewLight and cinema projectors using 1.3.6.1.4.1.119.2.3.123
 
 - PEN: 119
-- sysObjectID: not published in the sources checked
-- sysDescr pattern: 1.3.6.1.4.1.119.2.3.123.1.13.0
-- Model OID: 1.3.6.1.4.1.119.2.3.123.1.12.1.0
-- Serial OID: 1.3.6.1.4.1.119.2.3.123.1.2.2.0
-- Firmware OID: not published in the sources checked
-- MAC OID: System name .1.1.0; BIOS .1.2.1.0; host name .1.16.1.7.0. An LT380 snmpwalk posted on the Zabbix forum shows sysDescr LT380 Series and sysObjectID enterprises.848.1.5.1.1.1, while private objects are under 119.2.3.123. Lamp lifetime on that walk is .1.5.1.0.
-- Other useful OIDs: SNMPv1 in the posted walk, community public.
-- SNMP versions: The Zabbix thread lists VIEWLIGHT-MIB.txt as an attachment. The forum returned a Cloudflare challenge to direct download, so the MIB file was not added. Netdata metadata maps 1.3.6.1.4.1.119.2.3.123 to NEC NC Series.
-- Notes: https://www.zabbix.com/forum/zabbix-help/14408-nec-projector-mib-1-3-6-1-4-1-119-2-3-123
-- Source: None
+- sysObjectID: not published in the sources checked. An LT380 snmpwalk posted on the Zabbix forum shows sysObjectID enterprises.848.1.5.1.1.1, while private objects are under 119.2.3.123.
+- sysDescr pattern: the same LT380 walk shows sysDescr LT380 Series
+- Model OID: 1.3.6.1.4.1.119.2.3.123.1.13.0 productName/vModelName
+- Serial OID: 1.3.6.1.4.1.119.2.3.123.1.12.1.0, with an alternate serial at .1.14.0
+- Firmware OID: 1.3.6.1.4.1.119.2.3.123.1.2.2.0 vVerFirm. BIOS is .1.2.1.0 and projector version is .1.12.5.0.
+- MAC OID: not published in the sources checked
+- Other useful OIDs: system name .1.1.0; host name .1.16.1.7.0; LT380 lamp lifetime .1.5.1.0; filter usage .1.5.2.0; power status .2.1.0.
+- SNMP versions: SNMPv1 in the posted LT380 walk
+- Notes: The posted walk uses community public. That is an example from the forum, not a stated factory default. The Zabbix thread lists VIEWLIGHT-MIB.txt as an attachment. The forum returned a Cloudflare challenge to direct download, so the MIB file was not added. Netdata metadata maps 1.3.6.1.4.1.119.2.3.123 to NEC NC Series. ShowTrak's projector profile says NEC publishes no corroborated lamp-hour OID for general monitoring and recommends PJLink for office and installation lines.
+- Source: https://github.com/jamiegau/cinema-nmap-scripts/blob/main/cinema-nec-projector.nse
+- Source: https://www.zabbix.com/forum/zabbix-help/14408-nec-projector-mib-1-3-6-1-4-1-119-2-3-123
+- Source: https://github.com/ShowTrak/ShowTrakServer/blob/master/src/Modules/MonitoringMethods/_snmp-projector-profiles.ts
 
 ## ServiceNow use
 
