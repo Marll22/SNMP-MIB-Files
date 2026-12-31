@@ -231,3 +231,40 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Notes: DataMiner monitors Cisco DCM D9900, D9901, and D9902 and can add an SNMP trap destination. A Cisco community reply says the DCM SNMP MIB is proprietary. HOST-RESOURCES CPU and memory OIDs returned no such object in a published walk. No public DCM MIB file was retrieved. `CISCO-DIGITAL-MEDIA-SYSTEMS-MIB` is a different Digital Media System module.
 - Source: https://docs.dataminer.services/connector/doc/CISCO_DCM.html
 - Source: https://community.cisco.com/t5/other-collaboration-subjects/dcm-9900-snmp-monitoring/td-p/2098225
+
+## Harmonic ProStream
+
+- PEN: 1563
+- Other useful OIDs: an OpenNMS post decoded ProStreamX trap varbinds `trapSysUpTime` `1.3.6.1.4.1.1563.10000.1.3.1.1.0`, `trapOID` `.2.0`, `trapAlarmID` `.3.0`, `trapSeverity` `.6.0`, `trapInfoString` `.7.0`, and `trapAlarmState` `.9.0`. The post names those objects as `HARMONIC-PROSTREAMX-MIB`.
+- Default community: the posted trap used community `public`.
+- Notes: The ProStream 4000 guide says MIB files download from Platform, SNMP Configuration, Download mibs. DataMiner monitors ProStream 1000 over SNMP and receives ProStream 9000 traps. GitHub code search for `HARMONIC-PROSTREAMX-MIB` returned no file. The stored Harmonic MIB remains `HARMONIC-INC-NSG9000-MIB`.
+- Source: https://opennms.discourse.group/t/trap-decode-problem-vendor-harmonic-inc/4382
+- Source: https://www.yumpu.com/en/document/view/11677549/prostream-4000-user-guide-v-3300-harmonic-inc
+- Source: https://docs.dataminer.services/connector/doc/Harmonic_Prostream_1000.html
+
+## Volicon
+
+- PEN: 23522
+- Model OID: `volEncoderName` `1.3.6.1.4.1.23522.1.2`
+- Other useful OIDs: `volEncoderHostname` `1.3.6.1.4.1.23522.1.3`. Alert trap `trapEncAlerts` `1.3.6.1.4.1.23522.1.12`. Alert name `1.3.6.1.4.1.23522.1.11.6`. Severity `1.3.6.1.4.1.23522.1.11.15`.
+- SNMP versions: admin guide documents SNMP v2 traps.
+- Notes: The guide says `EncoderTraps_v2.mib` is installed on the Volicon server under `Program Files\Volicon\docs`. Printed OIDs were indexed. No public MIB file was retrieved.
+- Source: https://docs.snapstream.com/volicon-8.2-admin-guide/volicon-8.2-admin-guide-snmp-mib-variables.html
+- Source: https://docs.snapstream.com/volicon-9.1-admin-guide/volicon-9.1-admin-guide-snmp-mib-example.html
+
+## MediaKind AVP
+
+- SNMP versions: AVP family reference guide says SNMP v1 and v2c are supported, primarily for alarm traps.
+- Default community: guide lists default SNMP read community `public`.
+- Notes: The guide says the General MediaKind Television MIB is supported and that remote control is HTTP, not SNMP. Up to five trap destinations can be set. No public AVP MIB file was retrieved. RX8200 notes remain in the Tandberg Television discovery file.
+- Source: https://www.mediakind.com/pdf/AVP-Family-Reference-Guide.pdf
+
+## Digital Rapids
+
+- Notes: Broadcast Manager and Transcode Manager datasheets list SNMP support so error conditions can be monitored by an SNMP manager. No Digital Rapids PEN was found in the IANA file checked, and no public MIB file was retrieved.
+- Source: https://www.digital-rapids.com/files/products/individualproducts/_/media/pdfs/digital_rapids_broadcast_manager.pdf
+
+## Alcad and Triax compact headends
+
+- Notes: A search for an Alcad enterprise MIB did not find a public file. The Alcadon TDcH and TDmH manual says the MIB downloads from the headend at `http://<headend-IP>/mib` as `TRIAX-TDCH_MIB.txt`. Those compact headends are Triax products and use the Triax SNMP notes above. The device-hosted MIB was not retrieved.
+- Source: https://www.alcadon.com/PDF/PDF2019/Brukermanual_TDcH_og_TDmH_Alcadon.pdf
