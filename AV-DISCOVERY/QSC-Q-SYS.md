@@ -15,6 +15,8 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - SNMP versions: not published as a version list in the MIB file checked
 - Notes: Public download `https://www.qsys.com/resource-files/productresources/dn/dpm/q_dn_dpm_managementinformationbase.mib` is the older `qscAudio.mib` revision. The repository copy already imports `NOTIFICATION-TYPE` and is the copy kept. The public download omits that import.
 - Source: https://www.qsys.com/resource-files/productresources/dn/dpm/q_dn_dpm_managementinformationbase.mib
+- DCP note: Q-SYS support says SNMP on a DCP 100 or 300 is enabled in DCP Manager under Edit > Network Settings, and that the MIB file is installed at `C:\Program Files (x86)\QSC Audio\DCP Manager`. The public qscAudio.mib already in this repository places `dcp` at `{ dspProcessors 1 }` and `serialNumber` at `1.3.6.1.4.1.1536.1.1.1`.
+- Source: https://support.qsys.com/en_US/application-notes/how-to-|-setting-up-snmp-for-a-dcp-processor
 - Source: `Q/QSC/QSCAUDIO-MIB.mib`
 
 ## Q-SYS Core

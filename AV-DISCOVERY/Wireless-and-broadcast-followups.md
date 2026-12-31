@@ -41,7 +41,7 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## Snell / SAM Sirius 850
 
 - PEN: 7995, Snell & Wilcox Ltd
-- Notes: The DataMiner connector is SNMP-based on port 161 and documents input, output, power-supply, and fan tables. Connector defaults of community public and private are connector defaults, not confirmed factory defaults. No public MIB file was retrieved.
+- Notes: The DataMiner connector is SNMP-based on port 161 and documents input, output, power-supply, and fan tables. Connector defaults of community public and private are connector defaults, not confirmed factory defaults. No public MIB file was retrieved. Vega 30 router OIDs under Pro-Bel PEN 6419 are documented in Pro-Bel-Snell-Vega.md.
 - Source: https://docs.dataminer.services/connector/doc/Snell_Wilcox_Sirius_850.html
 
 ## Ikegami

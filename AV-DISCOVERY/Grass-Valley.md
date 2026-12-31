@@ -15,7 +15,7 @@ Grass Valley USA holds PEN 4947. Miranda Technologies, later part of Grass Valle
 - MAC OID: not published in the sources checked
 - Other useful OIDs: the Kaleido-X manual says managers need KALEIDO-KX-MIB and MIRANDA-MIB, downloaded from `http://<multiviewer>/pub/KALEIDO-KX-MIB.mib` and `http://<multiviewer>/pub/MIRANDA-MIB.mib`. Kaleido-IP uses Kaleido-IP-MIB and MIRANDA-MIB. Kaleido-IP X310 and X110 health status is also offered on port 1161 with basebrd5_v1 and basebrd5_v2. The manual says Kaleido-X does not support GetBulk, and that GetBulk on kxVideoTable returns no such instance.
 - SNMP versions: the manual discusses SNMP requests and traps on port 161. It does not name a default community.
-- Notes: Public copies of KALEIDO-KX-MIB, Kaleido-IP-MIB, and MIRANDA-MIB were not retrieved in this pass. GitHub code search for those module names returned no file.
+- Notes: Public copies of KALEIDO-KX-MIB, Kaleido-IP-MIB, and MIRANDA-MIB were not retrieved in this pass. GitHub code search for those module names returned no file. oidref lists Miranda Technologies Inc. at PEN 3872 and does not publish child objects for that enterprise.
 - Source: https://www.manualsdir.com/manuals/796233/grass-valley-kaleido-x-v780.html?page=174
 
 ## iControl GSM for Densite and Imaging cards
@@ -36,7 +36,8 @@ Grass Valley USA holds PEN 4947. Miranda Technologies, later part of Grass Valle
 ## K2 and Karrera
 
 - PEN: 4947
-- Notes: K2 manuals name gvg-reg, gvg-element, gvg-prod, gvg-drs, gvg-tcm, and gvg-manclient. The Karrera installation manual names gvg-reg last updated 200402190000Z, gvg-element last updated 200503230000Z, gvg-gcp last updated 200503240000Z, and gvg-vsm last updated 200503240000Z, and says those switcher MIBs come from Grass Valley Customer Support. Public copies of those MIB files were not retrieved. The Grass Valley documentation host returned HTTP 403. GitHub code search for GVG-REG and GVG-ELEMENT-MIB returned no file.
+- Notes: K2 manuals name gvg-reg, gvg-element, gvg-prod, gvg-drs, gvg-tcm, and gvg-manclient. The K2 Summit 10.1.3 MIB page names gvg-reg.mi2 (GVG-REG), gvg-element.mi2 (GVG-ELEMENT-MIB), gvg-prod.mi2 (GVG-PROD-REG), gvg-drs.mi2 (GVG-DRS-MIB), gvg-tcm.mi2 (GVG-TCM-MIB), and gvg-manclient.mi2 (GVG-MANCLIENT-MIB). The Karrera installation manual names gvg-reg last updated 200402190000Z, gvg-element last updated 200503230000Z, gvg-gcp last updated 200503240000Z, and gvg-vsm last updated 200503240000Z, and says those switcher MIBs come from Grass Valley Customer Support. Public copies of those MIB files were not retrieved. The Grass Valley documentation host returned HTTP 403 to automated fetch. GitHub code search for GVG-REG and GVG-ELEMENT-MIB returned no file.
+- Source: https://wwwapps.grassvalley.com/manuals/k2_summit_v10.1.3/core/x-cc/content/topic/k2/spec/r_MIBK2ClientGrassValleySpec.html
 - Source: https://www.manualsdir.com/manuals/796140/grass-valley-k2-media-client-system-guide-v33.html?page=223
 - Source: https://www.manualsdir.com/manuals/796372/grass-valley-karrera-video-production-center-installation-v41.html?page=266
 

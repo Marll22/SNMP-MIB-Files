@@ -16,6 +16,22 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - Notes: The 7800FC manual says the factory default read community is `public` and the factory default read/write community is `private`. Traps can be sent to up to ten destinations. Evertz manuals say to contact Evertz for the MIB. The repository already contains `EVERTZ-ROOT.mib`, `MSC5601-MIB.mib`, and related modules. Those objects are now indexed in `OID/E/Evertz/OIDS.csv`.
 - Sources: https://evertz.com/resources/manuals/?id=109 ; Checkmk plugin `evertz_fc` published at https://gitea.mbirth.uk/welttv/check_mk-plugins
 
+## 7700FC VistaLINK frame controller
+
+- PEN: 6827
+- sysObjectID: not published in the sources checked
+- Notes: The 7700FC manual says the card is the SNMP gateway for VistaLINK cards in a 7700FR-C frame. Factory default read community is `public` and factory default read/write community is `private`. Trap setup accepts up to five destination IP addresses. The frame MIB can enable module status LEDs. Evertz manuals say to contact Evertz for the MIB.
+- Source: https://manualzz.com/doc/81139500/evertz-7700-series--7700fc-manual
+- Source: https://docs.dataminer.services/connector/doc/Evertz_7700FC.html
+
+## EQX video router
+
+- PEN: 6827
+- sysObjectID: not published in the sources checked
+- Notes: DataMiner documents two EQX SNMP MIB variants. Older EQX-FC firmware uses `eqxfc-mib`, named as OID `.58`. Newer EQX-FC4net firmware uses `eqxfc-4net-mib`, named as OID `.309`. The connector defaults are get community `public` and set community `private`. The EQX manual says EQX-FC4net uses proxy SNMP, with per-card community strings such as `public/f0s5`, while the frame controller itself still defaults to public/private. The manual says to contact Evertz for the MIB. Public copies of `eqxfc-mib` and `eqxfc-4net-mib` were not retrieved. GitHub code search for those module names returned no file.
+- Source: https://docs.dataminer.services/connector/doc/Evertz_EQX.html
+- Source: https://evertz.com/resources/manuals/?id=124
+
 ## ServiceNow use
 
-Classify 7800 frame controllers with the sourced sysObjectID prefixes. Use the existing Evertz MIB objects for MSC5601. Do not invent card OIDs that are not in those MIBs or the plugin.
+Classify 7800 frame controllers with the sourced sysObjectID prefixes. Use the existing Evertz MIB objects for MSC5601. For EQX, record the DataMiner MIB variant names and do not invent card OIDs that the manuals did not print.
