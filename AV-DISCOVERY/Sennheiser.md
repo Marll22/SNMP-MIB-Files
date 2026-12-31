@@ -19,3 +19,8 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
+
+## TeamConnect Ceiling 2
+
+- Notes: Specification v4.4 lists HTTPS 443, SCP/SSH 22, SSC UDP/TCP 45, and mDNS 5353. The fetched specification text does not mention SNMP or UDP 161.
+- Source: https://assets.sennheiser.com/download/assets/TeamConnect_Ceiling_2_Specification_v.4.4_EN.pdf/8ab39df4e7cd11f0ae307aeaa9c3764a?attachment=true

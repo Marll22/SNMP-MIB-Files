@@ -25,3 +25,8 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
+
+## AT-OME-MS42
+
+- Notes: The AT-OME-MS42 manual prints DHCP enabled by default and static IP `192.168.1.254` if no DHCP server is found. The fetched manual text does not mention SNMP.
+- Source: https://ts.atlona.com/pdf/manuals/AT-OME-MS42.pdf

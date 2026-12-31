@@ -32,3 +32,9 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - Notes: Room OS xAPI lists NetworkServices SNMP Mode default Off. Community name and SNMPv3 user are configured on the endpoint. The same sysObjectID is used by older SX/EX/MX codecs, so sysDescr is required to tell models apart.
 - Source: https://www.cisco.com/c/en/us/support/docs/ip/simple-network-management-protocol-snmp/222995-configure-snmp-on-cloud-registered.html
 - Source: https://roomos.cisco.com/xapi/Configuration.NetworkServices.SNMP.Mode/
+
+## RoomOS CommunityName default
+
+- PEN: 5596
+- Notes: RoomOS 10.19 administration guide says NetworkServices SNMP CommunityName default is an empty string. An empty string means SNMPv2c is not supported. Do not assume community `public` on a factory RoomOS endpoint.
+- Source: https://www.cisco.com/c/dam/en/us/td/docs/telepresence/endpoint/roomos-1019/desk-room-board-administration-guide-roomos-1019.pdf

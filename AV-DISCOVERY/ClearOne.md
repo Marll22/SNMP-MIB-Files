@@ -19,3 +19,9 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## ServiceNow use
 
 PEN 21831 is enough to recognize the vendor only after a walk returns that enterprise. Do not invent CONVERGE OIDs until a MIB file is obtained.
+
+## CONVERGE Pro 2
+
+- PEN: 21831
+- Notes: Serial commands reference DOC-0293-001 lists STACK SNMP_MGR READ_PASSWORD and WRITE_PASSWORD with Default N/A. Do not copy CONVERGE Pro `public` and `private` defaults onto CONVERGE Pro 2 without a printed Pro 2 source.
+- Source: https://api.meleven.de/out/sea/ec.eb.db.CONVERGEPro2SerialCommandsReferenceen.PDF
