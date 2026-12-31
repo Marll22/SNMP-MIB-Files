@@ -68,3 +68,10 @@ Classify 7800 frame controllers with the sourced sysObjectID prefixes. Use the e
 - PEN: 6827
 - Notes: The DataMiner connector polls SNMP on port 161 and displays product serial number, MAC address, and temperature. Numeric OIDs were not printed. Connector defaults of public and private are connector defaults.
 - Source: https://docs.dataminer.services/connector/doc/Evertz_570ITXE-HW-P60.html
+
+## 7801FC VistaLINK frame controller
+
+- PEN: 6827
+- SNMP versions: the 7801FC manual documents SNMP v1 and SNMP v3 setup
+- Notes: Factory default read community is `public` and factory default read/write community is `private`. Trap setup accepts a maximum of ten destination IP addresses. SNMP v3 user setup accepts a maximum of ten users. Numeric OIDs were not printed.
+- Source: https://evertz.com/resources/manuals/?id=112

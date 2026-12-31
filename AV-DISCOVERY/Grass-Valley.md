@@ -14,7 +14,7 @@ Grass Valley USA holds PEN 4947. Miranda Technologies, later part of Grass Valle
 - Firmware OID: not published in the sources checked
 - MAC OID: not published in the sources checked
 - Other useful OIDs: the Kaleido-X manual says managers need KALEIDO-KX-MIB and MIRANDA-MIB, downloaded from `http://<multiviewer>/pub/KALEIDO-KX-MIB.mib` and `http://<multiviewer>/pub/MIRANDA-MIB.mib`. Kaleido-IP uses Kaleido-IP-MIB and MIRANDA-MIB. Kaleido-IP X310 and X110 health status is also offered on port 1161 with basebrd5_v1 and basebrd5_v2. The manual says Kaleido-X does not support GetBulk, and that GetBulk on kxVideoTable returns no such instance.
-- SNMP versions: the manual discusses SNMP requests and traps on port 161. The Kaleido-X16 user manual says the Community box contains `public` by default.
+- SNMP versions: the manual discusses SNMP requests and traps on port 161. The Kaleido-X16 user manual and the Kaleido-X v7.80 manual both say the Community box contains `public` by default.
 - Notes: Public copies of KALEIDO-KX-MIB, Kaleido-IP-MIB, and MIRANDA-MIB were not retrieved in this pass. GitHub code search for those module names returned no file. oidref lists Miranda Technologies Inc. at PEN 3872 and does not publish child objects for that enterprise.
 - Source: https://www.manualsdir.com/manuals/796233/grass-valley-kaleido-x-v780.html?page=174
 - Source: https://miranda.manymanuals.com/processors/kaleido-x16/user-manual-1903086/162
@@ -97,3 +97,9 @@ Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID i
 - Notes: The 8900NET v4.4.0 manual says modular MIB files are on `ftp://ftp.grassvalley.com/modular/MIB`. A listing of that FTP path from this environment failed. The 8972PX manual says MIB version 2.0.0 is required with 8900NET software 4.2.0 or later. Numeric OIDs were not printed.
 - Source: https://www.manualsdir.com/manuals/795688/grass-valley-8900net-v440.html?page=33
 - Source: https://www.manualsdir.com/manuals/795748/grass-valley-8972px.html?page=79
+
+## Densite 3+ CPU-ETH2
+
+- PEN: 3872
+- Notes: The Densite 3+ FR1 manual says the CPU-ETH2 card can act as an SNMP agent and send traps to up to three targets after Activate SNMP Agent is selected. Host name and MAC address are shown in the controller menu. Numeric OIDs were not printed.
+- Source: https://www.manualslib.com/manual/1996424/Belden-Miranda-Densite-3Plus-Fr1.html?page=34

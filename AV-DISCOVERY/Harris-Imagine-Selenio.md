@@ -49,3 +49,10 @@ After a walk shows the Selenio tree, read serial and interface version with the 
 - Notes: DataMiner connectors poll Selenio TCIP1 and ENC2 over SNMP and display serial number and software version. The connector pages do not print numeric OIDs. TCIP1 connector defaults are get `public` and set `private`. ENC2 connector defaults are get `public` and set `public`, port 161, slot address 1-14. Those are connector defaults. Do not apply the ENC1 serial OID unless a walk shows the ENC1 tree.
 - Source: https://docs.dataminer.services/connector/doc/Imagine_Communications_Selenio_TCIP1.html
 - Source: https://docs.dataminer.services/connector/doc/Imagine_Communications_Selenio_ENC2.html
+
+## Predator II multiviewers
+
+- PEN: 29286
+- Notes: The Predator II-GRF manual says ZConfigurator enables SNMP with Activate SNMP Agent plus an IP address and subnet mask. The Predator II-GX manual says Community name is a read-only field and does not print the value. The GRF System tab shows serial number and software version in ZConfigurator. Numeric SNMP OIDs were not printed. No public Predator MIB was found.
+- Source: https://www.manualslib.com/manual/3546910/Imagine-Platinum-Predator-Ii-Grf-1ru.html?page=47
+- Source: https://www.manualslib.com/manual/2075533/Imagine-Platinum-Predator-Ii-Gx-2ru.html?page=78
