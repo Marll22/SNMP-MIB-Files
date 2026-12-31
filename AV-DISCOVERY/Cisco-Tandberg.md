@@ -15,3 +15,18 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - SNMP versions: SNMPv2c in the posted SX20 example
 - Notes: Posted walk used community public. That is an example from the forum, not a Cisco factory-default statement in that post.
 - Source: https://community.cisco.com/t5/telepresence-and-video-infrastructure/how-we-can-got-cisco-telepresence-sx20-oid-and-mib/m-p/2939375
+
+## Room OS collaboration endpoints
+
+- PEN: 5596
+- sysObjectID: 1.3.6.1.4.1.5596.150.6.4.1
+- sysDescr pattern: Cisco Codec sysDescr includes SoftW version, MCU model, Date, and S/N
+- Model OID: not published in the sources checked
+- Serial OID: not published in the sources checked. The published Codec Pro walk includes `S/N:` in sysDescr.
+- Firmware OID: not published in the sources checked. The published walk includes `SoftW:` in sysDescr.
+- MAC OID: not published in the sources checked
+- Other useful OIDs: Cisco documents that Room OS exposes only sysDescr, sysObjectID, sysUpTime, sysContact, sysName, sysLocation, and sysServices.
+- SNMP versions: SNMPv2c and SNMPv3. Cisco says SNMPv1 is not supported.
+- Notes: Room OS xAPI lists NetworkServices SNMP Mode default Off. Community name and SNMPv3 user are configured on the endpoint. The same sysObjectID is used by older SX/EX/MX codecs, so sysDescr is required to tell models apart.
+- Source: https://www.cisco.com/c/en/us/support/docs/ip/simple-network-management-protocol-snmp/222995-configure-snmp-on-cloud-registered.html
+- Source: https://roomos.cisco.com/xapi/Configuration.NetworkServices.SNMP.Mode/
