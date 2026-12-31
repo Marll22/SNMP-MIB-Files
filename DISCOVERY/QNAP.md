@@ -46,7 +46,8 @@ Public walks and vendor libraries show these `sysDescr.0` forms:
 | `Linux <hostname> <firmware>` | `Linux hostname 4.2.2` | LibreNMS snmprec for TVS-871U-RP. Model is not always in `sysDescr`. |
 | `Linux <model> <qts-firmware>` | `Linux TS-X41 5.2.5.3145` | SNMP::Info::Layer7::QNAP |
 | `Linux <model> h<hero-firmware>` | `Linux TS-X73A h5.2.10.3577` | SNMP::Info. A leading `h` on the firmware token identifies QuTS hero when `sysObjectID` is generic. |
-| `SNMPV2` | `SNMPV2` | QSW-M3216R-8S8T walk. `sysName` was the model string `QSW-M3216R-8S8T`. Do not classify this switch from `sysDescr` alone. |
+| `SNMPV2` | `SNMPV2` | QSW-M3216R-8S8T walk on 2026-12-12. `sysName` was the model string `QSW-M3216R-8S8T`. Do not classify this switch from `sysDescr` alone. |
+| QSW firmware token in `sysDescr` | not publicly walked | QSS 4.6.0 build 20261218 release notes dated 2026-12-24 say firmware version is now reported in the MIB and `sysDescr`. No public walk of that build was found. The QSW FAQ last modified 2026-12-07 still lists only RFC1213-MIB, IF-MIB, and SNMPv2-MIB. |
 
 Useful regular expressions:
 
@@ -143,7 +144,7 @@ LibreNMS snmprec for TVS-871U-RP shows manufacturer `QNAP`, model `TVS-871U-RP`,
 2. If `sysObjectID` starts with `1.3.6.1.4.1.55062.3`, classify as QNE and read the `.55062.3.12` scalars.
 3. If `sysObjectID` starts with `1.3.6.1.4.1.55062.1` or equals `1.3.6.1.4.1.55062`, classify as QTS and read the `.55062.1.12` scalars. If those scalars are empty, retry the QuTS hero scalars.
 4. If `sysObjectID` starts with `1.3.6.1.4.1.24681`, classify as legacy QNAP. Probe `es-SystemUptime` to separate ES/QES from Turbo NAS.
-5. If `sysObjectID` is `1.3.6.1.4.1.55062.31`, classify as a QSW managed switch. Expect standard IF-MIB and SNMPv2-MIB only.
+5. If `sysObjectID` is `1.3.6.1.4.1.55062.31`, classify as a QSW managed switch. Expect standard IF-MIB and SNMPv2-MIB only. On QSS 4.6.0 build 20261218 and later, also read `sysDescr` for the firmware token named in the 2026-12-24 release notes.
 6. If `sysObjectID` is missing, use `sysDescr` plus ENTITY-MIB manufacturer `QNAP` / `QNAP Systems`.
 7. Prefer `firmwareVersion` from the 55062 tree. Otherwise parse the firmware token from `sysDescr`, keeping a leading `h` for QuTS hero. Use ENTITY-MIB only when those are absent.
 
@@ -154,6 +155,7 @@ LibreNMS snmprec for TVS-871U-RP shows manufacturer `QNAP`, model `TVS-871U-RP`,
 | QTS 5.2.x / 6.1.x, QuTS hero h5.2.x / h6.1.x | Control Panel > Network & File Services > SNMP > Download. File name `NAS.mib`. QTS 6.1 docs still print default OID `1.3.6.1.4.1.55062`. |
 | QES 2.1.x / 2.2.x | Same SNMP page. File name `NAS.mib`. |
 | QNE Network 1.0.x, QNE ADRA 1.0.x | Control Panel > Services > SNMP Service > Download. Docs call it the device MIB file and do not publish the file name. |
+| QSW managed switches, QSS / QSS Pro 4.6.0+ | No private MIB download. The 2026-12-07 FAQ lists RFC1213-MIB, IF-MIB, and SNMPv2-MIB only. |
 
 Official firmware images now ship newer modules. QTS 5.2.12 and QTS 6.1 `NAS.mib` carry `LAST-UPDATED "202611110000Z"`. QTS 6.1 `QTS-MIB` adds `volumeIOPSRead`, `volumeIOPSWrite`, and `volumeLatency` on `volumeTableEntry`. QTS 6.1 `NAS-MIB` comments out the legacy `diskPerformance` table; QTS 5.2.12 still defines it. QuTS hero h5.2.12 and h6.1.0.3700 ship a hero tree dated `202611120000Z`, published on the device as module `QTS-MIB` with `{ qnap 2 }`. That revision adds `sharedFolderIOPSRead`, `sharedFolderIOPSWrite`, and `sharedFolderLatency` on `sharedFolderTableEntry`, and uses the same agent SYNTAX corrections as QTS 6.1 for `cacheStatus`, `sysUPSStatus`, and `upsStatus`. QES 2.2.1 firmware `NAS.mib` uses module name `NAS-MIB` on `1.3.6.1.4.1.24681.2` and adds HA scalars under `es-HAInfo` = `1.3.6.1.4.1.24681.2.2.28`, including `es-HARole` at `.5`. QuCPE firmware `qne-firmware_1.0.7.q329_amd64_stable.deb` and QNE ADRA firmware `qne-adra-d-firmware_1.0.7.q326_amd64_stable.deb` ship the same `/usr/share/snmp/mibs/QNE.txt`, module `QNE-MIB` on `1.3.6.1.4.1.55062.3`. Older QuCPE firmware `qne-firmware_1.0.2.q304_amd64.deb` ships a byte-identical `QNE.txt`. QuTScloud c5.2.12 ships a QTS `NAS.mib` dated `202611110000Z` with the same object set as QTS 5.2.12; the QTS 5.2.12 copy keeps longer memory DESCRIPTION text. QBoat Sunny, QGD-1602, QMiroPlus-201W, and HS-251 QTS 5.2.12 firmware ship the same `NAS.mib` bytes as TS-X53D 5.2.12. QVP-21A 2.7.5 firmware ships a QTS `NAS.mib` dated `202611110000Z` with the same objects and shorter memory DESCRIPTION text. The bundled QVR Pro 2.7.5 package contains no private surveillance MIB. QuTS hero QuX05 h5.2.12 ships the same hero `NAS.mib` as TS-X73A h5.2.12. Mustang-200 5.2.9 still ships the 2020-02-20 module. QES 2.2.1 ES-SINGLE firmware ships a `NAS.mib` with the same 170 objects as the dual-controller ES module. QTS 4.2.6 TS-210 and QTS 4.3.6 TS-X31 ship older legacy `NAS-MIB` files with no `LAST-UPDATED` clause. QTS 4.2.6 SS-439 firmware ships the same legacy `NAS.mib` bytes as TS-210 4.2.6. QTS 4.3.6 IS-400 firmware ships the same legacy `NAS.mib` bytes as TS-X31 4.3.6. QTS 4.3.3 HS-210 and QTS 4.3.4 TS-1269U ship older `NAS-MIB` files with no `LAST-UPDATED` clause. QTS 5.2.7 TS-X31X still ships the 2020-02-20 module. QTS 5.2.12 TS-X33 and TS-X41 firmware ship the same `NAS.mib` bytes as TS-X53D 5.2.12. QuTS hero TS-X88A h6.1.0.3700 ships the same hero `NAS.mib` as TS-X73A h6.1.0.3700.
 
@@ -162,6 +164,7 @@ Official firmware images now ship newer modules. QTS 5.2.12 and QTS 6.1 `NAS.mib
 - https://docs.qnap.com/operating-system/qts/5.2.x/en-us/downloading-the-snmp-mib-AAB5A006.html
 - https://docs.qnap.com/operating-system/qts/6.1.x/qts6.1.x-ug-en-us.pdf
 - https://www.qnap.com/en/how-to/faq/article/which-mibs-are-supported-by-qsw-managed-switches
+- https://www.qnap.com/en/release-notes/qss/4.6.0/20261218
 - https://github.com/doku-code/homelab-iac/blob/master/docs/architecture/topology-in-grafana.md
 - https://github.com/netdata/netdata/blob/master/src/go/plugin/go.d/config/go.d/snmp.trap-profiles/default/qnap-systems-inc.yaml
 - https://docs.qnap.com/operating-system/quts-hero/6.0.x/en-us/downloading-the-snmp-mib-AAB5A006.html
