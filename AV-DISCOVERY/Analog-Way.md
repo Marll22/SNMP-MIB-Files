@@ -44,6 +44,12 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - Source: https://www.analogway.com/alta-4k-faqs
 - Source: https://mail.analogway.com/files/uploads/produit/download/zenith-200-datasheet-en.pdf
 
+## LivePremier v4.2
+
+- PEN: 60391
+- Notes: The LivePremier user manual v4.2 prints default IP `192.168.2.140` and documents Web RCS, AWJ, and REST control. The fetched manual text does not mention SNMP.
+- Source: https://s3.eu-west-3.amazonaws.com/aw.store01/Site+Internet/Series/LivePremier/Common/User+Manual/user-manual-LivePremier+v4.2.pdf
+
 ## ServiceNow use
 
 Use awReference, awSerialNumber, and awSoftwareVersion after a walk confirms the device implements ANALOG-WAY-MIB. Do not rely on a sysObjectID that the sources did not print.

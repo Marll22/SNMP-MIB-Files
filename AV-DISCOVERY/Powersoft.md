@@ -30,6 +30,13 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Notes: From the 2021 Powersoft MIB zip. Same module name as the UNICA MIB, different object tree.
 - Source: https://www.powersoft.com/en/document/powersoft-mib
 
+## SNMP specifications firmware list and Verso
+
+- PEN: 55933
+- Notes: SNMP specifications revision 1.2 lists starting firmware for Mezzo, Quattrocanali, Duecanali DSP, Ottocanali, X Series, T Series, TTM, and Loto. The document reprints the legacy amplifier status objects already indexed from the public MIB. It does not print a community string. The Verso user guide says SNMP is enabled on the security page and lists readable status objects without numeric OIDs or a community string.
+- Source: https://www.powersoft.com/api/media/file/PS_SNMP_Specs.pdf?v=ms9fkml6
+- Source: https://www.powersoft.com/api/media/file/PS_VERSO_UG.pdf?v=ms9fk956
+
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.

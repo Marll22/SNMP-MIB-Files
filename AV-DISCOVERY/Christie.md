@@ -40,6 +40,12 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Source: https://www.christiedigital.com/globalassets/resources/public/020-100355-02-christie-lit-man-usr-vive-cda2-cda3.pdf
 - Source: https://www.christiedigital.com/globalassets/resources/public/020-101056-02-christie-lit-man-usr-vive-ska-3d.pdf
 
+## LW555, LX505/LX605, and L2K1000 community defaults
+
+- PEN: 25766
+- Notes: The LW555, LX505/LX605, and L2K1000 network manuals say SNMP access is read-only and that the default community name is `public`. Trap community default is also `public`. Up to 10 trap addresses can be registered. PJ Network Manager says the default community is `public`.
+- Source: https://www.christiedigital.com/globalassets/resources/public/020-000251-christie-lw555-user-manual-network-set-up.pdf
+
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.

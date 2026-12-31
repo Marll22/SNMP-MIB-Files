@@ -32,6 +32,12 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Source: https://github.com/jamiegau/cinema-nmap-scripts/blob/main/cinema-barco-projector.nse
 - Source: https://smart-story.ru/files/products/multimedia/Projectors/Barco/DCP_Series_2/DP2K-15C/Docs/Simple%20Network%20Management%20Protocol%20DP%20projectors%20-%20English%20TDE4131_00_WhitePaper.pdf
 
+## iQ PRO G500 and R500 Windows SNMP
+
+- Notes: The iQ PRO G500 and R500 manuals say SNMP uses the Microsoft SNMP service and `IQProSNMP.dll`. The default community is `public` and is read-only. The iQ PRO page names MIB commands `PROJECTORTYPE` and `SERIALNUMBER`. Numeric OIDs were not printed. Do not use the ClickShare sysObjectID for these projectors.
+- Source: https://www.manualslib.com/manual/452188/Barco-Iq-Pro-G500.html?page=177
+- Source: https://www.manualsdir.com/manuals/52256/barco-r500.html?page=185
+
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
