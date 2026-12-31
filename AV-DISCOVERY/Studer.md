@@ -19,3 +19,9 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## ServiceNow use
 
 Do not invent OnAir OIDs. Classify only after a walk, and obtain the MIB from Studer if private objects are required.
+
+## Route 6000 relative OIDs
+
+- Firmware OID: Appendix B prints Route 6000 software version as relative OID `.5.2`. The enterprise prefix was not printed.
+- Notes: iControl plug-in `IC-SNMP-204`. Do not expand the relative OIDs until a walk shows the prefix. See `MTM400-Route6000-VF0037-Sencore-followups.md`.
+- Source: https://essaudio.pl/pdf/route6000/02.pdf

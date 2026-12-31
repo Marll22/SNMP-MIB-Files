@@ -34,3 +34,10 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## ServiceNow use
 
 Use the existing Dantel MIB objects for WebMon discovery. For KV2, LDA, and Phantomtronics, record SNMP support and do not invent private OIDs.
+
+## WebMon identity objects
+
+- MAC OID: `systemGeneralMacAddress` `1.3.6.1.4.1.994.3.4.7.1.54`, instance `.0`
+- Model OID: `systemGeneralProductType` `1.3.6.1.4.1.994.3.4.7.1.70`, instance `.0`
+- sysObjectID: a LibreNMS simulator recording stores `1.3.6.1.4.1.994.3.4`. Confirm a live walk before using that value.
+- Source: D/Dantel/WEBMON-EDGE-MATRIX-MIB.mib

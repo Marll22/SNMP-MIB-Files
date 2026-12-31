@@ -20,3 +20,7 @@ SNMP identification notes for ServiceNow Discovery. Every OID below is taken fro
 ## ServiceNow use
 
 Classify from PEN 4596. Use `vfBoxPartNo` and `vfBoxSoftwareRev` after a walk confirms the box table is populated.
+
+## VF0037 GPI VNODE
+
+- Notes: iControl lists VF0037 GPI VNODE with plug-in `GPI VNODE`. The registrations MIB describes `1.3.6.1.4.1.4596.6.2.3` as the VF100 GPI SNMP Agent. Do not assume a VF0037 returns that value. See `MTM400-Route6000-VF0037-Sencore-followups.md`.

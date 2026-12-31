@@ -27,3 +27,12 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
+
+## MTM400 family
+
+- sysObjectID: `1.3.6.1.4.1.128.5.2.16`
+- Model OID: `adsysProductName` `1.3.6.1.4.1.128.5.1.16.1.1`, instance `.0`. MTM400A, IPM400A, and RFM300 return `MTM400`.
+- SNMP versions: SNMP v1
+- Notes: Programmer manuals say community `public` is used for read and write. MIB files download from the unit and were not retrieved as public files. See `MTM400-Route6000-VF0037-Sencore-followups.md`.
+- Source: https://download.tek.com/manual/071249800web_1.pdf
+- Source: https://download.tek.com/manual/077017800web.pdf

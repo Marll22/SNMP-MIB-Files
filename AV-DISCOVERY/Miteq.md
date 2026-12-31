@@ -21,3 +21,7 @@ SNMP identification notes for ServiceNow Discovery. Numeric OIDs are taken from 
 ## ServiceNow use
 
 Classify a Miteq converter only after a walk confirms `1.3.6.1.4.1.14994.25` and the firmware document branch. Use `srlNum` on firmware 163995. Use `model` on firmware 19127. Do not assume every Miteq product uses the same serial OID.
+
+## Modulator 172138 and NSU1
+
+- Notes: iControl names MIB `MITEQ-172138` for the NSU plug-in and does not print numeric alarm OIDs. No public copy of that MIB was retrieved. Do not reuse the DNB serial OID on a 172138 unit without a walk. See `MTM400-Route6000-VF0037-Sencore-followups.md`.

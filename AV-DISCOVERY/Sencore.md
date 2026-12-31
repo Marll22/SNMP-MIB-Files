@@ -21,3 +21,9 @@ SNMP identification notes for ServiceNow Discovery. Every statement below is tak
 ## ServiceNow use
 
 Do not add a Sencore SNMP System OID row until a walk or a retrieved MIB publishes a sysObjectID. Enable Discovery credentials for communities `public` and `private` only where the site still uses those defaults.
+
+## MRD 4400 and MRD 3187B
+
+- Default community: the MRD 4400 manual lists read-only `public` and read-write `private`. The MRD 3187B manual screens show the same names.
+- Notes: Both manuals say the MIB modules download from the unit. No public IRD MIB was retrieved. See `MTM400-Route6000-VF0037-Sencore-followups.md`.
+- Source: https://www.sencore.com/wp-content/uploads/2025/05/MRD-4400-Manual-8032Z.pdf
