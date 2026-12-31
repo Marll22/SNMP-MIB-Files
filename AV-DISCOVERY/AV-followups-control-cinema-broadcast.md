@@ -1,0 +1,174 @@
+# Control, cinema, display, and broadcast follow-ups
+
+SNMP identification notes for ServiceNow Discovery. Values below are taken from the cited sources. Empty fields mean the checked source did not publish that value.
+
+## Chief
+
+- Notes: CM2C40 installation instructions document RS-485 serial control. SNMP is not listed. ChiefNET is a different product and was not treated as Chief Manufacturing.
+- Source: https://www.manualsdir.com/manuals/326361/chief-cm2c40.html?page=19
+
+## Da-Lite
+
+- Notes: The IP motor ethernet adapter uses TCP port 10001 and RS-232 commands. The Screen Controller uses TCP/IP, HTTPS, and RS-232. SNMP is not listed in the manuals checked.
+- Source: https://www.legrandav.com/-/media/images/dalite/product/series/resources/accessories/01_controloptions/rs232-ethernet-kit-inst.ashx
+
+## Zoom
+
+- PEN: 57731
+- Notes: Zoom Rooms automation uses the ZR-CSAPI SSH interface. Zoom Node supports SNMPv2c and SNMPv3. The support article names `ZOOM-NODE-SNMP-MIB` objects and says the MIB downloads from the Zoom portal after SNMP credentials are created. No public MIB file was found. IANA 4590 and 4591 are unrelated Zoom companies.
+- Source: https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0066330
+- Source: https://developers.zoom.us/docs/rooms/cli/
+
+## IMAX
+
+- PEN: 29723
+- Notes: No public IMAX cinema MIB was found. IMAX NETWORKS (SHENZHEN) Ltd. is PEN 12284 and was not treated as IMAX Corp.
+- Source: https://www.iana.org/assignments/enterprise-numbers
+
+## Scala
+
+- PEN: 25804
+- Notes: Scala documents player problem reporting and REST player-state APIs. The support pages checked do not document SNMP.
+- Source: https://support.scala.com/docs/about-apis-api-documentation
+
+## URC
+
+- Notes: The MRX-30 overview describes IP, IR, RS-232, sensor, and relay control. The manuals checked do not document SNMP. IANA 63118 is registered as URC systems and was not confirmed as Universal Remote Control.
+- Source: https://device.report/manual/9196577
+
+## RTI
+
+- Notes: The RP-4 reference guide documents Ethernet for programming and RTiPanel, and says the RP-4 does not support control of devices via IP. SNMP is not listed. IANA 21198 is RTI-Zone and was not treated as Remote Technologies Incorporated.
+- Source: https://images.salsify.com/image/upload/s--vBGCMJeJ--/ee11808f380858819348e73d4b1e881b491a8b47.pdf
+
+## Utelogy
+
+- Notes: Utelogy drivers may use SNMP to monitor third-party devices. Utelogy itself is a manager. No Utelogy device MIB was found.
+- Source: https://www.utelogy.com/wp-content/uploads/2021/05/Utelogy-Platform-FAQs.pdf
+
+## Liberty AV
+
+- Notes: Domotz lists firmware, model, and reboot for Digitalinx IP and Liberty AV switchers. The page does not publish SNMP OIDs. No Liberty AV PEN was found.
+- Source: https://www.domotz.com/integrations/hardware/audio-video-multimedia/liberty.php
+
+## Peavey
+
+- PEN: 24603
+- Notes: NioNode SNMP must be enabled. The external-control guide publishes exported control OIDs under `1.3.6.1.4.1.24603.1.1.6.4.1`. The MIB file `PEAVEY-NION-NIONODE-MIB-V2.my` ships inside NWare. The public downloads page returned HTTP 403, so the MIB was not retrieved.
+- Source: http://peavey.vm.bytemark.co.uk/kc/External%20control%20user%20guide.pdf
+
+## WyreStorm
+
+- PEN: 60050
+- Notes: oidref lists only the enterprise root. No public MIB file was found.
+- Source: https://oidref.com/org/iana-pen-60050
+
+## NewTek
+
+- Notes: The TriCaster automation guide describes network inputs. SNMP is not listed in the pages checked. No NewTek PEN was confirmed.
+- Source: https://www.manualsdir.com/manuals/782222/newtek-tricaster-advanced-edition-automation-and-integration-guide.html?page=54
+
+## Stewart Filmscreen
+
+- Notes: The Crestron eNode module documents UDP port 5000. No Stewart Filmscreen PEN was found, and SNMP is not listed in the sources checked.
+- Source: https://applicationmarket.crestron.com/content/Help/Stewart_Filmscreen/stewart_filmscreen_enode_v1_0_help.pdf
+
+## Lowell
+
+- Notes: The UPS-SNMP card supports UPS MIB RFC 1628 and PPC MIB, with SNMPv1, SNMPv2, and SNMPv3 listed by a reseller specification. No Lowell Manufacturing PEN was found.
+- Source: https://www.lowellmfg.com/product/ups-snmp-snmp-card/
+
+## PESA
+
+- PEN: 13674
+- Notes: Cheetah manuals name `PESA-TC.MIB` and `PESA-MATRIX.MIB` and print frame serial, product id, and software revision objects. The agent is SNMPv2c and compatible with SNMPv1 managers. The historic FTP host `ftp1.pesa.com` did not respond. Numeric OIDs were not printed on the manual pages checked, so none were invented.
+- Source: https://www.manualslib.com/manual/1688212/Qustream-Pesa-Cheetah-128-Series.html?page=87
+- Source: https://www.manualslib.com/manual/3573827/Pesa-Cheetah-512x512.html?page=89
+
+## Utah Scientific
+
+- PEN: 11434
+- Notes: The product guide says SC controllers include SNMP support and that UTAH-200/XFD frames are SNMP-enabled through RCONmini. No public MIB file was found.
+- Source: https://utahscientific.com/wp-content/uploads/2024/04/US-Catalog-2502-web.pdf
+
+## Epiphan
+
+- PEN: 32358
+- Notes: The Pearl-2 port list checked includes SSH, HTTP/HTTPS, and RTSP. SNMP is not listed. Monitoring uses the REST or legacy HTTP API.
+- Source: https://www.epiphan.com/userguides/pearl-2/Content/setup/networkPortsUsed.htm
+
+## Sierra Video
+
+- PEN: 22125
+- Notes: The MFC-8300 manual documents an SNMP agent on port 161 using v1 or v2c, with configurable communities and trap targets. No public MIB file was found.
+- Source: https://www.manualsdir.com/manuals/786914/sierra-video-mfc-8300.html?page=21
+
+## Tieline
+
+- PEN: 37196
+- Notes: Codecs support SNMPv1 and SNMPv2 and map codec name, location, and contact to sysName, sysLocation, and sysContact. The MIB zip downloads from the codec. The vendor note says the supported attributes are MIB-II from RFC 1213.
+- Source: https://tieline.freshdesk.com/support/solutions/articles/51000276937-mib-files-for-snmp-configuration
+
+## Comrex
+
+- PEN: 32690
+- Notes: The support page checked does not publish a MIB.
+- Source: https://www.comrex.com/support/
+
+## AVer
+
+- PEN: 50053
+- Notes: FC2020 and FV2006 manuals document SNMPv1, SNMPv2c, and SNMPv3. PTZ310/330 manuals checked do not document SNMP. No public MIB file was found.
+- Source: https://www.manualsdir.com/manuals/634523/aver-fc2020-ppw-user-manual.html?page=51
+
+## GatesAir
+
+- PEN: 43768
+- Notes: A Flexiva FAX training note names `GatesAir-transmission-smi.mib` and `TX-BASE-MIB-101126.mib` and says those files are on the customer portal. SNMP versions listed are 1 or 2 on port 161. The public MIB file was not retrieved. IRT transmitter MIBs used by some GatesAir products are already stored under `R/RS`.
+- Source: https://www.gatesair.com/documents/products/broch-flexiva-high-power-jd-05232024.pdf
+
+## Deva Broadcast
+
+- PEN: 35833
+- Serial OID: `1.3.6.1.4.1.35833.37.1.2`
+- Firmware OID: `1.3.6.1.4.1.35833.37.1.1`
+- Notes: `DB7001-MIB` is already in `D/Deva Broadcast`. LibreNMS discovery uses `sernum` and `fwrev`. The DB7001 manual says the MIB downloads from the device and that the unit supports SNMP v2c.
+- Source: https://github.com/librenms/librenms/blob/master/resources/definitions/os_discovery/deva-db7001.yaml
+- Source: https://broadcasteurope.de/upload_dir/shop/db7001_user_manual.pdf
+
+## WorldCast Systems
+
+- PEN: 5299
+- Serial OID: `1.3.6.1.4.1.5299.1.1.6.2.0`
+- Firmware OID: `1.3.6.1.4.1.5299.1.1.6.3.0`
+- Notes: The Audemat Control Silver manual says MIBs download from the device as `mibs.zip` and lists SNMPv1 and SNMPv2c. Trap `equipmentOn` is `.1.3.6.1.4.1.5299.1.1.0.1`. A public MIB file was not retrieved.
+- Source: https://cdn4.guidessimo.com/view/2210/2210527-audemat_control_silver.pdf
+
+## Omnia
+
+- PEN: 2899
+- Notes: Omnia.9 supports SNMPv1 and SNMPv2c for status only. The MIB downloads from the unit at port 7380 path `/SNMP` after the client IP is whitelisted. No public MIB file was found.
+- Source: https://docs.telosalliance.com/docs/finding-and-downloading-the-omnia9-snmp-mib-file
+
+## Orban
+
+- PEN: 41877
+- Firmware OID: `1.3.6.1.4.1.41877.5.1.1.0`
+- Notes: The 8500S manual says `8500S.mib` is installed with PC Remote and that SNMP is disabled by default. The repository already has an Orban OID index from the Zabbix 8700 template. A public MIB file was not retrieved.
+- Source: https://www.manualslib.com/manual/1207580/Orban-Optimod-Fm-8500s.html?page=150
+
+## Logitek
+
+- PEN: 26129
+- Notes: No public MIB file was found.
+- Source: https://oid-base.com/get/1.3.6.1.4.1.26129
+
+## 2wcom
+
+- PEN: 21529
+- Notes: `TWOWCOM-SMI`, `TWOWCOM-COMMONVARBINDS`, and `FLEXDSR04` are already in `#/2wcom`. IP-4c release notes say sysObjectID previously always returned `1.3.6.1.4.1.21529` and now identifies the device.
+- Source: https://download.2wcom.com/download?fspath=products%2FIP-4c_BCZS%2Fsoftware%2Fip-4c+2.17.6+release+notes.pdf
+
+## ServiceNow use
+
+Add a classifier only when a sourced sysObjectID or private model OID is listed. For devices whose MIB downloads from the unit, obtain that MIB before building a private-OID pattern.
