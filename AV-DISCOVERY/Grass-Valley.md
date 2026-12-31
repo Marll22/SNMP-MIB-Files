@@ -148,3 +148,10 @@ Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID i
 - Notes: The K2 SAN Installation and Service Manual page 160 says the RAID storage device defaults to SNMP community `public`. Page 65 says the default GigE switch community `public` already has the RW permissions NetCentral requires. The GV Node CPU-ETH3 manual says the card can act as an SNMP agent with up to three trap managers. The checked CPU-ETH3 pages do not print a community default.
 - Source: https://www.manualsdir.com/manuals/796212/grass-valley-k2-summit-storage-area-network-installation.html?page=160
 - Source: https://www.manualslib.com/manual/1976833/Belden-Grass-Valley-Gv-Node.html?page=56
+
+## K2 client SNMP setup and LDX 100 recheck
+
+- PEN: 4947
+- Notes: The 2012 K2 SAN manual says the client Windows password defaults to `adminK2` and that SNMP trap destinations are set with standard Windows procedures. The K2 System Guide names client MIBs including `gvg-manclient.mi2`. The LDX 100 user's guide extracted text does not mention SNMP.
+- Source: https://www.manualsdir.com/manuals/796197/grass-valley-k2-summit-3g-10gv2-storage-area-network-installation-v81.html?page=232
+- Source: https://www.manualsdir.com/manuals/796163/grass-valley-k2-system-guide-v90.html?page=257

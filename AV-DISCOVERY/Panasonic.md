@@ -39,3 +39,10 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
+
+
+## AW-UE150 SNMPv3 factory defaults
+
+- PEN: 258
+- Notes: The AW-UE150 operating instructions say SNMP factory setting is Off. Factory authentication is MD5 and factory encryption is DES. The manual describes SNMPv3 user authentication and does not print a community string. PASS MIB zips downloaded again at 15:19 UTC still contain no Panasonic private camera MIB.
+- Source: https://pro-av.panasonic.net/manual/pdf/AW-UE150P.PJ.E.EJ_full(DVQP1812TA)_E.pdf
