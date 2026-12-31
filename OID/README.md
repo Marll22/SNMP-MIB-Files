@@ -72,8 +72,8 @@ into the corresponding manufacturer `OIDS.csv` files.
 ## Coverage
 
 - Manufacturers covered: **1436**
-- OID rows written (including enterprise roots): **2879917**
-- Unique numeric OIDs: **2614829**
+- OID rows written (including enterprise roots): **2880608**
+- Unique numeric OIDs: **2615514**
 - MIB files processed: **22403**
 - IANA PEN records: **68250**
 - Web-documented OID rows (`kind=web-documented`): **15709**
@@ -102,7 +102,7 @@ into the corresponding manufacturer `OIDS.csv` files.
 | 18 | [EnGenius](E/EnGenius/) | 27301 |
 | 19 | [Nokia](N/Nokia/) | 26567 |
 | 20 | [Edgecore](E/Edgecore/) | 25885 |
-| 21 | [ADVA](A/ADVA/) | 29531 |
+| 21 | [ADVA](A/ADVA/) | 30222 |
 | 22 | [Teldat](T/Teldat/) | 24211 |
 | 23 | [UNIS](U/UNIS/) | 23306 |
 | 24 | [Fujitsu](F/Fujitsu/) | 18954 |
