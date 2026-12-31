@@ -1,0 +1,163 @@
+# QNAP SNMP identification
+
+ServiceNow Discovery and similar inventory tools can classify QNAP devices from
+`sysObjectID`, `sysDescr`, and a small set of vendor scalars. This note records
+the public values found while collecting QNAP MIBs. It does not replace a live
+walk of a specific firmware.
+
+## Enterprise numbers
+
+| PEN | Organization | Role |
+| --- | --- | --- |
+| 24681 | QNAP SYSTEMS, INC | Legacy tree. `NAS-MIB` is `{ enterprises 24681 }` / `storageSystem` = `.1`. `NAS-ES-MIB` is `es-storageSystem` = `.2`. |
+| 55062 | QNAP Systems, Inc. | Current tree, registered 2020-01-03. QNAP documents `.1` = `qts`, `.2` = `qutshero`, `.3` = `qne`. |
+
+Sources: IANA PEN registry in `OID/IANA-ENTERPRISE-NUMBERS.csv`; QNAP marketing note “New SNMP MIB with QTS 4.5.2” (https://marketing.qnap.com/download/12822/?version=en-pdf); oid-base.com record for 55062.
+
+No other QNAP PEN is registered. PEN 24861 is StudyStack, not QNAP. The QES 2.2 help page prints `1.3.6.1.4.1.24861.2` as the ES default OID; that is a digit transposition of `24681.2`.
+
+## sysObjectID
+
+Observed and documented `sysObjectID.0` (`.1.3.6.1.2.1.1.2.0`) values:
+
+| sysObjectID | Meaning | Evidence |
+| --- | --- | --- |
+| `1.3.6.1.4.1.24681` | Legacy QTS / Turbo NAS agent | FusionInventory walk of TS-221 (`Linux TS-221 4.3.3`); LibreNMS snmprec `qnap.snmprec` (`Linux hostname 4.2.2`); BMC Helix models TS-809U, TS-832X, TS-853U-RP |
+| `1.3.6.1.4.1.55062` | Current QNAP enterprise root | BMC Helix models TS-1253DU-RP and TVS-472XT |
+| `1.3.6.1.4.1.55062.1` | QTS | QNAP QTS 5.2 docs: default OID `1.3.6.1.4.1.55062`; SNMP::Info treats `.55062.1` as QTS |
+| `1.3.6.1.4.1.55062.2` | QuTS hero | QNAP QTS 4.5 MIB page; SNMP::Info treats `.55062.2` as QuTS hero |
+| `1.3.6.1.4.1.55062.3` | QNE | QNAP 4.5.2 MIB structure table only. No public device walk of this value was found. |
+
+GLPI Agent and FusionInventory `sysobject.ids` map both `24681` and `55062` to `Qnap STORAGE`.
+
+Some older agents omit `sysObjectID`. LibreNMS issue 5229 records a TS-431 that answered `sysDescr` but not `sysObjectID`. Discovery should therefore also inspect `sysDescr` and ENTITY-MIB.
+
+QTS 4.5.x and QTS 5.1.x help pages still print the default OID as `1.3.6.1.4.1.24681.2`. That suffix is the ES / QES node `es-storageSystem`, not the Turbo NAS `storageSystem` node. Treat the printed value as documentation drift. Prefer the live `sysObjectID` and the MIB files.
+
+## sysDescr patterns
+
+Public walks and vendor libraries show these `sysDescr.0` forms:
+
+| Pattern | Example | Notes |
+| --- | --- | --- |
+| `Linux <model> <firmware>` | `Linux TS-221 4.3.3` | FusionInventory issue 24 |
+| `Linux <platform> <firmware>` | `Linux TS-X31 4.2.2` | LibreNMS issue 5229 and snmprec `qnap_ts431` |
+| `Linux <hostname> <firmware>` | `Linux hostname 4.2.2` | LibreNMS snmprec for TVS-871U-RP. Model is not always in `sysDescr`. |
+| `Linux <model> <qts-firmware>` | `Linux TS-X41 5.2.5.3145` | SNMP::Info::Layer7::QNAP |
+| `Linux <model> h<hero-firmware>` | `Linux TS-X73A h5.2.10.3577` | SNMP::Info. A leading `h` on the firmware token identifies QuTS hero when `sysObjectID` is generic. |
+
+Useful regular expressions:
+
+```
+^Linux (?:TS|TVS|TBS|HS|SS|IS|TES|ES|GM|TL|TR|QGD|QVP)-\S+
+^Linux TS-
+^Linux\s+(?:(?:TS|TVS|TBS|HS|SS|IS|TES|ES|GM|TL|TR|QGD|QVP)-\S+|QBoat\S*)\s+([hH]?(?:\d+\.){2,3}\d+)
+```
+
+Checkmk `DETECT_QNAP` matches `sysDescr` starting with `Linux TS-` or `NAS Q`.
+LibreNMS matches `sysObjectID` `.1.3.6.1.4.1.24681`, or `sysDescr` `Linux TS-` plus `ENTITY-MIB::entPhysicalMfgName.1` starting with `QNAP Systems`.
+GLPI Agent matches `Linux TS-\d+`.
+
+`sysDescr` alone misses TVS and other families whose description uses the hostname. Combine it with `sysObjectID` or ENTITY-MIB manufacturer.
+
+## Model, serial, firmware, hostname
+
+Scalars are instance `.0` unless noted.
+
+### Current QTS (`QTS-MIB`, `.1.3.6.1.4.1.55062.1`)
+
+| Field | Object | OID |
+| --- | --- | --- |
+| Model | `systemModel` | `1.3.6.1.4.1.55062.1.12.3.0` |
+| Hostname | `hostname` | `1.3.6.1.4.1.55062.1.12.4.0` |
+| Serial | `serialNumber` | `1.3.6.1.4.1.55062.1.12.5.0` |
+| Firmware | `firmwareVersion` | `1.3.6.1.4.1.55062.1.12.6.0` |
+| Uptime | `sysUptime` | `1.3.6.1.4.1.55062.1.12.21.0` |
+
+Enclosure serial is also in `enclosureSerialNum` (`1.3.6.1.4.1.55062.1.10.34.1.4`).
+
+### QuTS hero (`QUTS-MIB`, `.1.3.6.1.4.1.55062.2`)
+
+| Field | Object | OID |
+| --- | --- | --- |
+| Model | `systemModel` | `1.3.6.1.4.1.55062.2.12.3.0` |
+| Hostname | `hostname` | `1.3.6.1.4.1.55062.2.12.4.0` |
+| Serial | `serialNumber` | `1.3.6.1.4.1.55062.2.12.5.0` |
+| Firmware | `firmwareVersion` | `1.3.6.1.4.1.55062.2.12.6.0` |
+
+### Legacy NAS-MIB (`.1.3.6.1.4.1.24681.1`)
+
+| Field | Object | OID |
+| --- | --- | --- |
+| Model | `modelName` | `1.3.6.1.4.1.24681.1.2.12.0` |
+| Hostname | `hostName` | `1.3.6.1.4.1.24681.1.2.13.0` |
+| Model, extended | `modelNameEX` | `1.3.6.1.4.1.24681.1.3.12.0` |
+| Hostname, extended | `hostNameEX` | `1.3.6.1.4.1.24681.1.3.13.0` |
+| Enclosure model | `enclosureModel` | `1.3.6.1.4.1.24681.1.4.1.1.1.1.1.2.1.3` |
+| Enclosure serial | `enclosureSerialNum` | `1.3.6.1.4.1.24681.1.4.1.1.1.1.1.2.1.4` |
+
+`NAS-MIB` has no dedicated chassis serial or firmware scalar. SNMP::Info falls back to ENTITY-MIB for serial, and to the firmware token in `sysDescr` or `entPhysicalSoftwareRev` / `entPhysicalFirmwareRev`. LibreNMS `LibreNMS/OS/Qnap.php` reads `NAS-MIB::enclosureModel`, `NAS-MIB::enclosureSerialNum`, and `ENTITY-MIB::entPhysicalFirmwareRev`.
+
+The `NAS-MIB` DESCRIPTION of `hostName` incorrectly says “Model name”; the object is the host name.
+
+### QES / ES (`NAS-ES-MIB`, `.1.3.6.1.4.1.24681.2`)
+
+| Field | Object | OID |
+| --- | --- | --- |
+| Model | `es-ModelName` | `1.3.6.1.4.1.24681.2.2.12.0` |
+| Hostname | `es-HostName` | `1.3.6.1.4.1.24681.2.2.13.0` |
+| Uptime | `es-SystemUptime` | `1.3.6.1.4.1.24681.2.2.4.0` |
+
+Centreon detects ES by a successful get of `es-SystemUptime`. `NAS-ES-MIB` does not define a chassis serial or firmware scalar.
+
+### Standard fallbacks
+
+| Field | OID |
+| --- | --- |
+| `sysDescr` | `1.3.6.1.2.1.1.1.0` |
+| `sysObjectID` | `1.3.6.1.2.1.1.2.0` |
+| `sysName` | `1.3.6.1.2.1.1.5.0` |
+| ENTITY manufacturer | `1.3.6.1.2.1.47.1.1.1.1.12.1` (`entPhysicalMfgName`) |
+| ENTITY model | `1.3.6.1.2.1.47.1.1.1.1.13.1` (`entPhysicalModelName`) |
+| ENTITY serial | `1.3.6.1.2.1.47.1.1.1.1.11.1` (`entPhysicalSerialNum`) |
+| ENTITY firmware | `1.3.6.1.2.1.47.1.1.1.1.9.1` (`entPhysicalFirmwareRev`) |
+| ENTITY software | `1.3.6.1.2.1.47.1.1.1.1.10.1` (`entPhysicalSoftwareRev`) |
+
+LibreNMS snmprec for TVS-871U-RP shows manufacturer `QNAP`, model `TVS-871U-RP`, and serial `Q157I12451` on the chassis ENTITY row.
+
+## Suggested classification order
+
+1. If `sysObjectID` starts with `1.3.6.1.4.1.55062.2`, classify as QuTS hero and read the `.55062.2.12` scalars.
+2. If `sysObjectID` starts with `1.3.6.1.4.1.55062.1` or equals `1.3.6.1.4.1.55062`, classify as QTS and read the `.55062.1.12` scalars. If those scalars are empty, retry the QuTS hero scalars.
+3. If `sysObjectID` starts with `1.3.6.1.4.1.24681`, classify as legacy QNAP. Probe `es-SystemUptime` to separate ES/QES from Turbo NAS.
+4. If `sysObjectID` is missing, use `sysDescr` plus ENTITY-MIB manufacturer `QNAP` / `QNAP Systems`.
+5. Prefer `firmwareVersion` from the 55062 tree. Otherwise parse the firmware token from `sysDescr`, keeping a leading `h` for QuTS hero. Use ENTITY-MIB only when those are absent.
+
+## MIB download locations
+
+| OS | Where the device serves the MIB |
+| --- | --- |
+| QTS 5.2.x, QuTS hero h5.2.x / h5.3.x / h6.0.x | Control Panel > Network & File Services > SNMP > Download. File name `NAS.mib`. |
+| QES 2.1.x / 2.2.x | Same SNMP page. File name `NAS.mib`. |
+| QNE Network 1.0.x, QNE ADRA 1.0.x | Control Panel > Services > SNMP Service > Download. Docs call it the device MIB file and do not publish the file name. |
+
+Public re-uploads of `NAS.mib` still carry `LAST-UPDATED "202002200000Z"` (“NAS mib ver 2.0”). No public QNE MIB module was found.
+
+## Sources
+
+- https://docs.qnap.com/operating-system/qts/5.2.x/en-us/downloading-the-snmp-mib-AAB5A006.html
+- https://docs.qnap.com/operating-system/quts-hero/6.0.x/en-us/downloading-the-snmp-mib-AAB5A006.html
+- https://docs.qnap.com/operating-system/qts/4.5.x/en-us/GUID-0FEFB116-5B8B-4406-8C12-D95CF336702C.html
+- https://docs.qnap.com/operating-system/qes/2.2.x/en-us/snmp-management-information-base-mib-8BF32338.html
+- https://docs.qnap.com/operating-system/qne-network/1.0.x/en-us/downloading-the-snmp-mib-9D92F2E9.html
+- https://marketing.qnap.com/download/12822/?version=en-pdf
+- https://docs.helixops.ai/bin/IT-Operations-Management/Discovery/BMC-Discovery/Configipedia/What-you-can-discover/Supported-SNMP-Devices/QNAP-Systems/
+- https://github.com/netdisco/snmp-info/blob/master/lib/SNMP/Info/Layer7/QNAP.pm
+- https://github.com/librenms/librenms/blob/master/resources/definitions/os_detection/qnap.yaml
+- https://github.com/librenms/librenms/blob/master/LibreNMS/OS/Qnap.php
+- https://github.com/librenms/librenms/blob/master/tests/snmpsim/qnap.snmprec
+- https://github.com/Checkmk/checkmk/blob/master/cmk/plugins/qnap/lib.py
+- https://github.com/fusioninventory/sysobject.ids/issues/24
+- https://github.com/glpi-project/glpi-agent/blob/develop/share/sysobject.ids
+- https://github.com/centreon/centreon-plugins/blob/master/src/storage/qnap/snmp/mode/hardware.pm
+- MIB files in `Q/QNAP/`
