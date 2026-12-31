@@ -8,7 +8,7 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - sysObjectID: not published in the sources checked
 - sysDescr pattern: not published in the sources checked
 - Model OID: CRESTRON-PRODUCTS-MIB says hrProcessorFrwID holds a product identity from that MIB. PRO2 is `1.3.6.1.4.1.3212.9.1`.
-- Serial OID: not published in the sources checked
+- Serial OID: not published in the sources checked. The stored CRESTRON-SYSTEM-MIB does not define a serial object. An OvrC feature request says processors expose a serial number over SNMP, but it does not publish the numeric OID.
 - Firmware OID: not published in the sources checked
 - MAC OID: not published in the sources checked
 - Other useful OIDs: crestronSysMIBVersion `1.3.6.1.4.1.3212.6.1.1`; crestronProgFilename `1.3.6.1.4.1.3212.7.2.3.2.4`; crestronProgState `.2.3.2.6`. Crestron docs list ROOT, SYSTEM, MONITOR, IO, and PROGRAM MIBs. Those modules are already in `C/Crestron/`. Crestron help says HOST-RESOURCES-MIB implements hrSystemUptime, hrSystemDate, hrMemorySize, hrStorageTable, and hrProcessorTable.
