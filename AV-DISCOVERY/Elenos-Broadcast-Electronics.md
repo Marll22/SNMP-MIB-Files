@@ -22,13 +22,14 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - sysObjectID: not published in the sources checked
 - sysDescr pattern: not published in the sources checked
 - Model OID: `model` `1.3.6.1.4.1.17096.1.2`
-- Serial OID: not published in the sources checked
+- Serial OID: `serial` `1.3.6.1.4.1.17096.1.7`, printed in the SEXC30REMC manual appendix for the same agent tree
 - Firmware OID: `fwver` `1.3.6.1.4.1.17096.1.9`
-- MAC OID: not published in the sources checked
+- MAC OID: `macaddress` `1.3.6.1.4.1.17096.5.4`, printed in the SEXC30REMC manual appendix
 - Other useful OIDs: `manufacturer` `1.3.6.1.4.1.17096.1.6`; `verAgent` `.1.11`.
-- SNMP versions: not published in the sources checked
-- Notes: The support article publishes `BE_Mib_V102.mib`. The module name is `BEagent`. The file failed `smilint -l 3` because SMIv1 enumerations contain zero and `DisplayString` size restrictions did not resolve. The file was not committed. Model and firmware OIDs were indexed as web-documented rows.
+- SNMP versions: the SEXC30REMC manual says the agent supports GET and SET on UDP 161 and traps on UDP 162.
+- Notes: The support article publishes `BE_Mib_V102.mib`. The module name is `BEagent`. The file failed `smilint -l 3` because SMIv1 enumerations contain zero and `DisplayString` size restrictions did not resolve. The file was not committed. Model and firmware OIDs were indexed as web-documented rows. The Sielco SEXC30REMC manual prints serial and MAC objects on the same `1.3.6.1.4.1.17096` tree. The Marti community example is `BE`. The Sielco community is `sielco`.
 - Source: https://support.bdcast.com/support/solutions/articles/48001210770-marti-gtx-grx-remote-control-board-user-manual-fw-and-snmp-mibs
+- Source: https://manuals.plus/m/72e46a3841eb2adff4d2b9ff1862f04fdc290589214d4a893f9ec931a5b7f6b8.pdf
 
 ## ServiceNow use
 

@@ -115,7 +115,7 @@ SNMP identification notes for ServiceNow Discovery. Every statement below is tak
 
 ## Lynx DATV
 
-- Notes: The GPL-licensed `LYNX-MIB.txt` passed `smilint -l 3`. The MIB comment says objects sit on Net-SNMP experimental branch `1.3.6.1.4.1.8072.9999` until the project has its own IANA PEN. `lynx` is `{ netSnmpExperimental 1 }`. Transmit frequency is `lynxTxFrequency` `1.3.6.1.4.1.8072.9999.1.1.6`. The Deck README says SNMP is read-only v2c with community `lynx`. The MIB file was not committed because it uses the net-snmp experimental enterprise branch rather than a PEN assigned to this project. LYNX Technik AG PEN 14755 is a different organization.
+- Notes: The GPL-licensed `LYNX-MIB.txt` passed `smilint -l 3` in the earlier pass. The current file LAST-UPDATED `202612121300Z` adds a `lynxRx` branch. The MIB comment says objects sit on Net-SNMP experimental branch `1.3.6.1.4.1.8072.9999` until the project has its own IANA PEN. `lynx` is `{ netSnmpExperimental 1 }`. Transmit frequency is `lynxTxFrequency` `1.3.6.1.4.1.8072.9999.1.1.6`. Software versions are `lynxDeckVersion` `.1.3.19`, `lynxEdgeVersion` `.1.4.9`, and `lynxRxVersion` `.1.2.24`. The Deck README says SNMP is read-only v2c with community `lynx`. The MIB file was not committed because it uses the net-snmp experimental enterprise branch rather than a PEN assigned to this project. LYNX Technik AG PEN 14755 is a different organization.
 - Source: https://github.com/G8YTZ/Lynx-DATV-Tx/blob/main/mibs/LYNX-MIB.txt
 - Source: https://github.com/G8YTZ/lynx-deck
 
