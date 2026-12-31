@@ -72,11 +72,11 @@ into the corresponding manufacturer `OIDS.csv` files.
 ## Coverage
 
 - Manufacturers covered: **1436**
-- OID rows written (including enterprise roots): **2903072**
-- Unique numeric OIDs: **2637647**
+- OID rows written (including enterprise roots): **2903352**
+- Unique numeric OIDs: **2637926**
 - MIB files processed: **22403**
 - IANA PEN records: **68250**
-- Web-documented OID rows (`kind=web-documented`): **15667**
+- Web-documented OID rows (`kind=web-documented`): **15661**
 
 ## Top manufacturers by OID count
 
@@ -95,8 +95,8 @@ into the corresponding manufacturer `OIDS.csv` files.
 | 11 | [IBM](I/IBM/) | 48356 |
 | 12 | [H3C](H/H3C/) | 43369 |
 | 13 | [ALAXALA Networks](A/ALAXALA Networks/) | 32282 |
-| 14 | [ZyXEL](Z/ZyXEL/) | 31726 |
-| 15 | [Juniper](J/Juniper/) | 28532 |
+| 14 | [ZyXEL](Z/ZyXEL/) | 31800 |
+| 15 | [Juniper](J/Juniper/) | 28738 |
 | 16 | [ICR-OS](I/ICR-OS/) | 28005 |
 | 17 | [DASAN](D/DASAN/) | 27984 |
 | 18 | [EnGenius](E/EnGenius/) | 27301 |
