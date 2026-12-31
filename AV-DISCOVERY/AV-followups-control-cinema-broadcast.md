@@ -163,8 +163,10 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## Logitek
 
 - PEN: 26129
-- Notes: No public MIB file was found.
+- Notes: A 2009 Radio World report says JetStream includes SNMP among its protocols. The Mosaic II reference manual describes Logitek Command Protocol over Ethernet. No public MIB file was found.
 - Source: https://oid-base.com/get/1.3.6.1.4.1.26129
+- Source: https://www.radioworld.com/tech-and-gear/jetstream-mini-is-39nextgeneration39-ipbased-audio-router
+- Source: https://manualzz.com/doc/28017565/logitek-mosaic-ii-audio-console--ae-32-audio-engine--jets...
 
 ## 2wcom
 

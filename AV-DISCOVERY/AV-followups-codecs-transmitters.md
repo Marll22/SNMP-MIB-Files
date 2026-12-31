@@ -44,7 +44,7 @@ SNMP identification notes for ServiceNow Discovery. Every statement below is tak
 ## Orban
 
 - PEN: 41877
-- Notes: `ftp://ftp.orban.com/` lists a directory named `Optimod SNMP MIB files`. Directory listing from this search host failed with FTP 425 Bad IP connecting, so the MIB files were not retrieved. Existing 8700 OIDs from the Zabbix community template remain in `OID/O/Orban/OIDS.csv`. Manuals say SNMP is disabled by default and the MIB ships with PC Remote.
+- Notes: `ftp://ftp.orban.com/` lists a directory named `Optimod SNMP MIB files`. A later listing showed product directories `orban5500`, `orban5518`, `orban5700`, `orban6300`, `orban6585`, `orban8500s`, `orban8600`, `orban8600s`, `orban8685`, `orban8700`, and `orban9400`. Later data connections from this host returned FTP 425 Bad IP connecting, so the MIB files were not downloaded. Existing 8700 OIDs from the Zabbix community template remain in `OID/O/Orban/OIDS.csv`. Manuals say SNMP is disabled by default and the MIB ships with PC Remote.
 - Source: ftp://ftp.orban.com/
 - Source: https://github.com/zabbix/community-templates/tree/main/Unsorted/template_orban_8700i
 
