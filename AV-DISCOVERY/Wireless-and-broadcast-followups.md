@@ -47,7 +47,7 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## Ikegami
 
 - PEN: 15055
-- Notes: The OnePack II product page says the frame supports SNMP monitoring and traps, and it lists an MIB object ID PDF. That download requires personal-information registration and was not retrieved. An Ikegami IP camera manual documents SNMP v1 and v2 over MIB-2, with trap community example public.
+- Notes: The OnePack II product page says the frame supports SNMP monitoring and traps, and it lists an MIB object ID PDF. That download is marked as requiring personal-information registration and was not retrieved. Catalog PDFs on the same page downloaded without that form. An Ikegami IP camera manual documents SNMP v1 and v2 over MIB-2, with trap community example public.
 - Source: https://www.ikegami.co.jp/product/detail/21/
 - Source: https://sg.ikegami.co.jp/dl/_en/b1572156f369acc293de09d98fa09f7c/
 

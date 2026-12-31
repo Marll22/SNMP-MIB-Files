@@ -24,6 +24,13 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Notes: The camera manuals say MIB-2 objects can be read and that coldStart and authentication-failure traps are supported. Default read community is `public`. A private camera MIB is obtained from a Sony sales office.
 - Source: https://www.sony.com/electronics/support/res/manuals/4199/b3745793957606ad9e40e6e3f18ad27f/41992701M.pdf
 
+## HDC camera control units
+
+- PEN: 122
+- Notes: HDCU-3100, HDCU-3170, HDCU-3500, HDCU-5000, and HDCU-5500 manuals say SNMP requires optional HZCU-SNMP50 software. The web menu can enable SNMP v1 and v2c. The printed read-only community default is `sony`. The manuals allow up to three trap destinations. No public HDC MIB or numeric private OID was found.
+- Source: https://alliedbroadcastgroup.com/wp-content/uploads/2022/11/Sony-HDCU-3500-HDCU-5000-and-HDCU-5500-Operation-Manual.pdf
+- Source: https://pro.sony/en_GB/products/software-licenses-and-upgrades/hzcu-snmp50
+
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.

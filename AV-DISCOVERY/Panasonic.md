@@ -29,7 +29,7 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - MAC OID: not published in the sources checked
 - Other useful OIDs: none recorded from a Panasonic private MIB. The operating instructions document SNMP system name, location, and contact fields.
 - SNMP versions: AW-UE160 documents SNMPv3 authentication MD5 or SHA1 and encryption DES or AES.
-- Notes: Factory SNMP setting is Off. Factory authentication is SHA1 and factory encryption is AES. PASS publishes `UE160_mibs.zip` and `mibs 1.zip` without a login. Both zips contain standard IETF and Net-SNMP modules only. No Panasonic private MIB was in either zip. i-PRO cameras use PEN 57501 and are documented in i-PRO.md.
+- Notes: Factory SNMP setting is Off. Factory authentication is SHA1 and factory encryption is AES. PASS publishes `UE160_mibs.zip` and `mibs 1.zip` without a login. Both zips were downloaded again at 2026-12-31 06:18 UTC. `UE160_mibs.zip` is dated 2023-08-29 and `mibs 1.zip` is dated 2021-01-26. Both still contain standard IETF and Net-SNMP modules only. No Panasonic private MIB was in either zip. i-PRO cameras use PEN 57501 and are documented in i-PRO.md.
 - Source: https://pro-av.panasonic.net/manual/pdf/AW-UE160P.PJ.PC.E.EJ.ED_full%28DVQP2861ZA%29_E.pdf
 - Source: https://eww.pass.panasonic.co.jp/pro-av/support/content/guide/EN/top.html
 - Source: https://eww.pass.panasonic.co.jp/pro-av/support/content/guide/DEF/UE160_mibs.zip

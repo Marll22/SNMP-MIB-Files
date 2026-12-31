@@ -30,7 +30,7 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 
 ## Neat
 
-- PEN: no Neat conferencing registration was confirmed. Nearby IANA names are different organizations.
+- PEN: 59650, Neatframe LTD
 - Notes: The technical security specification describes a web API and does not list SNMP.
 - Source: https://support.neat.no/wp-content/uploads/2025/07/Neat-Technical-Security-Specification.pdf
 
