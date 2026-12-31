@@ -317,3 +317,26 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Notes: Stored IRT-TC modules under `R/RS` include single, active-reserve, dual-drive, and n+1 modules for DVB-T, DAB, and FM. The RS OID index previously listed only the SMI, common varbinds, and DVB-T single-transmitter modules. Objects from the other eleven stored modules were added to that index. EBU Tech 3323 also names passive-reserve modules. Those files were not retrieved. The SMI comments assign `dvbPassiveReserve` `1.3.6.1.4.1.19831.1.1.1.3`, `dabPassiveReserve` `1.3.6.1.4.1.19831.1.1.2.3`, and `fmPassiveReserve` `1.3.6.1.4.1.19831.1.1.3.3`. Those comment assignments were indexed as web-documented branch OIDs only.
 - Source: R/RS/IRT-DVBT-ACTIVERESERVE-MIB.mib
 - Source: https://tech.ebu.ch/publications/tech3323
+
+## TASCAM Sonicview
+
+- PEN: 61986. IANA assigns 61986 to TEAC Corporation.
+- Model OID: `modelType` `1.3.6.1.4.1.61986.1.1.1.1.1.22`
+- Firmware OID: `systemVersion` `1.3.6.1.4.1.61986.1.1.1.1.1.19`
+- Other useful OIDs: `fanRpm` `1.3.6.1.4.1.61986.1.1.1.1.1.16`. Error string column `errorString` `1.3.6.1.4.1.61986.1.1.1.1.2.1.2`.
+- SNMP versions: reference manual documents SNMPv1 and SNMPv2. SNMP starts at firmware 2.0.0.
+- Notes: Official zip `https://www.tascam.eu/en/docs/Sonicview16-24_SNMP-Private-MIB_v300.zip` contains `TEAC-MIB` and `TEAC-SONICVIEW24-MIB`, LAST-UPDATED `202608240000Z`. The same files are published on the TASCAM Japan support page. Both modules passed `smilint -l 3`, mibdump, and `snmptranslate`. No serial object is defined. The MIB files contain no redistribution restriction.
+- Source: https://www.tascam.eu/en/downloads/current/Sonicview%2B24
+- Source: https://www.tascam.eu/en/docs/Sonicview16-16dp-24-24dp_RM_RevB.pdf
+
+## SNR IPQAM
+
+- PEN in the published files: 28810 for DX332 and 55117 for Q2000. IANA assigns 28810 to Desai Electronic Technology (Sichuan) Co., Ltd. and 55117 to Beijing bravo technology Co.,Ltd.
+- sysObjectID: NEODS system object `1.3.6.1.4.1.28810.2.100.1.2`
+- Model OID: Q2000 `deviceName` `1.3.6.1.4.1.55117.1.1.6.1`
+- Firmware OID: Q2000 `softVersion` `1.3.6.1.4.1.55117.1.1.6.3`
+- MAC OID: NEODS `sysDevMac` `1.3.6.1.4.1.28810.2.100.1.10`
+- Other useful OIDs: Q2000 `hardVersion` `1.3.6.1.4.1.55117.1.1.6.2`. Q2000 `fpgaVersion` `1.3.6.1.4.1.55117.1.1.6.4`. DX332 `sysTemperature` `1.3.6.1.4.1.28810.2.1003.3.1`.
+- Notes: snr.systems publishes `332_mib_20220225.rar` and `BWSC_Q2000_MIB.mib`. `NEODS-ID-REC-MIB` failed `smilint` because a textual convention is used from an SMIv1 module. `NEODS-SYSTEM-MIB` and `DX332-MIB` miss a revision clause. `BWSC_Q2000_MIB` has syntax errors. The files were not committed. Identity objects were resolved with smidump and indexed as web-documented rows. Existing SNR modules under PEN 40418 were left unchanged.
+- Source: https://snr.systems/site/data-files/SNR%20CaTV/SNR-IPQAM/MIBs/
+- Source: https://snr.systems/site/data-files/SNR%20CaTV/SNR-IPQAM/Old%20MIB/MIB%20%28for%202.3.1b%20version%29/BWSC_Q2000_MIB.mib
