@@ -1,0 +1,44 @@
+# FOR-A
+
+SNMP identification notes for ServiceNow Discovery. Values below are taken from the cited sources.
+
+## TGR-2200
+
+- PEN: 20175
+- sysObjectID: not published in the sources checked
+- sysDescr pattern: not published in the sources checked
+- Model OID: tgr2200ProductName 1.3.6.1.4.1.20175.1.364.1.1
+- Serial OID: tgr2200SerialNumber 1.3.6.1.4.1.20175.1.364.1.3
+- Firmware OID: tgr2200SoftwareVersion 1.3.6.1.4.1.20175.1.364.1.5
+- MAC OID: not published in the sources checked
+- Other useful OIDs: power 1 status .1.101, power 2 status .1.102, alarm LED .1.103, reference input .1.104, NTP status .1.107.
+- SNMP versions: not stated in the MIB file
+- Notes: The official MIB text was downloaded from https://www.for-a.co.jp/download_file.php?id=3282&product_id=4919. The module passed smilint level 3, compiled with pysmi, and snmptranslate resolved tgr2200SerialNumber. It is stored as `F/FOR-A/FORA-TGR2200-MIB.mib`. The file carries a FOR-A copyright notice and no separate redistribution prohibition was found in the file.
+- Source: https://www.for-a.co.jp/product-resources/downloads/
+
+## MFR routers
+
+- PEN: 20175
+- Model OID: remote-unit model column mfrRuModelName 1.3.6.1.4.1.20175.1.304.8.1.3
+- Firmware OID: mfrMuCpu1FirmVer 1.3.6.1.4.1.20175.1.304.3.7
+- MAC OID: mfrMuCpu1Mac 1.3.6.1.4.1.20175.1.304.3.6
+- Other useful OIDs: power, fan, CPU, matrix, and slot alarms under 1.3.6.1.4.1.20175.1.304. Traps under .304.10.
+- SNMP versions: SNMPv2C stated in the MFR web-control manual
+- Notes: The MFR Series MIB file on the FOR-A download page requires login and was not retrieved. OIDs above are printed in the public web-control manual.
+- Source: https://www.for-a.com/assets/mfr4000/items/MFR4000_6000_Web_Control-E-V1_04_SC.pdf
+
+## FA-9600
+
+- PEN: 20175
+- Model OID: fa9600ProductName 1.3.6.1.4.1.20175.1.338.1.1.1
+- Serial OID: fa9600SerialNumber 1.3.6.1.4.1.20175.1.338.1.1.4
+- Firmware OID: fa9600Firmware1Version 1.3.6.1.4.1.20175.1.338.1.1.10
+- Other useful OIDs: fan status .1.2.1.1 through .1.2.1.3, power status .1.2.1.11 and .1.2.1.12, FPGA temperature .1.2.1.21 and .1.2.1.22, input video status under .1.2.2.1.
+- SNMP versions: SNMPv2c stated in the FA-9600 manual excerpt
+- Notes: The manual says the MIB is included on the supplied CD-ROM. The vendor MIB download requires login and was not retrieved. Read communities and trap destinations are configured on the SNMP system settings page.
+- Source: https://www.easymanua.ls/for-a/fa-9600-series/manual?p=185
+- Source: https://www.easymanua.ls/for-a/fa-9600-series/manual?p=169
+
+## ServiceNow use
+
+Classify TGR-2200 with the product MIB objects after confirming sysObjectID on a walk. For MFR and FA-9600, use the manual OIDs and obtain the login-gated MIB before building a full pattern.
