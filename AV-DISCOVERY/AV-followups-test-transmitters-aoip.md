@@ -79,6 +79,49 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Source: https://legacy.adamson.ai/support/downloads-directory/s-series/s10/179-s-series-user-manual/file
 - Source: https://www.ayrton.eu/support/
 
+## Newtec
+
+- PEN: 5835
+- Model OID: `ntcDevIdProduct` `1.3.6.1.4.1.5835.5.2.100.1.1.4`
+- Serial OID: `ntcDevIdSerialNumber` `1.3.6.1.4.1.5835.5.2.100.1.1.2`
+- Firmware OID: `ntcDevIdSoftwareVersion` `1.3.6.1.4.1.5835.5.2.100.1.1.9`
+- Other useful OIDs: modulator output frequency `ntcDvbModOutputFrequency` `1.3.6.1.4.1.5835.5.2.1000.1.6`
+- SNMP versions: M6100 manual documents SNMPv2c. SNMP is activated by default.
+- Notes: The 53 Newtec modules are already stored under `N/Newtec Cy`. `smilint -l 3` reported no errors for `NEWTEC-DEVICE-MIB` and `NEWTEC-DVBMODULATOR-MIB`. `snmptranslate` resolved `ntcDevIdSerialNumber`. The Newtec OID index was rebuilt from those stored modules and keeps the earlier web-documented rows. M6100 manuals say the MIB zip downloads from the GUI Documentation page. Pull request #14 does not change the Newtec files.
+- Source: https://uploads-ssl.webflow.com/5de94195ad67ac00638806f0/5fb82ef655e0100757c8045f_UMN_M6100_R2.5_v1.0.pdf
+- Source: https://mibs.observium.org/mib/NEWTEC-DVBMODULATOR-MIB/
+
+## Comtech EF Data
+
+- PEN: 6247
+- Model OID: `cdm570ModelNumber` `1.3.6.1.4.1.6247.24.1.1.2.2`
+- Serial OID: `cdm570SerialNumber` `1.3.6.1.4.1.6247.24.1.1.1.1`
+- Firmware OID: `cdm570FirmwareRevision` `1.3.6.1.4.1.6247.24.1.1.3.1`
+- SNMP versions: CDM-570 manuals document SNMPv1 and SNMPv2c.
+- Default community: manuals print read `public`, write `private`, and trap `comtech`.
+- Notes: The Comtech modules and OID index are already stored under `C/Comtech EF Data`. Pull request #14 does not change those files. CDM-625 MIB files were not found as a separate public download in this pass.
+- Source: https://sky-brokers.com/wp-content/uploads/2021/12/mn-cdm570-570L_r2.pdf
+
+## WORK Microwave
+
+- PEN: 29890
+- Serial OID: VSCU manual prints serial number at base `1.3.6.1.4.1.29890.1` plus `.5.3.2.30`, which is `1.3.6.1.4.1.29890.1.5.3.2.30`
+- Firmware OID: device firmware ID `.5.3.2.50.2`, which is `1.3.6.1.4.1.29890.1.5.3.2.50.2`
+- Other useful OIDs: RF frequency `.5.3.1.1.2` = `1.3.6.1.4.1.29890.1.5.3.1.1.2`
+- SNMP versions: SCU/HCU manual says the agent is SNMPv1-compatible and also responds to SNMPv2. Traps are v1.
+- Default community: read `public`, write `private`. SNMP access is enabled from the front panel. Default port 161, traps 162.
+- Notes: Manuals say `WORK.MIB` and the device MIB are requested from support or downloaded from the device. No public MIB file was retrieved. The printed VSCU OIDs were indexed as web-documented rows.
+- Source: https://www.manualslib.com/manual/1593637/Work-Microwave-Vscu.html?page=45
+- Source: https://fccid.io/m/7fd52b2ca38512b3ac1d9ed276fd589e2b6a7a830f895f2bbf7716e5b8897f0c.pdf
+
+## RIZ Transmitters, Transradio, and Advantech Wireless
+
+- RIZ PEN 30827. Additional-equipment page documents remote control over RS-232 and RS-422. SNMP is not listed. No public MIB found.
+- Transradio brochure says transmitters can be reached by HTML and SNMP. No public Transradio MIB found. Transradio participated in the IRT transmitter-control work.
+- Advantech Wireless PEN 55860. AMT modem datasheets list SNMP with MIB-II. No Advantech Wireless enterprise MIB was found. Advantech automation and router MIBs are different products.
+- Source: https://www.riz.hr/en/transmitters/additional-equipment.html
+- Source: https://advantechwireless.com/wp-content/uploads/PB-AMT75e-001-12152.pdf
+
 ## Philips Digital Video Systems
 
 - PEN: 3343
