@@ -31,6 +31,19 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - Notes: The LiveCore user manual documents Web RCS and TCP or UDP ASCII control. SNMP is not listed for Ascender, SmartMatriX Ultra, NeXtage, or LivePremier units covered by that manual.
 - Source: https://paris.novelty.fr/wp-content/uploads/downloaded/downloads/materiel_manuels/analog-way_ascender16_livecore-unit-user-manual-uk.pdf
 
+## Aquilon / LivePremier
+
+- PEN: 60391
+- Notes: The Aquilon FAQ documents a REST API and the AWJ JSON protocol. The checked FAQ text does not mention SNMP. Do not apply Midra 4K private OIDs to Aquilon unless a walk returns them.
+- Source: https://www.analogway.com/aquilon-faqs
+
+## Alta 4K Zenith 100 and Zenith 200
+
+- PEN: 60391
+- Notes: The Alta 4K FAQ and Zenith 200 datasheet list built-in SNMPv2-MIB network monitoring, a REST API, and AWJ. No private serial OID or MIB filename was printed for Alta 4K. Pull request #14 stores `ANALOG-WAY-MIB`. This branch did not change that file.
+- Source: https://www.analogway.com/alta-4k-faqs
+- Source: https://mail.analogway.com/files/uploads/produit/download/zenith-200-datasheet-en.pdf
+
 ## ServiceNow use
 
 Use awReference, awSerialNumber, and awSoftwareVersion after a walk confirms the device implements ANALOG-WAY-MIB. Do not rely on a sysObjectID that the sources did not print.

@@ -16,6 +16,13 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - Notes: No Blackmagic MIB file was found. Videohub discovery should not depend on SNMP.
 - Sources: https://documents.blackmagicdesign.com/DeveloperManuals/VideohubDeveloperInformation.pdf ; Blackmagic openGear SNMP license product listings
 
+## ATEM production switchers
+
+- PEN: 66706
+- Notes: Blackmagic publishes the ATEM Switchers SDK for TCP/IP control. A DataMiner note says the checked ATEM 1 M/E Production Studio 4K datasheet does not support SNMP. No Blackmagic MIB or sysObjectID was found.
+- Source: https://www.blackmagicdesign.com/developer/products/atem/sdk-and-software
+- Source: https://community.dataminer.services/question/what-type-of-connector-needs-to-be-developed-for-the-blackmagic-atem-1-m-e-production-studio-4k/
+
 ## ServiceNow use
 
 Do not add an SNMP classifier for Videohub from these sources. If an openGear frame answers SNMP, identify it from the walk rather than from an unpublished sysObjectID.

@@ -33,6 +33,13 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Source: https://www.christiedigital.com/globalassets/resources/public/christie-velvet-led-display-system-mib-files.zip
 - Source: https://www.christiedigital.com/globalassets/resources/public/020-102222-02-christie-lit-man-usr-velvet-e500.pdf
 
+## Vive Audio CDA amplifiers and SKA-3D
+
+- PEN: 25766
+- Notes: CDA2/CDA3 and CDA5/CDA7.5 manuals describe analog amplifiers. The fetched text does not mention Ethernet or SNMP. The SKA-3D manual documents RS-232 at 115200 baud, HTTP port 80, and Telnet port 23, with default IP `192.168.206.100`. The fetched SKA-3D manual text does not mention SNMP. Do not classify SKA-3D from Christie projector SNMP OIDs.
+- Source: https://www.christiedigital.com/globalassets/resources/public/020-100355-02-christie-lit-man-usr-vive-cda2-cda3.pdf
+- Source: https://www.christiedigital.com/globalassets/resources/public/020-101056-02-christie-lit-man-usr-vive-ska-3d.pdf
+
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
