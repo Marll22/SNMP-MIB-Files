@@ -82,3 +82,9 @@ Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID i
 - PEN: 4947
 - Notes: The Kayenne installation manual for software 4.0 says SNMP is optional and licensed to the frame System ID. It names `gvg-reg`, `gvg-element`, `gvg-gcp`, and `gvg-vsm`, and says the frame system information includes serial number and software revision. Numeric OIDs for those frame fields were not printed. The existing Karrera panel serial OID may be used only after a walk confirms the Kayenne panel answers it.
 - Source: https://manualzz.com/doc/65926060/grass-valley-kayenne-installation-and-service-manual
+
+## 7600 SPG
+
+- PEN: 4947. The iControl guide names Trilogy-MentorXL-MIB. IANA 32161 is Trilogy Communications Ltd.
+- Notes: The 2019 iControl supported-device guide names HOST-RESOURCES-MIB and Trilogy-MentorXL-MIB. Plug-in defaults printed by the guide are read community public, write community public, and poll interval 10 seconds. Numeric OIDs were not printed. No public Trilogy-MentorXL-MIB was retrieved.
+- Source: https://device.report/m/0af677b649dd3a66e8e77b59169533bc9df794985ecb6a64a88fdb82715d256c
