@@ -17,6 +17,8 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - Source: repository files `A/Ateme/*.mib`
 - Source: https://pdfcoffee.com/titan-live-um-v41pdf-pdf-free.html
 - Source: https://docs.dataminer.services/connector/doc/Ateme_Titan_Live_Technical.html
+- Notes: The TITAN Edge Gateway datasheet lists SNMP MIB v2c for alarms and traps. It does not print community strings. The stored Edge MIB places `titanEdge` at `1.3.6.1.4.1.27338.50`. A search of that stored module did not find a serial scalar. Do not use TITAN Live `productName` for TITAN Edge.
+- Source: https://www.ateme.com/wp-content/uploads/2023/02/ateme-datasheet-titan-edge-gw-2025.pdf
 
 ## Kyrion DR5000
 

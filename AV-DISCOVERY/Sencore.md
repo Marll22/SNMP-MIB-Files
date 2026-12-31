@@ -27,3 +27,9 @@ Do not add a Sencore SNMP System OID row until a walk or a retrieved MIB publish
 - Default community: the MRD 4400 manual lists read-only `public` and read-write `private`. The MRD 3187B manual screens show the same names.
 - Notes: Both manuals say the MIB modules download from the unit. No public IRD MIB was retrieved. See `MTM400-Route6000-VF0037-Sencore-followups.md`.
 - Source: https://www.sencore.com/wp-content/uploads/2025/05/MRD-4400-Manual-8032Z.pdf
+
+## TXS 3800
+
+- PEN: 9986
+- Notes: The TXS 3800 user manual revision 1.0 says the Admin tab has SNMP Community, for manual entry of read and write communities, and SNMP Trap Manager, for the trap destination IP address. The fetched manual text does not print factory community names, a MIB filename, or numeric OIDs. Appendix D lists Net-SNMP 5.7.1. Do not copy Impulse community defaults onto a TXS 3800 unless a walk or a later manual prints them.
+- Source: https://www.sencore.com/wp-content/uploads/2021/08/TXS-3800-Manual-8226.pdf
