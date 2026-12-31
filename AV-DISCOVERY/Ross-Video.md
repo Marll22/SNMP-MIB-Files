@@ -27,6 +27,12 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - Source: https://www.manualslib.com/manual/4773899/Ross-3500dr-020-12-0.html?page=32
 - Source: https://help.rossvideo.com/inception/help/v17.5/ConfigHelp/Online_Help_System/Procedures/Monitoring_the_System/Manage_the_Inception_SNMP_Agent.htm
 
+## Ultrix routers
+
+- PEN: 27399
+- Notes: The Ultrix user guide says SNMP requires the Ultricore-SNMP license, uses SNMP version 2, and defaults the community name to `ultricore`. The guide names ULTRIX-NODE reference objects and does not print their numeric OIDs. On FR1 and FR2, poll `ultrixNodeAlarmsRefBStatus` for the physical reference input. The MIB download requires a Ross login. Pull request #14 already updates Ross MIB and OID files, so this branch does not add Ultrix MIB files. Do not classify an Ultrix frame from the openGear serial OIDs.
+- Source: https://documentation.rossvideo.com/files/Manuals/Routers/Ultrix/User%20Guides/Ultrix%20User%20Guide%20(2101DR-004).pdf
+
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
