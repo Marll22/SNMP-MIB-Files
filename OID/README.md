@@ -72,8 +72,8 @@ into the corresponding manufacturer `OIDS.csv` files.
 ## Coverage
 
 - Manufacturers covered: **1437**
-- OID rows written (including enterprise roots): **3465716**
-- Unique numeric OIDs: **3186971**
+- OID rows written (including enterprise roots): **3465795**
+- Unique numeric OIDs: **3187050**
 - MIB files processed: **22409**
 - IANA PEN records: **68250**
 - Web-documented OID rows (`kind=web-documented`): **14862**
@@ -100,7 +100,7 @@ into the corresponding manufacturer `OIDS.csv` files.
 | 16 | [ZTE](Z/ZTE/) | 35853 |
 | 17 | [Ekinops](E/Ekinops/) | 33624 |
 | 18 | [ALAXALA Networks](A/ALAXALA Networks/) | 32282 |
-| 19 | [Juniper](J/Juniper/) | 31455 |
+| 19 | [Juniper](J/Juniper/) | 31457 |
 | 20 | [Edgecore](E/Edgecore/) | 31185 |
 | 21 | [ADVA](A/ADVA/) | 30981 |
 | 22 | [Nokia](N/Nokia/) | 29828 |
