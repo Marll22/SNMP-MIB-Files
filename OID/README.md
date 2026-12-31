@@ -72,38 +72,38 @@ into the corresponding manufacturer `OIDS.csv` files.
 ## Coverage
 
 - Manufacturers covered: **1436**
-- OID rows written (including enterprise roots): **3012919**
-- Unique numeric OIDs: **2737945**
+- OID rows written (including enterprise roots): **3274456**
+- Unique numeric OIDs: **2995930**
 - MIB files processed: **22409**
 - IANA PEN records: **68250**
-- Web-documented OID rows (`kind=web-documented`): **15235**
+- Web-documented OID rows (`kind=web-documented`): **15089**
 
 ## Top manufacturers by OID count
 
 | Rank | Manufacturer | OID rows |
 | ---: | --- | ---: |
 | 1 | [Crystal Vision](C/Crystal Vision/) | 323961 |
-| 2 | [Cisco](C/Cisco/) | 200604 |
-| 3 | [HP](H/HP/) | 116853 |
+| 2 | [Cisco](C/Cisco/) | 202096 |
+| 3 | [HP](H/HP/) | 123002 |
 | 4 | [D-Link](D/D-Link/) | 112070 |
 | 5 | [Huawei](H/Huawei/) | 111325 |
 | 6 | [Nortel](N/Nortel/) | 103480 |
-| 7 | [IETF](I/IETF/) | 100070 |
-| 8 | [Alcatel](A/Alcatel/) | 93504 |
-| 9 | [Metaswitch](M/Metaswitch/) | 91994 |
-| 10 | [LANCOM](L/LANCOM/) | 54590 |
+| 7 | [IETF](I/IETF/) | 101129 |
+| 8 | [Alcatel](A/Alcatel/) | 95966 |
+| 9 | [Metaswitch](M/Metaswitch/) | 91996 |
+| 10 | [LANCOM](L/LANCOM/) | 77479 |
 | 11 | [H3C](H/H3C/) | 51824 |
-| 12 | [IBM](I/IBM/) | 49162 |
+| 12 | [IBM](I/IBM/) | 50087 |
 | 13 | [ZyXEL](Z/ZyXEL/) | 37165 |
-| 14 | [ALAXALA Networks](A/ALAXALA Networks/) | 32282 |
-| 15 | [ADVA](A/ADVA/) | 30981 |
-| 16 | [Juniper](J/Juniper/) | 29958 |
-| 17 | [Nokia](N/Nokia/) | 29804 |
-| 18 | [ICR-OS](I/ICR-OS/) | 28005 |
-| 19 | [DASAN](D/DASAN/) | 27984 |
-| 20 | [EnGenius](E/EnGenius/) | 27301 |
-| 21 | [Edgecore](E/Edgecore/) | 26204 |
-| 22 | [Teldat](T/Teldat/) | 24211 |
-| 23 | [UNIS](U/UNIS/) | 23306 |
-| 24 | [Fujitsu](F/Fujitsu/) | 18954 |
-| 25 | [DPS Telecom](D/DPS Telecom/) | 18641 |
+| 14 | [Hirschmann](H/Hirschmann/) | 35924 |
+| 15 | [ZTE](Z/ZTE/) | 35639 |
+| 16 | [Ekinops](E/Ekinops/) | 33624 |
+| 17 | [ALAXALA Networks](A/ALAXALA Networks/) | 32282 |
+| 18 | [Juniper](J/Juniper/) | 31439 |
+| 19 | [Edgecore](E/Edgecore/) | 30992 |
+| 20 | [ADVA](A/ADVA/) | 30981 |
+| 21 | [Nokia](N/Nokia/) | 29804 |
+| 22 | [ICR-OS](I/ICR-OS/) | 28005 |
+| 23 | [DASAN](D/DASAN/) | 27984 |
+| 24 | [EnGenius](E/EnGenius/) | 27301 |
+| 25 | [Teldat](T/Teldat/) | 24211 |
