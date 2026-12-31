@@ -39,6 +39,19 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - Source: https://www.easymanua.ls/for-a/fa-9600-series/manual?p=185
 - Source: https://www.easymanua.ls/for-a/fa-9600-series/manual?p=169
 
+## FA-9500
+
+- PEN: 20175
+- Model OID: fa95ProductName 1.3.6.1.4.1.20175.1.301.1.1
+- Serial OID: fa95SerialNumber 1.3.6.1.4.1.20175.1.301.1.4
+- Firmware OID: fa95SoftVersion 1.3.6.1.4.1.20175.1.301.1.11
+- Other useful OIDs: fa95UnitName 1.3.6.1.4.1.20175.1.301.1.3; FPGA versions .1.12 through .1.14; software options under .1.100; slot A and slot B under .1.200.1 and .1.200.2; video process under .2.1; input select under .2.2.
+- SNMP versions: the operation manual says the FA-9500 uses SNMPv2C.
+- Notes: The manual says the MIB downloads from the unit as `for a-fa9500-mib.zip`, which unpacks to `for a-fa9500-mib.mib`. The vendor product page lists `FA-9500 MIB File` behind a login. The public manual prints the OID list. Read-only and read/write community names are configurable, up to 19 characters. Three trap destinations and trap community names are configurable. Unit fan and power traps are enabled by default. Video traps are disabled by default. The same manual prints the default web user name `fa9500` and password `foranetwork`. The FA-9520 manual excerpt uses the same unit-info prefix `1.3.6.1.4.1.20175.1.301.1`.
+- Source: https://www.conferenceroomav.com/pdf/fa-9500-installation.pdf
+- Source: https://www.for-a.com/products/fa9500/
+- Source: https://www.manualslib.com/manual/1299114/For-A-Fa-9500.html
+
 ## URC-4000
 
 - PEN: 20175
@@ -52,4 +65,4 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 
 ## ServiceNow use
 
-Classify TGR-2200 with the product MIB objects after confirming sysObjectID on a walk. For MFR, FA-9600, and URC-4000, use the manual OIDs and obtain the login-gated or CD-ROM MIB before building a full pattern.
+Classify TGR-2200 with the product MIB objects after confirming sysObjectID on a walk. For MFR, FA-9500, FA-9600, and URC-4000, use the manual OIDs and obtain the login-gated, device-hosted, or CD-ROM MIB before building a full pattern.
