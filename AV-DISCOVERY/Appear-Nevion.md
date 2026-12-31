@@ -1,0 +1,37 @@
+# Appear and Nevion
+
+SNMP identification notes for ServiceNow Discovery. Every OID and behavior below is taken from the cited source. Empty cells mean the source did not publish that value.
+
+## Appear TV
+
+- PEN: 23916
+- sysObjectID: a Check_MK plugin classifies devices whose sysObjectID starts with 1.3.6.1.4.1.23916
+- sysDescr pattern: not published in the sources checked
+- Model OID: not published in the sources checked
+- Serial OID: not published in the sources checked
+- Firmware OID: not published in the sources checked
+- MAC OID: not published in the sources checked
+- Other useful OIDs: alarm table 1.3.6.1.4.1.23916.3.1.4.1. msgText is column 4. msgSeverity is column 13.
+- SNMP versions: a SolarWinds user reported that SNMPv1 with community public returned alarm text, while SNMPv2c returned no such instance for the same walk. That is a user report.
+- Notes: Centreon documents an Appear TV SNMP connector and uses community public as the plugin default example. No Appear MIB file was found.
+- Source: https://github.com/mbirth/check_mk-plugins
+- Source: https://thwack.solarwinds.com/discussion/83205/appeartv-device-monitoring
+- Source: https://docs.centreon.com/pp/integrations/plugin-packs/procedures/hardware-devices-video-appeartv-snmp/
+
+## Nevion
+
+- PEN: 8768, formerly Network Electronics, and 13130, Nevion AS
+- sysObjectID: not published in the sources checked
+- sysDescr pattern: not published in the sources checked
+- Model OID: not published in the sources checked
+- Serial OID: not published in the sources checked
+- Firmware OID: not published in the sources checked
+- MAC OID: not published in the sources checked
+- Other useful OIDs: the Multicon SNMP data model manual names NWORK-MIB and the object moduleAlarmCount. It does not print the numeric enterprise root in the excerpts checked.
+- SNMP versions: not published in the sources checked
+- Notes: No public NWORK-MIB file was found.
+- Source: https://www.manualsdir.com/manuals/782182/nevion-multicon-snmp.html
+
+## ServiceNow use
+
+Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
