@@ -1,0 +1,1032 @@
+DTE-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS MODULE-IDENTITY, OBJECT-TYPE, NOTIFICATION-TYPE, enterprises, IpAddress,
+    TimeTicks, Counter32, Integer32, Unsigned32, Counter64
+    FROM SNMPv2-SMI
+    OBJECT-GROUP, NOTIFICATION-GROUP FROM SNMPv2-CONF;
+
+main MODULE-IDENTITY
+     LAST-UPDATED "201610270800Z"
+     ORGANIZATION "DekTec Digital Video B.V."
+     CONTACT-INFO
+      "
+       Godelindeweg 4
+       1217 HR Hilversum
+       The Netherlands
+       Phone:  +31 35 2030100
+       E-mail: info@dektec.com
+      "
+     DESCRIPTION
+      "
+       General MIB for DekTec's DTE-31xx product range of Networked DTV Adapters.
+
+       The DTE-MIB consists of three main groups:
+         'system' for device-level settings,
+         'network' for IP settings, and
+         'traps' specifying the alarms.
+
+       A typical DTE-31xx device supports this MIB together with a device-specific
+       MIB. The DTE-MIB describes those control and status variables that are
+       common to most DTE-31xx devices. The DTE-MIB is therefore designed to be
+       independent of the number of supported input and outputs.
+      "
+::= { enterprises 27070 3 1 }
+
+-- DekTec's private enterprise number
+dektec OBJECT IDENTIFIER ::= { enterprises 27070 }
+dte OBJECT IDENTIFIER ::= { dektec 3 }
+
+-- For compatibility with Interniche mibcomp compiler
+DisplayString ::= OCTET STRING
+AbsoluteCounter32 ::= Unsigned32
+
+
+-- The DTE-MIB main groups
+system      OBJECT IDENTIFIER ::= { main 1 }
+network     OBJECT IDENTIFIER ::= { main 2 }
+traps       OBJECT IDENTIFIER ::= { main 3 }
+groups      OBJECT IDENTIFIER ::= { main 4 }
+
+-- Main group 'system' subgroups
+temperature OBJECT IDENTIFIER ::= { system 1 }
+device      OBJECT IDENTIFIER ::= { system 2 }
+snmpTraps   OBJECT IDENTIFIER ::= { system 3 }
+
+-- Main group 'network' subgroups
+nwRxChannels OBJECT IDENTIFIER ::= { network 1 }
+nwTxChannels OBJECT IDENTIFIER ::= { network 2 }
+
+---------------------------------------------------------------------------
+-- Group: system - temperature                                           --
+--                                                                       --
+-- MIB objects related to the internal temperature of the device.        --
+---------------------------------------------------------------------------
+
+tmpTemperature  OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Internal device temperature in tenths of degrees Celsius"
+    ::= { temperature 1 }
+
+tmpAlarmEnable OBJECT-TYPE
+    SYNTAX      INTEGER {
+                                    disable(0),
+                                    enable(1)
+                            }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "Enable or disable the temperature alarm.
+       0  disable temperature-alarm trap generation
+       1  enable temperature-alarm trap generation"
+    ::= { temperature 2 }
+
+tmpAlarmValue OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "Threshold temperature in tenths of degrees Celsius. If
+      the internal device temperature exceeds this threshold,
+      trap 'trTemperatureError' is generated (if enabled)."
+    ::= { temperature 3 }
+
+---------------------------------------------------------------------------
+-- Group: system - device                                                --
+---------------------------------------------------------------------------
+
+devType OBJECT-TYPE
+    SYNTAX      DisplayString(SIZE(16))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Device type number (e.g. 'DTE-3100')."
+    ::= { device 1 }
+
+devSerialNumber OBJECT-TYPE
+    SYNTAX      DisplayString(SIZE(13))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Unique serial number for this device."
+    ::= { device 2 }
+
+devHardwareRevision OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Hardware revision number."
+    ::= { device 3 }
+
+devFirmwareVersion OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Firmware version number."
+    ::= { device 4 }
+
+devPowerStatus OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    external(0),
+                    ethernet(1)
+                }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Indicates which power source is used by the device:
+       0  device is powered from an external power-supply
+       1  device is powered via network connector (Power over Ethernet)"
+    ::= { device 5 }
+
+devDisplayName OBJECT-TYPE
+    SYNTAX      DisplayString(SIZE(5))
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "Display name assigned to this device. Devices with a
+      LCD display will show this string on their display."
+    ::= { device 6 }
+
+devNetworkLinkSpeed OBJECT-TYPE
+    SYNTAX      INTEGER {
+      speed10Mbps100Mbps(0),
+      speed1000Mbps(1)
+      }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Speed of the network link.
+       0  10/100 Mbps
+       1  1000 Mbps
+     "
+    ::= { device 7 }
+
+devWatchdogCounter OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Counter that keeps the number of times the processor is restarted because
+      of a watchdog alarm."
+    ::= { device 8 }
+
+devPowerCycleCounter OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Counter that keeps the number of power cycles."
+    ::= { device 9 }
+
+devSynchroniseSettings OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "Writing to this object will synchronise the value of the MIB objects with
+      the current run-time settings."
+    ::= { device 10 }
+
+devStatus OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Reflects the status of the device:
+       0  normal operation
+       1  hardware error
+       2  channel error
+       3  temperature error"
+    ::= { device 11 }
+
+devReboot OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "Reboots the device
+       Any write to this address will cause the device to reboot.
+       Any read will return 0"
+    ::= { device 12 }
+
+---------------------------------------------------------------------------
+-- Group: system - snmpTraps                                             --
+---------------------------------------------------------------------------
+
+snmpTrapEnable OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    disable(0),
+                    enable(1)
+                }
+    MAX-ACCESS  read-write
+    STATUS      current
+  DESCRIPTION
+   "Enable or disable generation of SNMP traps.
+     0  disable trap generation
+     1  enable trap generation"
+    DEFVAL  { disable }
+    ::= { snmpTraps 1 }
+
+snmpTrapCommunity OBJECT-TYPE
+    SYNTAX      DisplayString(SIZE(20))
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "SNMP trap community."
+    ::= { snmpTraps 2 }
+
+snmpTrapDestination OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "Destination IP address for SNMP traps."
+    ::= { snmpTraps 3 }
+
+snmpTrapIpPort OBJECT-TYPE
+    SYNTAX      Integer32 (1..65535)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "Destination IP port for SNMP traps."
+    DEFVAL  { 162 }
+    ::= { snmpTraps 4 }
+
+---------------------------------------------------------------------------
+-- Group: network                                                        --
+--                                                                       --
+-- The network group holds the network receive and transmit channels     --
+--                                                                       --
+-- Receive channel:                                                      --
+-- Abstraction for a process that receives a transport stream from the   --
+-- IP network, and outputs the transport stream to a 'sink' interface,   --
+-- e.g. an ASI output port.                                              --
+--                                                                       --
+-- Transmit channel:                                                     --
+-- Abstraction for a process that transmits a transport stream to the    --
+-- IP network, with input coming from a 'source' interface, e.g an ASI   --
+-- input port or a DVB-S2 receiver.                                      --
+---------------------------------------------------------------------------
+
+---------------------------------------------------------------------------
+-- Group: network - nwRxChannels                                         --
+---------------------------------------------------------------------------
+nwRxNumberOfChannels OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Number of network receive channels available on this device."
+    ::= { nwRxChannels 1 }
+
+nwRxTable OBJECT-TYPE
+    SYNTAX      SEQUENCE OF NwRxEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+     "A list of network receive channel entries. The number
+      of entries is given by the value of 'nwRxNumberOfChannels'."
+    ::= { nwRxChannels 2 }
+
+nwRxEntry OBJECT-TYPE
+    SYNTAX      NwRxEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+     "A network receive channel entry containing objects
+      with control and status data."
+    INDEX { nwRxIndex }
+    ::= { nwRxTable 1 }
+
+NwRxEntry ::= SEQUENCE {
+    nwRxIndex                Integer32,
+    nwRxSinkType             INTEGER,
+    nwRxSinkIndex            Integer32,
+    nwRxChannelEnable        INTEGER,
+    nwRxAddressingMethod     INTEGER,
+    nwRxIpPort               Integer32,
+    nwRxMulticastAddress     IpAddress,
+    nwRxSourceSpecificMulti  IpAddress,
+    nwRxFecEnable            INTEGER,
+    nwRxIpToOutputDelay      Integer32,
+    nwRxOperationalStatus    INTEGER,
+    nwRxProtocol             INTEGER,
+    nwRxNumberOfTpPerIp      Integer32,
+    nwRxFecNumberOfRows      Integer32,
+    nwRxFecNumberOfColumns   Integer32,
+    nwRxIpLostBeforeFec      Counter64,
+    nwRxIpLostAfterFec       Counter64,
+    nwRxIpJitterTolerance    Integer32,
+    nwRxFecDelay             Integer32,
+    nwRxTsPacketSize         INTEGER,
+    nwRxTsRate               Integer32,
+    nwRxTsPcrPresent         INTEGER,
+    nwRxTsRateChangeCounter  Counter64,
+    nwRxTsRateEstimationMode INTEGER,
+--    nwRxTsManualRate         Integer32,
+--    nwRxTsManualControlRange Integer32,
+    nwRxIpJitterErrorCounter Counter64,
+    nwRxLockErrorCounter     Counter64,
+    nwRxDelayFactor          Integer32,
+    nwRxSettingsStatus       Integer32
+}
+
+nwRxIndex OBJECT-TYPE
+  SYNTAX      Integer32(1..65535)
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "A unique value identifying this network receive channel.
+      The value ranges between 1 and the value of 'nwRxNumberOfChannels'."
+    DEFVAL  { 1 }
+    ::= { nwRxEntry 1 }
+
+
+nwRxSinkType OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    asi(1),
+                sdi(2),
+                qam(3)
+                }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Identifies the type of interface connected to the output of this network
+      receive channel:
+       1  ASI output (see 'DTE-ASI-MIB')
+       2  SDI output (see 'DTE-SDI-MIB')
+       3  QAM modulator output (see 'DTE-QAMMOD-MIB')"
+    ::= { nwRxEntry 2 }
+
+nwRxSinkIndex OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Table index of the entry describing the associated output (sink) interface.
+      This entry can be found in the MIB associated with the output type
+      defined by 'nwRxSinkType'."
+    ::= { nwRxEntry 3 }
+
+nwRxChannelEnable OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    disable(0),
+                    enable(1)
+                }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "Enable or disable this channel.
+       0  disable the channel
+       1  enable the channel"
+    DEFVAL  { disable }
+    ::= { nwRxEntry 4 }
+
+nwRxAddressingMethod OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    unicast(0),
+                    anySourceMulticast(1),
+                    sourceSpecificMulticast(2)
+                }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "IP addressing method.
+       0  unicast reception
+       1  any-source-multicast (IGMPv2) reception
+       2  source specific multicast (IGMPv3) reception"
+    ::= { nwRxEntry 5 }
+
+nwRxIpPort OBJECT-TYPE
+    SYNTAX      Integer32 (1..65535)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "Incoming IP port. The device will listen for an IP stream on this port."
+    ::= { nwRxEntry 6 }
+
+nwRxMulticastAddress OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "Specifies the IP address of the multicast group to
+      join.  If the addressing method is unicast this field
+      is ignored."
+    ::= { nwRxEntry 7 }
+
+nwRxSourceSpecificMulti OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "Specifies the source IP address used in the source-
+      specific-multicast join.  If the addressing method is
+      unicast or any-source-multicast this field is ignored."
+    ::= { nwRxEntry 8 }
+
+nwRxFecEnable OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    disable(0),
+                    enable(1)
+                }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "Enable or disable FEC reconstruction.
+       0  disable FEC reconstruction
+       1  enable FEC reconstruction"
+    ::= { nwRxEntry 9 }
+
+nwRxIpToOutputDelay OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "The desired delay in ms between the reception of an IP
+      packet and the data leaving the channel.
+      The delay is the sum of the FEC delay and IP jitter tolerance,
+      see 'nwRxFecDelay' & 'nwRxIpJitterTolerance'."
+    ::= { nwRxEntry 10 }
+
+nwRxOperationalStatus OBJECT-TYPE
+    SYNTAX      INTEGER {
+                     ok(0),
+                     disabled(1),
+                     processingError(2),
+                     settingsError(3),
+                     noInput(4)
+                }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Current operational status of the channel.
+       0  channel is enabled and there are no problems
+       1  channel has been disabled
+       2  there is a problem with the processing of the
+          received IP stream
+       3  there are problems with the settings
+       4  no input"
+    ::= { nwRxEntry 11 }
+
+nwRxProtocol OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    udp(0),
+                    rtp(1)
+                }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "IP protocol used by the incoming IP stream.
+       0  receiving a UDP stream
+       1  receiving an RTP stream"
+    ::= { nwRxEntry 12 }
+
+nwRxNumberOfTpPerIp OBJECT-TYPE
+    SYNTAX      Integer32 (0..7)
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Number of transport packets per IP packet. A value of 0
+      means that this MIB object is irrelevant, e.g. for SDI-over-IP"
+    ::= { nwRxEntry 13 }
+
+nwRxFecNumberOfRows OBJECT-TYPE
+    SYNTAX      Integer32 (0..20)
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Number of FEC rows."
+    ::= { nwRxEntry 14 }
+
+nwRxFecNumberOfColumns OBJECT-TYPE
+    SYNTAX      Integer32 (0..20)
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Number of FEC columns."
+    ::= { nwRxEntry 15 }
+
+nwRxIpLostBeforeFec OBJECT-TYPE
+    SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Number of packets lost before FEC reconstruction."
+    ::= { nwRxEntry 16 }
+
+nwRxIpLostAfterFec OBJECT-TYPE
+    SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Number of packets lost after FEC reconstruction."
+    ::= { nwRxEntry 17 }
+
+nwRxIpJitterTolerance OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "The time in ms that the channel waits to receive
+      'late' IP packets.  Because of this delay the channel
+      can tolerate IP jitter up to the indicated value."
+    ::= { nwRxEntry 18 }
+
+nwRxFecDelay OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "The time in ms required to receive a sufficient number of packets
+      to enable correction of an IP packet in a 2D FEC block."
+    ::= { nwRxEntry 19 }
+
+nwRxTsPacketSize OBJECT-TYPE
+    SYNTAX      INTEGER {
+      bytes188(0),
+      bytes204(1)
+    }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Size of the MPEG-2 packets in the received transport stream.
+       0  188 bytes
+       1  204 bytes"
+    ::= { nwRxEntry 20 }
+
+nwRxTsRate OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Estimated bitrate of the transport stream reconstructed for this channel
+      at 188-byte per transport packet."
+    ::= { nwRxEntry 21 }
+
+nwRxTsPcrPresent OBJECT-TYPE
+    SYNTAX      INTEGER {
+      noPcrs(0),
+      reliablePcrs(1),
+      unreliablePcrs(2)
+    }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "PCRs in the incoming transport stream are present or absent.
+       0  no pcrs present
+       1  reliable pcrs present
+       2  unreliable pcrs present"
+    ::= { nwRxEntry 22 }
+
+nwRxTsRateChangeCounter OBJECT-TYPE
+    SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Counter that keeps the number of bitrate changes detected on this channel.
+      During normal operation this counter should remain constant."
+    ::= { nwRxEntry 23 }
+
+nwRxTsRateEstimationMode OBJECT-TYPE
+    SYNTAX      INTEGER {
+      auto(0),
+      autoIgnorePcrs(1),
+      delay(2),
+      off(3)
+    }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "Mode used to estimate the transport-stream bitrate.
+       0  auto
+       1  ignore pcrs
+       2  fixed delay
+       3  off"
+    ::= { nwRxEntry 24 }
+
+--nwRxTsManualRate OBJECT-TYPE
+--    SYNTAX      Integer32
+--    MAX-ACCESS  read-write
+--    STATUS      current
+--    DESCRIPTION
+--     "User-specified rate of the received transport stream. Used if
+--      nwRxTsRateEstimationMode is set to 'manual'."
+--    ::= { nwRxEntry 25 }
+
+--nwRxTsManualControlRange OBJECT-TYPE
+--    SYNTAX      Integer32
+--    MAX-ACCESS  read-write
+--    STATUS      current
+--    DESCRIPTION
+--     "Control range in ppm."
+--    ::= { nwRxEntry 26 }
+
+nwRxIpJitterErrorCounter OBJECT-TYPE
+    SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Counter that keeps the number of IP jitter errors for this channel.
+      A jitter error may occur when an incoming IP packet has a jitter that
+      exceeds 'nwRxIpJitterTolerance'. During normal operation this counter
+      should remain constant."
+    ::= { nwRxEntry 27 }
+
+nwRxLockErrorCounter OBJECT-TYPE
+    SYNTAX      Counter64
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Counter that keeps the number of channel restarts. A channel is restarted
+      only under adverse circumstances, like large jitter of IP packets in
+      combination with packet loss. A channel restart causes a signal interruption
+      for this channel of about 1 second. During normal operation this counter
+      should remain constant."
+    ::= { nwRxEntry 28 }
+
+nwRxDelayFactor OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "The channel's delay factor in us. Delay factor is a measure of the maximum
+      jitter on the IP packets received for this channel."
+    ::= { nwRxEntry 29 }
+
+nwRxSettingsStatus OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Channel status. The status is either 'ok' or an error code.
+      If multiple errors are active, the status code with the lowest value is
+      reported. When the error condition is resolved, but another error is
+      still present, then the next error code will appear.
+      List of status codes:
+       0 - Ok
+       1 - IP Address is not valid
+       2 - Port is not valid
+       3 - IP-to-RF delay is out of range
+       4 - Port numbers overlap
+       5 - FEC settings are not equal for all channels
+       6 - Rate Estimation settings are not equal for all channels
+       7 - Modulator settings are not consistent
+       8 - IP-to-RF delay are not equal for all channels"
+    ::= { nwRxEntry 30 }
+
+---------------------------------------------------------------------------
+-- Group: network - nwTxChannels                                         --
+---------------------------------------------------------------------------
+nwTxNumberOfChannels OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Number of network transmit channels available on this device."
+    ::= { nwTxChannels 1 }
+
+nwTxTable OBJECT-TYPE
+    SYNTAX      SEQUENCE OF NwTxEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+     "A list of network transmit channel entries.  The number
+      of entries is given by the value of 'nwTxNumberOfChannels'."
+    ::= { nwTxChannels 2 }
+
+nwTxEntry OBJECT-TYPE
+    SYNTAX      NwTxEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+     "A network transmit channel entry containing objects
+      with control and status data."
+    INDEX { nwTxIndex }
+    ::= { nwTxTable 1 }
+
+NwTxEntry ::= SEQUENCE {
+    nwTxIndex              Integer32,
+    nwTxSourceType         INTEGER,
+    nwTxSourceIndex        Integer32,
+    nwTxChannelEnable      INTEGER,
+    nwTxIpAddress          IpAddress,
+    nwTxIpPort             Integer32,
+    nwTxTimeToLive         Integer32,
+    nwTxProtocol           INTEGER,
+    nwTxNumberOfTpPerIp    Integer32,
+    nwTxFecEnable          INTEGER,
+    nwTxFecNumberOfRows    Integer32,
+    nwTxFecNumberOfColumns Integer32,
+    nwTxIpAddressStatus    INTEGER,
+    nwTxFecDelay           Integer32,
+    nwTxTsPacketSize       Integer32,
+    nwTxSettingsStatus     Integer32,
+    nwTxTypeOfService      Integer32
+}
+
+nwTxIndex OBJECT-TYPE
+  SYNTAX      Integer32(1..65535)
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "A unique value identifying this network transmit channel.
+      The value ranges between 1 and the value of 'nwTxNumberOfChannels'."
+    DEFVAL  { 1 }
+    ::= { nwTxEntry 1 }
+
+nwTxSourceType OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    asi(1),
+                    sdi(2)
+                }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Identifies the type of interface connected to the input of this network
+      transmit channel:
+       1  ASI input (see 'DTE-ASI-MIB')
+       2  SDI input (see 'DTE-SDI-MIB')"
+    ::= { nwTxEntry 2 }
+
+nwTxSourceIndex OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Table index of the entry describing the associated input (source) interface.
+      This entry can be found in MIB associated with the input type
+      defined by 'nwTxSinkType'."
+    ::= { nwTxEntry 3 }
+
+nwTxChannelEnable OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    disable(0),
+                    enable(1)
+                }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "Enable or disable this channel.
+       0  disable the channel
+       1  enable the channel"
+    DEFVAL  { disable }
+    ::= { nwTxEntry 4 }
+
+nwTxIpAddress OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "Destination IP address. The generated IP stream will be sent to this IP address."
+    ::= { nwTxEntry 5 }
+
+nwTxIpPort OBJECT-TYPE
+    SYNTAX      Integer32 (1..65535)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "Destination IP port.  The generated IP stream will be sent to this IP port."
+    ::= { nwTxEntry 6 }
+
+nwTxTimeToLive OBJECT-TYPE
+    SYNTAX      Integer32 (0..255)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "Time to live.  The generated IP packets will use the
+      TTL specified by this value."
+    ::= { nwTxEntry 7 }
+
+nwTxProtocol OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    udp(0),
+                    rtp(1)
+                }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "IP protocol used for generated IP packets.
+       0  generate UDP packets
+       1  generate RTP packets"
+    ::= { nwTxEntry 8 }
+
+nwTxNumberOfTpPerIp OBJECT-TYPE
+    SYNTAX      Integer32 (0..7)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "Number of transport packets per IP packet. A value of 0
+      means that this MIB object is irrelevant, e.g. for SDI-over-IP"
+    ::= { nwTxEntry 9 }
+
+nwTxFecEnable OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    disable(0),
+                    enable(1)
+                }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "Enable or disable FEC generation.
+       0  do not generate a FEC stream
+       1  generate a FEC stream (only if 'nwTxProtocol' is set to RTP)"
+    ::= { nwTxEntry 10 }
+
+nwTxFecNumberOfRows OBJECT-TYPE
+    SYNTAX      Integer32 (0..20)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "Number of FEC rows to generate."
+    ::= { nwTxEntry 11 }
+
+nwTxFecNumberOfColumns OBJECT-TYPE
+    SYNTAX      Integer32 (0..20)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "Number of FEC columns to generate."
+    ::= { nwTxEntry 12 }
+
+nwTxIpAddressStatus OBJECT-TYPE
+    SYNTAX      INTEGER {
+            ok(0),
+            error(1)
+              }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+     "Destination IP-address resolve status.
+       0  destination IP address has been resolved
+       1  failed to resolve destination IP address"
+    ::= { nwTxEntry 13 }
+
+nwTxFecDelay  OBJECT-TYPE
+    SYNTAX       Integer32
+    MAX-ACCESS   read-only
+    STATUS       current
+    DESCRIPTION
+     "The nominal time in ms required to receive a sufficient number of packets
+      to enable correction of an IP packet in a 2D FEC block."
+    ::= { nwTxEntry 14 }
+
+nwTxTsPacketSize  OBJECT-TYPE
+    SYNTAX       Integer32
+    MAX-ACCESS   read-only
+    STATUS       current
+    DESCRIPTION
+     "Size of the MPEG-2 packets in the transmitted transport stream."
+    ::= { nwTxEntry 15 }
+
+nwTxSettingsStatus  OBJECT-TYPE
+    SYNTAX       Integer32
+    MAX-ACCESS   read-only
+    STATUS       current
+    DESCRIPTION
+     "Channel status. The status is either 'ok' or an error code.
+      If multiple errors are active, the status code with the lowest value is
+      reported. When the error condition is resolved, but another error is
+      still present, then the corresponding error code will appear."
+    ::= { nwTxEntry 16 }
+
+nwTxTypeOfService OBJECT-TYPE
+    SYNTAX      Integer32 (0..255)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION
+     "Type Of Service.  The generated IP packets will use the
+      TOS specified by this value."
+    ::= { nwTxEntry 17 }
+
+---------------------------------------------------------------------------
+-- DTE Alarm Traps                                                       --
+---------------------------------------------------------------------------
+
+trTemperatureError NOTIFICATION-TYPE
+    OBJECTS { tmpTemperature }
+    STATUS     current
+    DESCRIPTION
+     "Temperature error. The temperature exceeded the
+      threshold value set in 'tmpAlarmValue'"
+    ::= { traps 1 }
+
+---------------------------------------------------------------------------
+-- Object Groups                                                         --
+---------------------------------------------------------------------------
+--
+devTemperatureGroup OBJECT-GROUP
+       OBJECTS { tmpTemperature,
+                 tmpAlarmEnable,
+                 tmpAlarmValue }
+       STATUS  current
+       DESCRIPTION
+               "A collection of objects providing temperature information."
+      ::= { groups 1 }
+
+
+devSystemGroup OBJECT-GROUP
+       OBJECTS { devType,
+                 devSerialNumber,
+                 devHardwareRevision,
+                 devFirmwareVersion,
+                 devPowerStatus,
+                 devDisplayName,
+                 devNetworkLinkSpeed,
+                 devWatchdogCounter,
+                 devPowerCycleCounter,
+                 devSynchroniseSettings,
+                 devStatus }
+       STATUS  current
+       DESCRIPTION
+               "A collection of objects providing system information."
+      ::= { groups 2 }
+
+devSnmpTrapGroup OBJECT-GROUP
+       OBJECTS { snmpTrapEnable,
+                 snmpTrapCommunity,
+                 snmpTrapDestination,
+                 snmpTrapIpPort }
+       STATUS  current
+       DESCRIPTION
+               "A collection of objects providing trap information."
+      ::= { groups 3 }
+
+
+devnwRxChannelsGroup OBJECT-GROUP
+       OBJECTS { nwRxNumberOfChannels,
+                 nwRxIndex,
+                 nwRxSinkIndex,
+                 nwRxSinkType,
+                 nwRxChannelEnable,
+                 nwRxAddressingMethod,
+                 nwRxIpPort,
+                 nwRxMulticastAddress,
+                 nwRxSourceSpecificMulti,
+                 nwRxFecEnable,
+                 nwRxIpToOutputDelay,
+                 nwRxOperationalStatus,
+                 nwRxProtocol,
+                 nwRxNumberOfTpPerIp,
+                 nwRxFecNumberOfRows,
+                 nwRxFecNumberOfColumns,
+                 nwRxIpLostBeforeFec,
+                 nwRxIpLostAfterFec,
+                 nwRxIpJitterTolerance,
+                 nwRxFecDelay,
+                 nwRxTsPacketSize,
+                 nwRxTsRate,
+                 nwRxTsPcrPresent,
+                 nwRxTsRateChangeCounter,
+                 nwRxTsRateEstimationMode,
+--               nwRxTsManualRate,
+--               nwRxTsManualControlRange,
+                 nwRxIpJitterErrorCounter,
+                 nwRxLockErrorCounter,
+                 nwRxDelayFactor,
+                 nwRxSettingsStatus
+                 }
+       STATUS  current
+       DESCRIPTION
+               "A collection of objects providing network receive information."
+      ::= { groups 4 }
+
+devnwTxChannelsGroup OBJECT-GROUP
+       OBJECTS { nwTxNumberOfChannels,
+                 nwTxIndex,
+                 nwTxSourceType,
+                 nwTxSourceIndex,
+                 nwTxChannelEnable,
+                 nwTxIpAddress,
+                 nwTxIpPort,
+                 nwTxTimeToLive,
+                 nwTxProtocol,
+                 nwTxNumberOfTpPerIp,
+                 nwTxFecEnable,
+                 nwTxFecNumberOfRows,
+                 nwTxFecNumberOfColumns,
+                 nwTxIpAddressStatus,
+                 nwTxFecDelay,
+                 nwTxTsPacketSize,
+                 nwTxSettingsStatus,
+                 nwTxTypeOfService
+                 }
+       STATUS  current
+       DESCRIPTION
+               "A collection of objects providing network transmit information."
+      ::= { groups 5 }
+
+devAlarmTrapGroup NOTIFICATION-GROUP
+       NOTIFICATIONS { trTemperatureError
+                 }
+       STATUS  current
+       DESCRIPTION
+               "A collection of objects providing alarm trap information."
+      ::= { groups 6 }
+
+
+END

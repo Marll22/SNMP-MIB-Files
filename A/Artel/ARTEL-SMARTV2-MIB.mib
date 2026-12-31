@@ -1,0 +1,3714 @@
+-- /*
+-- *********************************************************************
+-- **
+-- ** Copyright (c) 2008-2021, Artel Video Systems, Inc.
+-- ** All rights reserved.  This document is supplied
+-- ** "AS IS" and may change at anytime without notice.
+-- **
+-- *********************************************************************
+-- **  Artel MIB for SMART module
+-- ** 
+-- **  Date:     Name:  Description
+-- **  07-01-21  MM		Change rowStatus to read-create and add storageType
+-- **					to all objects using rowStatus. Reformat to SMIv2 compliant
+-- **  03-17-21  MM		Add genlock controls
+-- **  02-23-21  MM		Add smartV2VideoModuleCounterReset
+-- **  10-26-20  MM     Initial release
+-- *********************************************************************
+-- */
+
+ARTEL-SMARTV2-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+
+    MODULE-COMPLIANCE, OBJECT-GROUP
+        FROM SNMPv2-CONF
+
+    MODULE-IDENTITY, OBJECT-TYPE, Integer32, IpAddress, Counter32, Counter64
+        FROM SNMPv2-SMI
+
+    MacAddress, RowStatus, StorageType
+       FROM SNMPv2-TC
+
+    String16, String32, ArtelTrafficProfileID, ArtelVlanID
+        FROM ARTELVideoSystems-GLOBAL-REG
+		
+	dl4000System, deviceIndex
+		FROM ARTEL-DL4000-MIB;
+
+artelSMARTV2MibModule MODULE-IDENTITY
+        LAST-UPDATED    "202107011900Z" -- July 1, 2021"
+        ORGANIZATION    "Artel Video Systems"
+        CONTACT-INFO
+                        "
+                         Customer Support at Artel Video Systems
+
+                         Corporation: Artel Video Systems
+                                      5B Lyberty Way
+                                      Westford, MA 01886
+                                      USA
+
+                         Tel (main office):
+						 +
+                                 +1 978-263-5775
+
+                         E-mail: CustomerCare@artel.com
+                         Web:    www.artel.com"
+        DESCRIPTION
+                        "This MIB defines parameters for the SMART Video over IP module."
+        REVISION        "202107011900Z" -- July 1, 2021"
+        DESCRIPTION     "Version 1.2.0.1"
+        ::= { dl4000System 2000 }
+
+-- Our SMARTV2 branch.
+-- artelSMARTV2MibModule              OBJECT IDENTIFIER ::= { dl4000System 2000 }
+
+   smartV2Module                 OBJECT IDENTIFIER ::= { artelSMARTV2MibModule 1 }
+   smartV2Switch                 OBJECT IDENTIFIER ::= { artelSMARTV2MibModule 2 }
+   smartV2Video                  OBJECT IDENTIFIER ::= { artelSMARTV2MibModule 3 }
+   smartV2Conformance            OBJECT IDENTIFIER ::= { artelSMARTV2MibModule 6 }
+
+
+-- object Definitions
+
+-- *******************************
+-- Modulewide operational settings
+-- *******************************
+
+smartV2ModuleTable  OBJECT-TYPE
+    SYNTAX     SEQUENCE OF SMARTV2ModuleEntry
+    MAX-ACCESS not-accessible
+    STATUS     current
+    DESCRIPTION            
+            "A table of SMART module operational settings."
+    ::= { smartV2Module 10}
+
+smartV2ModuleEntry  OBJECT-TYPE
+    SYNTAX      SMARTV2ModuleEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION             
+            "An entry describing a module operational mode on an SMART module.
+			"
+    INDEX { 
+			deviceIndex
+		  }
+    ::= { smartV2ModuleTable 1}
+
+SMARTV2ModuleEntry ::= 
+         SEQUENCE {
+			smartV2OperationalMode			INTEGER
+		  }
+
+smartV2OperationalMode  OBJECT-TYPE
+		SYNTAX      INTEGER {
+						unknown(0),
+						smpte2022rx(1),
+						smpte2022tx(2),
+						jpeg2000decoder(3),
+						jpeg2000encoder(4),
+						quadlink4Kdecoder(5),
+						quadlink4Kencoder(6)
+						}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"Operational mode of the SMART module
+				SMPTE 2022 Receiver (1)
+				SMPTE 2022 Transmitter (2)
+				JPEG 2000 Decoder (3)
+				JPEG 2000 Encoder (4)
+				Quadlink 4k - Decoder (5)
+				Quadlink 4k - Decoder (6)
+				This parameter is applied immediately and
+				resets the card to transition to the new
+				mode. CHANGING OPERATIONAL MODE RESETS MOST
+				OF THE OTHER VALUES IN THE MIB TO DEFAULTS.
+				The operational mode must be selected before
+				configuring the rest of the module.
+               "
+    ::= { smartV2ModuleEntry 1 }		  
+		  
+-- ******************	
+-- Flow Tables 
+-- ******************	
+smartV2FlowTable  OBJECT-TYPE
+    SYNTAX     SEQUENCE OF SMARTV2FlowEntry
+    MAX-ACCESS not-accessible
+    STATUS     current
+    DESCRIPTION            
+            "A table of Artel switching flows."
+    ::= { smartV2Switch 10}
+
+smartV2FlowEntry  OBJECT-TYPE
+    SYNTAX      SMARTV2FlowEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION             
+            "An entry describing a data switching flow on an Artel SMART module.
+			"
+    INDEX { 
+			deviceIndex,
+			smartV2FlowIndex
+		  }
+    ::= { smartV2FlowTable 1}
+
+SMARTV2FlowEntry ::= 
+         SEQUENCE {
+			smartV2FlowIndex				Integer32,
+			smartV2FlowId					INTEGER,
+			smartV2FlowIngPortId			INTEGER,
+			smartV2FlowEgrPortId			INTEGER,			
+			smartV2FlowVID					ArtelVlanID,
+			smartV2FlowVIDOper				INTEGER,
+			smartV2FlowPriority				INTEGER,
+			smartV2FlowTrafficProfileID		Integer32,
+			smartV2FlowTrafficPolicingEn 	INTEGER,
+			smartV2FlowEnable				INTEGER,
+			smartV2FlowStorageType			StorageType,
+			smartV2FlowRowStatus			RowStatus
+		  }
+
+smartV2FlowIndex	OBJECT-TYPE
+    SYNTAX      Integer32 (1..28)
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION "A unique value for each flow.
+                "
+    ::= { smartV2FlowEntry 1 }
+
+smartV2FlowId  OBJECT-TYPE
+		SYNTAX      INTEGER	{
+					reserved1(1),
+					reserved2(2),
+					reserved3(3),
+					reserved4(4),
+					dataAingress(5),
+					dataBingress(6),
+					dataCingress(7),
+					dataDingress(8),
+					dataAegress(9),
+					dataBegress(10),
+					dataCegress(11),
+					dataDegress(12),
+					priSdiA(13),
+					priSdiB(14),
+					priSdiC(15),
+					priSdiD(16),
+					priAsij2kA(17),
+					priAsij2kB(18),
+					priAsij2kC(19),
+					priAsij2kD(20),
+					secSdiA(21),
+					secSdiB(22),
+					secSdiC(23),
+					secSdiD(24),
+					secAsij2kA(25),
+					secAsij2kB(26),
+					secAsij2kC(27),
+					secAsij2kD(28)
+					}
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Flow ID of the flow. Flows are assigned statically.
+				1-4		reserved 
+				5-8		user data ports A-D ingress
+				9-12	user data ports A-D egress
+				13-16	primary sdi channels A-D
+				17-20	primary asi/j2k channels A-D-egress
+				21-24	secondary sdi channels A-D
+				25-28	secondary asi/j2l channels A-D
+               "
+    ::= { smartV2FlowEntry 3 }		  
+		  
+smartV2FlowIngPortId  OBJECT-TYPE
+		SYNTAX      INTEGER  {
+						userDataA(1),
+						userDataB(2),
+						userDataC(3),
+						userDataD(4),
+						trunkA(5),
+						trunkB(6),
+						priSdi(7),
+						secSdi(8),
+						priAsij2k(9),
+						secAsij2k(10),
+						inBandMgmtl(11)
+						}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Ingress port ID of the switch flow.
+            "
+    ::= { smartV2FlowEntry 4}
+
+smartV2FlowEgrPortId  OBJECT-TYPE
+		SYNTAX      INTEGER  {
+						userDataA(1),
+						userDataB(2),
+						userDataC(3),
+						userDataD(4),
+						trunkA(5),
+						trunkB(6),
+						priSdi(7),
+						secSdi(8),
+						priAsij2k(9),
+						secAsij2k(10),
+						inBandMgmtl(11)
+						}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Egress port ID of the switch flow.
+            "
+    ::= { smartV2FlowEntry 6}
+	
+smartV2FlowVID  OBJECT-TYPE
+		SYNTAX      ArtelVlanID 
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Vlan ID of the switch flow. This object is ignored if value of smartV2FlowVIDOper is Nono
+            "
+    ::= { smartV2FlowEntry 7}
+	
+smartV2FlowVIDOper  OBJECT-TYPE
+		SYNTAX      INTEGER {
+						none(1),
+						push(2),
+						pop(3),
+						passThrough(4)
+					}		
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Vlan operation of the switch flow. 
+				None(1),
+				Push(2),
+				Pop(3),
+				Pass-Through(4)
+            "
+    ::= { smartV2FlowEntry 8}
+	
+smartV2FlowPriority  OBJECT-TYPE
+		SYNTAX      INTEGER {
+						high(1),
+						medium(2),
+						low(3)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"Priority of the switch flow.
+				high(1),
+				medium(2),
+				low(3)
+               "
+    ::= { smartV2FlowEntry 10}
+	
+smartV2FlowTrafficProfileID  OBJECT-TYPE
+		SYNTAX      Integer32
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"Traffic profile ID of the switch flow.
+               "
+    ::= { smartV2FlowEntry 11}
+	
+smartV2FlowTrafficPolicingEn  OBJECT-TYPE
+		SYNTAX      INTEGER {
+						enable(1),
+						disable(2)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"Traffic profile policing control 
+					enable(1) -- enable policing
+					disable(2) -- disable policing
+               "
+    ::= { smartV2FlowEntry 12}	
+	
+smartV2FlowEnable  OBJECT-TYPE
+		SYNTAX      INTEGER {
+						unset(0),
+						enable(1),
+						disable(2)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"Flow state and control 
+					enable(1) -- Flow enable
+					disable(2) -- Flow disable
+               "
+    ::= { smartV2FlowEntry 13}	
+	
+smartV2FlowStorageType   OBJECT-TYPE
+    SYNTAX       StorageType
+    MAX-ACCESS   read-create
+    STATUS       current
+    DESCRIPTION "The storage type for this conceptual row.
+
+                "
+    DEFVAL      { permanent }
+    ::= { smartV2FlowEntry 253 }
+
+smartV2FlowRowStatus  OBJECT-TYPE
+		SYNTAX      RowStatus
+		MAX-ACCESS  read-create
+		STATUS      current
+		DESCRIPTION 
+				"Flow row status.
+				active(1) - Flow is in use,
+				notInService(2) - Flow may be changed,
+				notReady(3) - Flow configuration is not known yet.
+				destroy(6) - Discard any changes and refresh active configuration
+				Flow rows are statically assigned. Flow must be NotInService to be
+				modified.
+               "
+    ::= { smartV2FlowEntry 254}
+
+-- *********************
+-- Traffic Profile table 
+-- *********************
+smartV2TrafficProfileTable  OBJECT-TYPE
+    SYNTAX     SEQUENCE OF SmartV2TrafficProfileEntry
+    MAX-ACCESS not-accessible
+    STATUS     current
+    DESCRIPTION            
+            "A table of Artel System traffic profiles."
+    ::= { smartV2Switch 20 }
+
+smartV2TrafficProfileEntry  OBJECT-TYPE
+    SYNTAX      SmartV2TrafficProfileEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION             
+            "An entry describing an Ethernet flow between two Ethernet ports on an Artel System card.
+			   "
+    INDEX { deviceIndex,
+			smartV2TrafficProfileIndex
+		  }
+    ::= { smartV2TrafficProfileTable 1}
+
+SmartV2TrafficProfileEntry ::= 
+         SEQUENCE {
+			smartV2TrafficProfileIndex			Integer32,
+			smartV2TrafficProfileID 			ArtelTrafficProfileID,
+			smartV2TrafficProfileCIR			Integer32,
+			smartV2TrafficProfileCBS			Integer32,
+			smartV2TrafficProfileEBS			Integer32,
+			smartV2TrafficProfileName			String16,
+			smartV2TrafficStorageType			StorageType,
+			smartV2TrafficRowStatus				RowStatus
+		  }
+	
+smartV2TrafficProfileIndex	OBJECT-TYPE
+    SYNTAX      Integer32 (1..28)
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION "A unique value for each flow.
+                "
+    ::= { smartV2TrafficProfileEntry 1 }
+
+smartV2TrafficProfileID  OBJECT-TYPE
+		SYNTAX      ArtelTrafficProfileID
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Profile ID of the traffic profile.
+			"
+    ::= { smartV2TrafficProfileEntry 4}
+	
+smartV2TrafficProfileCIR  OBJECT-TYPE
+		SYNTAX      Integer32 
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"Committed information rate.
+               "
+    ::= { smartV2TrafficProfileEntry 5}
+	
+smartV2TrafficProfileCBS  OBJECT-TYPE
+		SYNTAX      Integer32 
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"Committed brst rate.
+               "
+    ::= { smartV2TrafficProfileEntry 6}
+	
+smartV2TrafficProfileEBS  OBJECT-TYPE
+		SYNTAX      Integer32 
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"Excessive burst rate.
+               "
+    ::= { smartV2TrafficProfileEntry 7}
+
+smartV2TrafficProfileName  OBJECT-TYPE
+		SYNTAX      String16
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Name of the traffic profile.
+            "
+    ::= { smartV2TrafficProfileEntry 8}	
+	
+smartV2TrafficStorageType   OBJECT-TYPE
+    SYNTAX       StorageType
+    MAX-ACCESS   read-create
+    STATUS       current
+    DESCRIPTION "The storage type for this conceptual row.
+
+                "
+    DEFVAL      { permanent }
+    ::= { smartV2TrafficProfileEntry 253 }
+
+smartV2TrafficRowStatus  OBJECT-TYPE
+		SYNTAX      RowStatus
+		MAX-ACCESS  read-create
+		STATUS      current
+		DESCRIPTION 
+				"Traffic profile entry status.
+				active(1) - Traffic profile is in use,
+				notInService(2) - Traffic profile may be changed,
+				notReady(3) - Traffic profile configuration is not known yet.
+				destroy(6) - Discard any changes and refresh active configuration
+               "
+    ::= { smartV2TrafficProfileEntry 254}
+	
+-- *********************
+-- TPID index table 
+-- *********************
+smartV2TPIDIndexTable  OBJECT-TYPE
+    SYNTAX     SEQUENCE OF SmartV2TPIDIndexEntry
+    MAX-ACCESS not-accessible
+    STATUS     current
+    DESCRIPTION            
+            "A table of TPID (Tag protocol identifier) indexes"
+    ::= { smartV2Switch 30 }
+
+smartV2TPIDIndexEntry  OBJECT-TYPE
+    SYNTAX      SmartV2TPIDIndexEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION             
+            "An entry in TPID table defines a TPID index.
+			"
+    INDEX { deviceIndex,
+			smartV2TPIDIndex
+		  }
+    ::= { smartV2TPIDIndexTable 1}
+	
+SmartV2TPIDIndexEntry ::= 
+         SEQUENCE {
+			smartV2TPIDIndex		Integer32,
+			smartV2IngressTPID		Integer32,
+			smartV2TPIDIngressLabel	String32,
+			smartV2EgressTPID		Integer32,
+			smartV2TPIDEgressLabel	String32
+		  }
+
+smartV2TPIDIndex  OBJECT-TYPE
+		SYNTAX      Integer32 (0..2)
+		MAX-ACCESS  not-accessible
+		STATUS      current
+		DESCRIPTION 
+				"TPID index. There are 3 (0-2) indexes. 
+                "
+    ::= { smartV2TPIDIndexEntry 1}
+
+smartV2IngressTPID  OBJECT-TYPE
+		SYNTAX      Integer32 (0..65535)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"The decimal representation of the ingress TPID hexidecimal value
+                "
+    ::= { smartV2TPIDIndexEntry 2}
+
+smartV2TPIDIngressLabel  OBJECT-TYPE
+		SYNTAX      String32
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"The description of the ingress TPID.
+                "
+    ::= { smartV2TPIDIndexEntry 3}
+
+smartV2EgressTPID  OBJECT-TYPE
+		SYNTAX      Integer32 (0..65535)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"The decimal representation of egress TPID hexidecimal value associated with the index
+                "
+    ::= { smartV2TPIDIndexEntry 4}
+
+smartV2TPIDEgressLabel  OBJECT-TYPE
+		SYNTAX      String32
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"The description of the egress TPID.
+                "
+    ::= { smartV2TPIDIndexEntry 5}
+
+-- ****************************	
+-- SMART Ethernet Port Tables 
+-- ****************************
+smartV2EthernetPortTable  OBJECT-TYPE
+    SYNTAX     SEQUENCE OF SmartV2EthernetPortEntry
+    MAX-ACCESS not-accessible
+    STATUS     current
+    DESCRIPTION            
+            "A table of Artel SMART Ethernet ports."
+    ::= { smartV2Switch 40}
+
+smartV2EthernetPortEntry  OBJECT-TYPE
+    SYNTAX     SmartV2EthernetPortEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION             
+            "An entry describing an Ethernet port on an Artel SMART line card.
+			   "
+    INDEX { deviceIndex,
+	        smartV2EthernetPortIndex
+		  }
+    ::= { smartV2EthernetPortTable 1}
+
+SmartV2EthernetPortEntry ::= 
+         SEQUENCE {
+			smartV2EthernetPortIndex			Integer32,
+			smartV2EthernetPortID				INTEGER,
+			smartV2EthernetPortLinkAdmin 		INTEGER,
+			smartV2EthernetPortSpeed			INTEGER,
+			smartV2EthernetPortLinkStatus 		INTEGER,
+			smartV2EthernetPortSFPAlarmEnable 	INTEGER,
+			smartV2EthernetPortTxTPIDIdx		Integer32,
+			smartV2EthernetPortRxTPIDIdx		Integer32,
+			smartV2EthernetPortStorageType		StorageType,
+			smartV2EthernetPortRowStatus		RowStatus
+		  }
+
+smartV2EthernetPortIndex  OBJECT-TYPE
+		SYNTAX      Integer32 (1..11)
+		MAX-ACCESS  not-accessible
+		STATUS      current
+		DESCRIPTION 
+				"Ethernet port index. There are 11 indexes. 
+                "
+    ::= { smartV2EthernetPortEntry 1}
+
+smartV2EthernetPortID  OBJECT-TYPE
+		SYNTAX      INTEGER  {
+						userDataA(1),
+						userDataB(2),
+						userDataC(3),
+						userDataD(4),
+						trunkA(5),
+						trunkB(6),
+						priSdi(7),
+						secSdi(8),
+						priAsij2k(9),
+						secAsij2k(10),
+						inBandMgmtl(11)
+						}
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Port ID of the Ethernet port.
+				  data port(1-4),
+				  trunk port (5-6),
+				  access port (7-10)
+               "
+    ::= { smartV2EthernetPortEntry 3}
+
+smartV2EthernetPortLinkAdmin  OBJECT-TYPE
+		SYNTAX      INTEGER { 
+						enable(1),
+						disable(2)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"Admin state of the Ethernet port.
+						enable(1) -- enable
+						disable(2) -- disable
+				Also sets RowStatus to appropriate state
+               "
+    ::= { smartV2EthernetPortEntry 4}
+	
+smartV2EthernetPortSpeed OBJECT-TYPE
+		SYNTAX      INTEGER { 
+						tenM(10),
+						hundredM(100),
+						oneG(1000),
+						twoP5G(2500),
+						tenG(10000)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"Speed setting of the Ethernet port (in Mbps).
+						tenM(10)      -- 10M
+						hundredM(100) -- 100M
+						oneG(1000)    -- 1GB
+						twoP5G(2500)  -- 2.5GB
+						tenG(10000)   -- 10GB
+				Only the trunk ports (5,6) may be set to 1G or 10G at this time
+               "
+    ::= { smartV2EthernetPortEntry 5}
+	
+smartV2EthernetPortLinkStatus  OBJECT-TYPE
+		SYNTAX      INTEGER {
+						unkown(0),
+						up(1),
+						down(2)
+					}
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Operation state of the Ethernet port.
+						unknown(0) -- not known
+						up(1)   -- up 
+						down(2) -- down
+               "
+    ::= { smartV2EthernetPortEntry 6}	
+	
+smartV2EthernetPortSFPAlarmEnable  OBJECT-TYPE
+		SYNTAX      INTEGER {
+						unset(0),
+						enable(1),
+						disable(2)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"SFP alarm control of the Ethernet port.
+						unset(0) -- not applicable
+						enable(1)  -- up 
+						disable(2) -- down
+               "
+    ::= { smartV2EthernetPortEntry 7}	
+	
+smartV2EthernetPortTxTPIDIdx  OBJECT-TYPE
+		SYNTAX      Integer32 (0..2)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				" TX TPID index, smartV2TPIDIndex, as defined in smartV2TPIDIndexTable
+				"
+    ::= { smartV2EthernetPortEntry 8}
+
+smartV2EthernetPortRxTPIDIdx  OBJECT-TYPE
+		SYNTAX      Integer32 (0..2)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				" RX TPID index, smartV2TPIDIndex, as defined in smartV2TPIDIndexTable
+				"
+    ::= { smartV2EthernetPortEntry 9}		
+
+smartV2EthernetPortStorageType   OBJECT-TYPE
+    SYNTAX       StorageType
+    MAX-ACCESS   read-create
+    STATUS       current
+    DESCRIPTION "The storage type for this conceptual row.
+
+                "
+    DEFVAL      { permanent }
+    ::= { smartV2EthernetPortEntry 253 }
+
+smartV2EthernetPortRowStatus  OBJECT-TYPE
+		SYNTAX      RowStatus
+		MAX-ACCESS  read-create
+		STATUS      current
+		DESCRIPTION 
+				"Ethernet port entry status.
+				active(1) - Port entry is in use,
+				notInService(2) - Port entry may be changed,
+				notReady(3) - Port entry configuration is not known yet.
+				destroy(6) - Discard any changes and refresh active configuration
+                "
+    ::= { smartV2EthernetPortEntry 254}
+	
+-- *******************************
+-- Ethernet Port Statistics Table 
+-- *******************************
+smartV2EthernetPortStatisticsTable  OBJECT-TYPE
+    SYNTAX     SEQUENCE OF SmartV2EthernetPortStatisticsEntry
+    MAX-ACCESS not-accessible
+    STATUS     current
+    DESCRIPTION            
+            "A table of Ethernet port statistics"
+    ::= { smartV2Switch 100 }
+	
+smartV2EthernetPortStatisticsEntry  OBJECT-TYPE
+    SYNTAX      SmartV2EthernetPortStatisticsEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION             
+            "An entry in Ethernet port statistics table defiens the statistics of an Ethernet port.
+			"
+    INDEX { deviceIndex,
+	         smartV2EthPortIndex
+		   }
+    ::= { smartV2EthernetPortStatisticsTable 1}
+	
+SmartV2EthernetPortStatisticsEntry ::= 
+         SEQUENCE {
+			smartV2EthPortIndex					Integer32,
+			smartV2EthPortID					INTEGER,
+			smartV2EthPortGoodPktsRx			Counter64,
+			smartV2EthPortBadPktsRx				Counter64,
+			smartV2EthPortGoodOctetsRx			Counter64,
+			smartV2EthPortBadOctetsRx			Counter64,
+			smartV2EthPortBcastPktsRx			Counter64,
+			smartV2EthPortMcastPktsRx			Counter64,
+			smartV2EthPortUnicastPktsRx			Counter64,
+			smartV2EthPortGoodFlowControlRx		Counter64,
+			smartV2EthPortBadFlowControlRx		Counter64,
+			smartV2EthPortUndersizePktsRx		Counter64,
+			smartV2EthPortFrgmentsPktsRx		Counter64,
+			smartV2EthPortOversizePtsRx			Counter64,
+			smartV2EthPortJabberPktsRx			Counter64,
+			smartV2EthPortMacErrPktsRx			Counter64,
+			smartV2EthPortCRCErrPktsRx			Counter64,
+			smartV2EthPortBufOverrunPktsRx		Counter64,
+			smartV2EthPortPksSize1024To1518Rx	Counter64,
+			smartV2EthPortPksSize1519ToMaxRx	Counter64,
+			smartV2EthPortGoodPktsTx			Counter64,
+			smartV2EthPortGoodOctetsTx			Counter64, 
+			smartV2EthPortMcastPktsTx			Counter64,
+			smartV2EthPortBcastPktsTx			Counter64,
+			smartV2EthPortUnicastPktsTx			Counter64,
+			smartV2EthPortMacErrTx				Counter64,
+			smartV2EthPortFlowControlTx			Counter64,
+			smartV2EthPortDeferredPktsTx		Counter64,
+			smartV2EthPortTotalMACCollisions	Counter64,
+			smartV2EthPortLateCollision			Counter64,
+			smartV2EthPortExcessiveCollision	Counter64,
+			smartV2EthPortPktsSize64TxRx		Counter64,
+			smartV2EthPortPktsSize127TxRx		Counter64,
+			smartV2EthPortPktsSize255TxRx		Counter64,
+			smartV2EthPortPktsSize511TxRx		Counter64,
+			smartV2EthPortPktsSize1023TxRx		Counter64,
+			smartV2EthPortPktsSizeMaxTxRx		Counter64,
+			smartV2EthPortCounterReset         	INTEGER
+	}
+			
+smartV2EthPortIndex  OBJECT-TYPE
+		SYNTAX      Integer32 (1..11)
+		MAX-ACCESS  not-accessible
+		STATUS      current
+		DESCRIPTION 
+				"Ethernet port index. There are 11 indexes. 
+                "
+    ::= { smartV2EthernetPortStatisticsEntry 1}
+
+smartV2EthPortID  OBJECT-TYPE
+		SYNTAX      INTEGER {
+						userDataA(1),
+						userDataB(2),
+						userDataC(3),
+						userDataD(4),
+						trunkA(5),
+						trunkB(6),
+						priSdi(7),
+						secSdi(8),
+						priAsij2k(9),
+						secAsij2k(10),
+						inBandMgmtl(11)
+						}
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Port ID of the Ethernet port.
+				  data port(1-4),
+				  trunk port (5-6),
+				  access port (7-10),
+				  internal cpu (11)
+                "
+    ::= { smartV2EthernetPortStatisticsEntry 4}
+	
+smartV2EthPortGoodPktsRx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Good packets received on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 5}	
+
+smartV2EthPortBadPktsRx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Bad packets received on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 6}	
+
+smartV2EthPortGoodOctetsRx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Good bytes received on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 7}	
+	
+smartV2EthPortBadOctetsRx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Bad bytes received on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 8}	
+
+smartV2EthPortBcastPktsRx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Broadcast packets received on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 9}	
+	
+smartV2EthPortMcastPktsRx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Multicast packets received on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 10}
+	
+smartV2EthPortUnicastPktsRx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Unicast packets received on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 11}
+	
+smartV2EthPortGoodFlowControlRx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Good flow control packets received on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 12}
+	
+smartV2EthPortBadFlowControlRx	OBJECT-TYPE 
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Bad flow control packets received on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 13}
+	
+smartV2EthPortUndersizePktsRx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Undersized packets received on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 14}
+	
+smartV2EthPortFrgmentsPktsRx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Fragmented packets received on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 15}
+	
+smartV2EthPortOversizePtsRx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Oversized packets received on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 16}
+	
+smartV2EthPortJabberPktsRx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Jabber packets received on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 17}
+	
+smartV2EthPortMacErrPktsRx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Packets with MAC error received on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 18}
+
+smartV2EthPortCRCErrPktsRx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Packets with CRC error received on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 19}	
+
+smartV2EthPortBufOverrunPktsRx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Packets dropped because receiving buffer overrun on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 20}	
+	
+smartV2EthPortPksSize1024To1518Rx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Packets with size between 1024-1518 bytes received on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 21}	
+	
+smartV2EthPortPksSize1519ToMaxRx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Packets with size larger than 1518 bytes received on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 22}	
+
+smartV2EthPortGoodPktsTx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Good packets transmitted on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 23}		
+			
+smartV2EthPortGoodOctetsTx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Good bytes transmitted on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 24}
+			
+smartV2EthPortMcastPktsTx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Multicast packets transmitted on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 25}
+	
+smartV2EthPortBcastPktsTx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Broadcast packets transmitted on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 26}
+	
+smartV2EthPortUnicastPktsTx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Unicast packets transmitted on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 27}	
+	
+smartV2EthPortMacErrTx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Packets transmition with MAC error on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 28}	
+	
+smartV2EthPortFlowControlTx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Flow control packets transmitted on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 29}
+
+smartV2EthPortDeferredPktsTx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Packets transmition defered on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 30}
+	
+smartV2EthPortTotalMACCollisions	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Packets transmition collision on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 31}	
+
+smartV2EthPortLateCollision	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Packets transmition late collision on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 32}	
+	
+smartV2EthPortExcessiveCollision	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Packets transmition excessive collision on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 33}	
+
+smartV2EthPortPktsSize64TxRx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Total packets with size smaller than 65 bytes received and transmitted on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 34}	
+
+smartV2EthPortPktsSize127TxRx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Total packets with size between 65-127 bytes received and transmitted on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 35}
+	
+smartV2EthPortPktsSize255TxRx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Total packets with size between 128-255 bytes received and transmitted on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 36}	
+	
+smartV2EthPortPktsSize511TxRx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Total packets with size between 255-511 bytes received and transmitted on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 37}		
+	
+smartV2EthPortPktsSize1023TxRx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Total packets with size between 512-1023 bytes received and transmitted on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 38}		
+	
+smartV2EthPortPktsSizeMaxTxRx	OBJECT-TYPE
+		SYNTAX      Counter64
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Total packets with size larger than 1024 bytes received and transmitted on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 39}	
+
+smartV2EthPortCounterReset   	OBJECT-TYPE
+		SYNTAX      INTEGER {
+						reset(1)
+					}
+		
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"Reset all counters on this Ethernet port.
+				"
+	::= { smartV2EthernetPortStatisticsEntry 40}	
+
+-- ****************************	
+-- SMART Video Module Tables 
+-- ****************************
+smartV2VideoModuleTable  OBJECT-TYPE
+    SYNTAX     SEQUENCE OF SmartV2VideoModuleEntry
+    MAX-ACCESS not-accessible
+    STATUS     current
+    DESCRIPTION            
+            "A table of Artel SMART video modules."
+    ::= { smartV2Video 10}
+
+smartV2VideoModuleEntry  OBJECT-TYPE
+    SYNTAX      SmartV2VideoModuleEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION             
+            "An entry describing a video module on an Artel SMART line card.
+			"
+    INDEX { deviceIndex }
+    ::= { smartV2VideoModuleTable 1}
+	
+SmartV2VideoModuleEntry ::= 
+         SEQUENCE {
+			smartV2VideoModuleFPGAMajRev	Integer32,
+			smartV2VideoModuleFPGAMinRev	Integer32,
+			smartV2VideoModuleFPGAId		Integer32,
+			smartV2VideoModuleOpMode		INTEGER,
+			smartV2VideoModuleSFPAlarmEn	INTEGER,
+			smartV2VideoModuleVidAlarmEn	INTEGER,
+			smartV2VideoModuleMACAddress	MacAddress,
+			smartV2VideoModuleIPAddress		IpAddress,
+			smartV2VideoModuleNetmask		IpAddress,
+			smartV2VideoModuleGateway		IpAddress,
+			smartV2VideoModuleSecIPAddress	IpAddress,
+			smartV2VideoModuleSecNetmask	IpAddress,
+			smartV2VideoModuleSecGateway	IpAddress,
+			smartV2VideoModuleSMPTE7En		INTEGER,
+			smartV2VideoModuleSecMac		MacAddress,
+			smartV2VideoModuleGenlockInsel	INTEGER,
+			smartV2VideoModuleGenlockHOffset Integer32,
+			smartV2VideoModuleGenlockVOffset Integer32,
+			smartV2VideoModuleGenlockLock	INTEGER,
+			smartV2VideoModuleStaticMACEn	INTEGER,
+			smartV2VideoModuleStorageType	StorageType,
+			smartV2VideoModuleRowStatus		RowStatus
+	  }
+	
+smartV2VideoModuleFPGAMajRev OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION 
+            "The major version number of the video FPGA.
+               "
+    ::= { smartV2VideoModuleEntry 1}
+	
+smartV2VideoModuleFPGAMinRev OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION 
+            "The minor version number of the video FPGA.
+               "
+    ::= { smartV2VideoModuleEntry 2}
+	
+smartV2VideoModuleFPGAId OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION 
+            "The ID of the video FPGA.
+               "
+    ::= { smartV2VideoModuleEntry 3}
+	
+smartV2VideoModuleOpMode OBJECT-TYPE
+    SYNTAX      INTEGER {
+                  unknown(0),
+				  tx(1),
+                  rx(2)
+                }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION 
+            "Operation mode of the video module.
+				disable(0),
+				tx(1),
+                rx(2)
+               "
+    ::= { smartV2VideoModuleEntry 4}
+	
+smartV2VideoModuleSFPAlarmEn OBJECT-TYPE
+    SYNTAX      INTEGER {
+				  unset(0),
+				  enable(1),
+                  disable(2)
+                }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Enable SPF alarms on all video ports.
+			 Applies to video only board.
+				Unset(0),	Not applicable to this card
+				Enable(1),
+                Disable(2)
+               "
+    ::= { smartV2VideoModuleEntry 5}
+	
+smartV2VideoModuleVidAlarmEn OBJECT-TYPE
+    SYNTAX      INTEGER {
+				  enable(1),
+                  disable(2)
+                }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Enable video alarms on all video ports.
+				Enable(1),
+                Disable(2)
+               "
+    ::= { smartV2VideoModuleEntry 6}		
+	
+smartV2VideoModuleMACAddress OBJECT-TYPE
+    SYNTAX      MacAddress
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION 
+            "MAC address of the video module.
+               "
+    ::= { smartV2VideoModuleEntry 7}
+	
+smartV2VideoModuleIPAddress OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Primary host IP address of the video module.
+               "
+    ::= { smartV2VideoModuleEntry 8}
+	
+smartV2VideoModuleNetmask OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Net mask of the primary IP address of the video module.
+               "
+    ::= { smartV2VideoModuleEntry 9}
+	
+smartV2VideoModuleGateway OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Primary gateway of the primary IP address of the video module.
+               "
+    ::= { smartV2VideoModuleEntry 10}
+	
+smartV2VideoModuleSecIPAddress OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Secondary host IP address of the video module.
+               "
+    ::= { smartV2VideoModuleEntry 11}
+	
+smartV2VideoModuleSecNetmask OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Net mask of the secondary IP address of the video module.
+               "
+    ::= { smartV2VideoModuleEntry 12}
+	
+smartV2VideoModuleSecGateway OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Secondary gateway of the primary IP address of the video module.
+               "
+    ::= { smartV2VideoModuleEntry 13}
+	
+smartV2VideoModuleSMPTE7En		OBJECT-TYPE 
+	SYNTAX      INTEGER {
+				  enable(1),
+                  disable(2)
+                }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Enable/Disable SMPTE-7.
+				enable(1),
+                disable(2)
+            "
+    ::= { smartV2VideoModuleEntry 14}
+	
+smartV2VideoModuleSecMac		OBJECT-TYPE
+	SYNTAX		MacAddress
+	MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+            "Secondary MAC address of the video module
+            "
+    ::= { smartV2VideoModuleEntry 15}
+	
+smartV2VideoModuleGenlockInsel		OBJECT-TYPE 
+	SYNTAX      INTEGER {
+                  disable(0)
+                }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Genlock input selection register on the Rx.
+                disable(0)
+				enable bits 7:4 = slot (deviceIndex - 1) of the	genlock timing source.
+				bits 3:0 = backplane channel (1-5) of the genlock timing source
+            "
+    ::= { smartV2VideoModuleEntry 16}
+	
+smartV2VideoModuleGenlockHOffset		OBJECT-TYPE 
+	SYNTAX      Integer32 (0..1727)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Genlock Horizontal Offset
+            "
+    ::= { smartV2VideoModuleEntry 17}
+	
+smartV2VideoModuleGenlockVOffset		OBJECT-TYPE 
+	SYNTAX      Integer32 (0..625)
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Genlock Vertical Offset
+            "
+    ::= { smartV2VideoModuleEntry 18}
+	
+smartV2VideoModuleGenlockLock		OBJECT-TYPE 
+	SYNTAX      INTEGER {
+				unset(0),
+				disabled(1),
+                unlocked(2),
+				lockedNTSC(3),
+				lockedPAL(4)
+               }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION 
+            "Genlock locked state.
+				unset(0) - not applicable,
+				disabled(1) - genlock is disabled,
+                unlocked(2) - genlock is unlocked,
+				locked-ntsc(3) - genlock locked to ntsc reference,
+				locked-pal(4)) - genlock locked to pal reference
+            "
+    ::= { smartV2VideoModuleEntry 19}
+	
+smartV2VideoModuleStaticMACEn		OBJECT-TYPE 
+	SYNTAX      INTEGER {
+				unset(0),
+				enable(1),
+                disable(2)
+               }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Static MAC option
+			Unset(0) - feature not available
+			Enable(1) - disables the use of IGMP and ARP.
+			Static destination MAC addresses are entered in
+			the smartV2VideoPortTable MAC objects
+			Disable(2) - Normal IGMP-ARP processing of MAC addresses
+            "
+    ::= { smartV2VideoModuleEntry 20}
+	
+smartV2VideoModuleStorageType   OBJECT-TYPE
+    SYNTAX       StorageType
+    MAX-ACCESS   read-create
+    STATUS       current
+    DESCRIPTION "The storage type for this conceptual row.
+
+                "
+    DEFVAL      { permanent }
+    ::= { smartV2VideoModuleEntry 253 }
+
+smartV2VideoModuleRowStatus  OBJECT-TYPE
+		SYNTAX      RowStatus
+		MAX-ACCESS  read-create
+		STATUS      current
+		DESCRIPTION 
+				"Video module entry status.
+				active(1) - Module entry is in use,
+				notInService(2) - Module entry may be changed,
+				notReady(3) - Module entry configuration is not known yet.
+				destroy(6) - Discard any changes and refresh active configuration
+               "
+    ::= { smartV2VideoModuleEntry 254}	
+
+-- *******************************
+-- Video Module Statistics Table 
+-- *******************************
+smartV2VideoModuleStatisticsTable  OBJECT-TYPE
+    SYNTAX     SEQUENCE OF SmartV2VideoModuleStatisticsEntry
+    MAX-ACCESS not-accessible
+    STATUS     current
+    DESCRIPTION            
+            "A table of video port statistics"
+    ::= { smartV2Video 20 }
+	
+smartV2VideoModuleStatisticsEntry  OBJECT-TYPE
+    SYNTAX      SmartV2VideoModuleStatisticsEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION             
+            "An entry in video port statistics table defiens the statistics of an video port.
+			"
+    INDEX {  deviceIndex
+		   }
+    ::= { smartV2VideoModuleStatisticsTable 1}
+	
+SmartV2VideoModuleStatisticsEntry ::= 
+         SEQUENCE {
+			smartV2VideoModulePriSDIPktsRx			Counter32,
+			smartV2VideoModulePriSDIErrorPktRx		Counter32,
+			smartV2VideoModulePriSDIDiscardPktRx	Counter32,
+			smartV2VideoModuleSecSDIPktsRx			Counter32,
+			smartV2VideoModuleSecSDIErrorPktRx		Counter32,
+			smartV2VideoModuleSecSDIDiscardPktRx	Counter32,
+			smartV2VideoModulePriASIPktsRx			Counter32,
+			smartV2VideoModulePriASIErrorPktRx		Counter32,
+			smartV2VideoModulePriASIDiscardPktRx	Counter32,
+			smartV2VideoModuleSecASIPktsRx			Counter32,
+			smartV2VideoModuleSecASIErrorPktRx		Counter32,
+			smartV2VideoModuleSecASIDiscardPktRx	Counter32,
+			smartV2VideoModuleCounterReset			INTEGER
+	}
+			
+smartV2VideoModulePriSDIPktsRx	OBJECT-TYPE
+		SYNTAX      Counter32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Valid Primary SDI packets received by this module.
+				"
+	::= { smartV2VideoModuleStatisticsEntry 3}	
+	
+smartV2VideoModulePriSDIErrorPktRx	OBJECT-TYPE
+		SYNTAX      Counter32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Primary Error SDI packets received by this module.
+				"
+	::= { smartV2VideoModuleStatisticsEntry 4}
+
+smartV2VideoModulePriSDIDiscardPktRx	OBJECT-TYPE
+		SYNTAX      Counter32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Primary Discard SDI packets received by this module..
+				"
+	::= { smartV2VideoModuleStatisticsEntry 5}	
+
+smartV2VideoModuleSecSDIPktsRx	OBJECT-TYPE
+		SYNTAX      Counter32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Valid Secondary SDI packets received by this module.
+				"
+	::= { smartV2VideoModuleStatisticsEntry 6}	
+	
+smartV2VideoModuleSecSDIErrorPktRx	OBJECT-TYPE
+		SYNTAX      Counter32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Secondary Error SDI packets received by this module.
+				"
+	::= { smartV2VideoModuleStatisticsEntry 7}
+
+smartV2VideoModuleSecSDIDiscardPktRx	OBJECT-TYPE
+		SYNTAX      Counter32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Secondary Discard SDI packets received by this module..
+				"
+	::= { smartV2VideoModuleStatisticsEntry 8}	
+
+smartV2VideoModulePriASIPktsRx	OBJECT-TYPE
+		SYNTAX      Counter32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Valid Primary ASI packets received by this module.
+				"
+	::= { smartV2VideoModuleStatisticsEntry 9}	
+	
+smartV2VideoModulePriASIErrorPktRx	OBJECT-TYPE
+		SYNTAX      Counter32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Primary Error ASI packets received by this module.
+				"
+	::= { smartV2VideoModuleStatisticsEntry 10}
+
+smartV2VideoModulePriASIDiscardPktRx	OBJECT-TYPE
+		SYNTAX      Counter32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Primary Discard ASI packets received by this module..
+				"
+	::= { smartV2VideoModuleStatisticsEntry 11}	
+
+smartV2VideoModuleSecASIPktsRx	OBJECT-TYPE
+		SYNTAX      Counter32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Valid Secondary ASI packets received by this module.
+				"
+	::= { smartV2VideoModuleStatisticsEntry 12}	
+	
+smartV2VideoModuleSecASIErrorPktRx	OBJECT-TYPE
+		SYNTAX      Counter32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Secondary Error ASI packets received by this module.
+				"
+	::= { smartV2VideoModuleStatisticsEntry 13}
+
+smartV2VideoModuleSecASIDiscardPktRx	OBJECT-TYPE
+		SYNTAX      Counter32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Secondary Discard ASI packets received by this module..
+				"
+	::= { smartV2VideoModuleStatisticsEntry 14}	
+
+smartV2VideoModuleCounterReset   	OBJECT-TYPE
+		SYNTAX      INTEGER {
+						reset(1)
+					}
+		
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"Reset all module statistics counters.
+				"
+	::= { smartV2VideoModuleStatisticsEntry 15}	
+
+-- ****************************	
+-- SMART Video Status Tables 
+-- ****************************	
+smartV2VideoStatusTable  OBJECT-TYPE
+    SYNTAX     SEQUENCE OF SmartV2VideoStatusEntry
+    MAX-ACCESS not-accessible
+    STATUS     current
+    DESCRIPTION            
+            "A table of Artel SMART video ports."
+    ::= { smartV2Video 30}
+
+smartV2VideoStatusEntry  OBJECT-TYPE
+    SYNTAX      SmartV2VideoStatusEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION             
+            "An entry describing a video port on an Artel SMART line card.
+			   "
+    INDEX { deviceIndex,
+			smartV2VideoStatusPortIndex
+		  }
+    ::= { smartV2VideoStatusTable 1 }
+
+SmartV2VideoStatusEntry ::= 
+        SEQUENCE {
+			smartV2VideoStatusPortIndex		Integer32,
+			smartV2VideoStatusPortID		INTEGER,
+			smartV2VideoStatusVidLock   	INTEGER,
+			smartV2VideoStatusVidMode   	INTEGER,
+			smartV2VideoStatusFramingMode	INTEGER,
+			smartV2VideoStatusFramingRate	INTEGER,
+			smartV2VideoStatusRxFecLock		INTEGER,
+			smartV2VideoStatusRxSMPTE7		INTEGER,
+			smartV2VideoStatusRxGenlockLock	INTEGER,
+			smartV2VideoStatusPriDestMAC	MacAddress,
+			smartV2VideoStatusSecDestMAC	MacAddress
+		}
+	
+smartV2VideoStatusPortIndex        OBJECT-TYPE
+    SYNTAX      Integer32 (1..4)
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION "A unique value for each video channel (port)
+                "
+    ::= { smartV2VideoStatusEntry 1 }
+
+smartV2VideoStatusPortID  OBJECT-TYPE
+		SYNTAX      INTEGER {
+						channelA(1),
+						channelB(2),
+						channelC(3),
+						channelD(4)
+						}
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+			"Port ID of the video port.
+				channelA(1)
+				channelB(2)
+				channelC(3)
+				channelD(4)
+			"
+    ::= { smartV2VideoStatusEntry 2}
+	
+smartV2VideoStatusVidLock 	OBJECT-TYPE
+		SYNTAX      INTEGER {
+						unset(0),
+						locked(1),       
+						unlocked(2)
+					}
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Receive signal lock indication.
+                  unset(0)           - Not applicable to this board.
+                  Locked(1)       	 - Receive signal is being locked.
+                  Unlocked(2)   	 - Receive signal is not being locked.
+               "
+    ::= { smartV2VideoStatusEntry 3} 	
+
+smartV2VideoStatusVidMode 	OBJECT-TYPE
+		SYNTAX      INTEGER {
+						modeUnset(0),       
+						modeSdSdi(1),
+						modeHdSdi(2),
+						mode3gSdi(3),
+						modeAsi(4),
+						modeUnknown(5)
+					}
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Video mode currently detected on this video port.
+                  unset(0) -- mode is not detected, 
+				  SD-SDI (1),      
+			      HD-SDI(2),
+				  3G-SDI(3),
+				  ASI(4),
+				  unknown(5) -- mode is unknown.
+               "
+    ::= { smartV2VideoStatusEntry 4} 		
+	
+smartV2VideoStatusFramingMode	OBJECT-TYPE
+    SYNTAX      INTEGER {
+					unset(0),
+					frm720x480i(1),
+					frm720x580i(2),
+					frm1920x1080i(3),
+					frm1920x1080p(4),
+					frm2048x1080p(5),
+					frm1280x720p(6),
+					frm480i(7),
+					frm720i(8),
+					frm1080i(9),
+					frm1080p(10),
+					frmUnknown(11)
+				}
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION 
+			"Framing mode detected on the video port. 
+				unset(0) -- framing mode is not detected.
+				frm720x480i(1) -- RX framing mode
+				frm720x580i(2) -- RX framing mode
+				frm1920x1080i(3) -- RX framing mode
+				frm1920x1080p(4) -- RX framing mode
+				frm2048x1080p(5) -- RX framing mode
+				frm1280x720p(6)  -- RX framing mode
+				frm480i(7)  -- TX framing mode 
+				frm720i(8)  -- TX framing mode
+				frm1080i(9) -- TX framiong mode
+				frm1080p(10) -- TX framing mode
+				frmunknown(11) -- framing mode is unknown.
+			"
+	::= { smartV2VideoStatusEntry 5}
+	
+smartV2VideoStatusFramingRate	OBJECT-TYPE 
+	SYNTAX		INTEGER {
+					unset(0),
+					fr60Hz(1),
+					fr59dot94Hz(2),
+					fr50Hz(3),
+					fr48Hz(4),
+					fr47dot95Hz(5),
+					fr30Hz(6),
+					fr29dot97Hz(7),
+					fr25Hz(8),
+					fr24Hz(9),
+					fr23dot98Hz(10),
+					frUnknown(11)
+				}
+	MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION 
+			"Framing rate detected on this video port
+				unset(0)  -- Framing rate is not detected
+				60Hz(1),
+				59.94Hz(2),
+				50Hz(3),
+				48Hz(4),
+				47.95Hz(5),
+				30Hz(6),
+				29.97Hz(7),
+				25hz(8),
+				24Hz(9),
+				23.98Hz(10)
+				unknown(11) -- Framing rate is unknown
+			"
+	::= { smartV2VideoStatusEntry 6}
+	
+smartV2VideoStatusRxFecLock		OBJECT-TYPE 
+	SYNTAX		INTEGER {
+					locked(1),
+					unlocked(2)
+				}
+	MAX-ACCESS  read-only
+    STATUS      current
+	DESCRIPTION 
+			"FEC lock is detected on the video port
+				locked(1)
+				unlocked(2)
+			"
+	::= { smartV2VideoStatusEntry 7}
+	
+smartV2VideoStatusRxSMPTE7		OBJECT-TYPE 
+	SYNTAX 		INTEGER {
+					yes(1),
+					no(2)
+				}
+	MAX-ACCESS  read-only
+    STATUS      current
+	DESCRIPTION 
+			"SMPTE7 is detected on the video port
+				yes(1)
+				no(2)
+			"
+	::= { smartV2VideoStatusEntry 8}
+
+smartV2VideoStatusRxGenlockLock		OBJECT-TYPE 
+	SYNTAX 		INTEGER {
+					unset(0),
+					disabled(1),
+					unlocked(2),
+					lockedNTSC(3),
+					lockedPAL(4),
+					formatMismatch(5)
+				}
+	MAX-ACCESS  read-only
+    STATUS      current
+	DESCRIPTION 
+			"Genlock lock detected on the video port
+				unset(0) - not applicable,
+				disabled(1) - genlock disabled on this channel,
+				unlocked(2) -  genlock unlocked,
+				locked-ntsc(3) - genlock locked to ntsc reference,
+				locked-pal(4) - genlock locked to pal reference,
+				format-mismatch(5) - genlock reference does not match video format
+			"
+	::= { smartV2VideoStatusEntry 9}
+
+smartV2VideoStatusPriDestMAC		OBJECT-TYPE 
+	SYNTAX 		MacAddress
+	MAX-ACCESS  read-only
+    STATUS      current
+	DESCRIPTION 
+			"TX Primary Destination MAC address"
+	::= { smartV2VideoStatusEntry 10}
+
+smartV2VideoStatusSecDestMAC		OBJECT-TYPE 
+	SYNTAX 		MacAddress
+	MAX-ACCESS  read-only
+    STATUS      current
+	DESCRIPTION 
+			"TX Secondary Destination MAC address"
+	::= { smartV2VideoStatusEntry 11}
+
+-- ****************************	
+-- SMART Video Port Tables 
+-- ****************************	
+smartV2VideoPortTable  OBJECT-TYPE
+    SYNTAX     SEQUENCE OF SmartV2VideoPortEntry
+    MAX-ACCESS not-accessible
+    STATUS     current
+    DESCRIPTION            
+            "A table of Artel SMART video ports."
+    ::= { smartV2Video 40}
+
+smartV2VideoPortEntry  OBJECT-TYPE
+    SYNTAX      SmartV2VideoPortEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION             
+            "An entry describing a video port on an Artel SMART line card.
+			   "
+    INDEX { deviceIndex,
+			smartV2VideoPortIndex
+		  }
+    ::= { smartV2VideoPortTable 1 }
+
+SmartV2VideoPortEntry ::= 
+        SEQUENCE {
+			smartV2VideoPortIndex			Integer32,
+			smartV2VideoPortPortID			INTEGER,
+			smartV2VideoPortPortAdmin		INTEGER,
+			smartV2VideoPortPrimSrcIP   	IpAddress,
+			smartV2VideoPortSecSrcIP    	IpAddress,
+			smartV2VideoPortRxBuffSize  	Integer32,
+			smartV2VideoPortPrimDstIP  		IpAddress,
+			smartV2VideoPortPrimDstPort 	Integer32,
+			smartV2VideoPortPrimTTL   		Integer32,
+			smartV2VideoPortSecDstIP    	IpAddress,
+			smartV2VideoPortSecDstPort  	Integer32,
+			smartV2VideoPortSecTTL    		Integer32,
+			smartV2VideoPortPrimVlanEn		INTEGER,
+			smartV2VideoPortPrimVlan		ArtelVlanID,
+			smartV2VideoPortPrimASIVlan		ArtelVlanID,
+			smartV2VideoPortSecVlanEn		INTEGER,
+			smartV2VideoPortSecVlan	   		ArtelVlanID,
+			smartV2VideoPortSecASIVlan 		ArtelVlanID,
+			smartV2VideoPortASIEn			INTEGER,
+			smartV2VideoPortHDSDIEn			INTEGER,
+			smartV2VideoPortSDIEn			INTEGER,
+			smartV2VideoPort3GEn			INTEGER,
+			smartV2VideoPortTxASIFecCtrl 	INTEGER,
+			smartV2VideoPortTxASIFecCol  	Integer32,
+			smartV2VideoPortTxASIFecRow  	Integer32,
+			smartV2VideoPortTxHDSDIFecCtrl 	INTEGER,
+			smartV2VideoPortTxHDSDIFecCol 	Integer32,
+			smartV2VideoPortTxHDSDIFecRow 	Integer32,
+			smartV2VideoPortTxSDIFecCtrl  	INTEGER,
+			smartV2VideoPortTxSDIFecCol 	Integer32,
+			smartV2VideoPortTxSDIFecRow 	Integer32,
+			smartV2VideoPortTx3GFecCtrl 	INTEGER,
+			smartV2VideoPortTx3GFecCol 		Integer32,
+			smartV2VideoPortTx3GFecRow 		Integer32,
+			smartV2VideoPortGenlockEn		INTEGER,
+			smartV2VideoPortAudioSRCEn		INTEGER,
+			smartV2VideoPortVideoSrc		Integer32,
+			smartV2VideoPortPriDestMAC		MacAddress,
+			smartV2VideoPortSecDestMAC		MacAddress,
+			smartV2VideoPortStorageType		StorageType,
+			smartV2VideoPortRowStatus		RowStatus
+		}
+	
+smartV2VideoPortIndex        OBJECT-TYPE
+    SYNTAX      Integer32 (1..4)
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION "A unique value for each video channel (port). Its value
+                 ranges between 1 and 4.
+                "
+    ::= { smartV2VideoPortEntry 1 }
+
+smartV2VideoPortPortID  OBJECT-TYPE
+		SYNTAX      INTEGER {
+						channelA(1),
+						channelB(2),
+						channelC(3),
+						channelD(4)
+						}
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+			"Port ID of the video port.
+				channelA(1)
+				channelB(2)
+				channelC(3)
+				channelD(4)
+			"
+    ::= { smartV2VideoPortEntry 3}
+	
+smartV2VideoPortPortAdmin	OBJECT-TYPE
+		SYNTAX      INTEGER {
+						enable(1),
+						disable(2)
+					}	
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"Admin state of the video port.
+					enable(1)
+					disable(2)
+                "
+    ::= { smartV2VideoPortEntry 4} 
+
+smartV2VideoPortPrimSrcIP 			OBJECT-TYPE
+		SYNTAX      IpAddress
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"Video primary source IP address RX/Decoder filter.
+				Set to zero to disable RX filtering on source address.
+				Not applicable to TX/Encoder
+				"
+    ::= { smartV2VideoPortEntry 8} 	
+
+smartV2VideoPortSecSrcIP 			OBJECT-TYPE
+		SYNTAX      IpAddress
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"Video secondary source IP address RX/Decoder filter.
+				Set to zero to disable RX filtering on source address.
+				Not applicable to TX/Encoder
+				"
+    ::= { smartV2VideoPortEntry 11} 	
+
+smartV2VideoPortRxBuffSize		OBJECT-TYPE
+		SYNTAX      INTEGER {
+						unset(0),
+						small(1),       
+						medium(2),
+						large(3)
+                }
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"Receive buffer size.
+                  unset(0)  - Not applicable to this board.
+                  small(1)  - Small recovery buffer.
+				  medium(2)  - Small recovery buffer.
+                  large(3)  - Large recovery buffer.
+               "
+    ::= { smartV2VideoPortEntry 14} 	
+
+smartV2VideoPortPrimDstIP	OBJECT-TYPE
+		SYNTAX      IpAddress
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			   "RX/Decoder:
+				Primary multicast group address.
+				Set to zero for unicast or to disable RX filtering and IGMP.
+				TX/Encoder:
+				Primary destination IP address.
+				May be any valid IP or multicast address and cannot be zero
+               "
+    ::= { smartV2VideoPortEntry 15} 		
+
+smartV2VideoPortPrimDstPort	OBJECT-TYPE
+		SYNTAX      Integer32
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"Primary IP destination port.
+				RX/Decoder destination port filter, zero to disable filter
+				TX/Encoder destination port. Cannot be zero.
+               "
+    ::= { smartV2VideoPortEntry 16}
+
+smartV2VideoPortPrimTTL 	OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Primary TX/Encoder time to live. Not applicable to RX/Decoder"
+    ::= { smartV2VideoPortEntry 17}
+	
+smartV2VideoPortSecDstIP	OBJECT-TYPE
+		SYNTAX      IpAddress
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			   "RX/Decoder:
+				Secondary multicast group address.
+				Set to zero for unicast or to disable RX filtering and IGMP.
+				TX/Encoder:
+				Secondary destination IP address.
+				May be any valid IP or multicast address and cannot be zero
+               "
+    ::= { smartV2VideoPortEntry 18} 		
+
+smartV2VideoPortSecDstPort	OBJECT-TYPE
+		SYNTAX      Integer32
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"Primary IP destination port.
+				RX/Decoder destination port filter, zero to disable filter
+				TX/Encoder destination port. Cannot be zero.
+               "
+   ::= { smartV2VideoPortEntry 19}
+
+smartV2VideoPortSecTTL 	OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Primary TX/Encoder time to live. Not applicable to RX/Decoder"
+    ::= { smartV2VideoPortEntry 20}
+	
+smartV2VideoPortPrimVlanEn  		OBJECT-TYPE
+	SYNTAX      INTEGER {
+					enable(1),
+					disable(2)
+				}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Enable/Disable primary VLAN on the port"
+    ::= { smartV2VideoPortEntry 21}	
+	
+smartV2VideoPortPrimVlan  		OBJECT-TYPE
+	SYNTAX      ArtelVlanID
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Primary VLAN ID associated to the video port"
+    ::= { smartV2VideoPortEntry 22}
+
+smartV2VideoPortPrimASIVlan  		OBJECT-TYPE
+	SYNTAX      ArtelVlanID
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Primary VLAN ID associated to the ASI port"
+    ::= { smartV2VideoPortEntry 23}
+
+smartV2VideoPortSecVlanEn  		OBJECT-TYPE
+	SYNTAX      INTEGER {
+					enable(1),
+					disable(2)
+				}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Enable/Disable seconday VLAN on the port"
+    ::= { smartV2VideoPortEntry 24}	
+	
+smartV2VideoPortSecVlan  		OBJECT-TYPE
+	SYNTAX      ArtelVlanID
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Secondary VLAN ID associated to the video port"
+    ::= { smartV2VideoPortEntry 25}	
+	
+smartV2VideoPortSecASIVlan  		OBJECT-TYPE
+	SYNTAX      ArtelVlanID
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Secondary VLAN ID associated to the ASI port"
+    ::= { smartV2VideoPortEntry 26}	
+	
+smartV2VideoPortASIEn  		OBJECT-TYPE
+	SYNTAX      INTEGER {
+					enable(1),
+					disable(2)
+				}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Enable/Disable ASI video format input on the port"
+    ::= { smartV2VideoPortEntry 27}	
+	
+smartV2VideoPortHDSDIEn  		OBJECT-TYPE
+	SYNTAX      INTEGER {
+					enable(1),
+					disable(2)
+				}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Enable/Disable HD-SDI video format input on the port"
+    ::= { smartV2VideoPortEntry 28}
+
+smartV2VideoPortSDIEn  		OBJECT-TYPE
+	SYNTAX      INTEGER {
+					enable(1),
+					disable(2)
+				}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Enable/Disable SDI video format input on the port"
+    ::= { smartV2VideoPortEntry 29}
+
+smartV2VideoPort3GEn  		OBJECT-TYPE
+	SYNTAX      INTEGER {
+					enable(1),
+					disable(2)
+				}
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Enable/Disable 3G-SDI video format input on the port"
+    ::= { smartV2VideoPortEntry 30}		
+	
+smartV2VideoPortTxASIFecCtrl OBJECT-TYPE
+    SYNTAX      INTEGER {
+                  none(0),       
+                  column(1),
+                  rowcolumn(2)
+                }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "FEC control for ASI video transmit.
+                  none(0)       - Forward Error Correction disabled.
+                  column(1)     - Column Only Forward Error Correction.
+                  rowcolumn(2)  - Row and Column Forward Error Correction.
+               "
+	::= { smartV2VideoPortEntry 31}
+	
+smartV2VideoPortTxASIFecCol 	OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Transmit Forward Error Correction Column Value for ASI video stream. Zero if not set.
+             The value for FEC Column (L) must be between 1 and 1023. 
+             For interoperability values should be between 1 and 1020. 
+             If RowColumn FEC Mode is selected, values for interoperability should be between 4 and 1020. 
+             Values of (L * D) are further restricted to 3000 for HD streams.
+            "
+    ::= { smartV2VideoPortEntry 32}
+
+smartV2VideoPortTxASIFecRow 		OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Transmit Forward Error Correction Row Value for ASI video stream. Zero if not set.
+             The value for FEC Row (D) must be between 1 and 1023. 
+             For interoperability values should be between 4 and 255. 
+             Values of (L x D) are further restricted to 3000 for HD streams.
+            "
+    ::= { smartV2VideoPortEntry 33}
+	
+smartV2VideoPortTxHDSDIFecCtrl OBJECT-TYPE
+    SYNTAX      INTEGER {
+                  none(0),       
+                  column(1),
+                  rowcolumn(2)
+                }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "FEC control for HD-SDI video transmit.
+                  none(0)       - Forward Error Correction disabled.
+                  column(1)     - Column Only Forward Error Correction.
+                  rowcolumn(2)  - Row and Column Forward Error Correction.
+               "
+	::= { smartV2VideoPortEntry 34}
+	
+smartV2VideoPortTxHDSDIFecCol 	OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Transmit Forward Error Correction Column Value for HD-SDI video stream. Zero if not set.
+             The value for FEC Column (L) must be between 1 and 1023. 
+             For interoperability values should be between 1 and 1020. 
+             If RowColumn FEC Mode is selected, values for interoperability should be between 4 and 1020. 
+             Values of (L * D) are further restricted to 3000 for HD streams.
+            "
+    ::= { smartV2VideoPortEntry 35}
+
+smartV2VideoPortTxHDSDIFecRow 		OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Transmit Forward Error Correction Row Value for HD-SDI video stream. Zero if not set.
+             The value for FEC Row (D) must be between 1 and 1023. 
+             For interoperability values should be between 4 and 255. 
+             Values of (L x D) are further restricted to 3000 for HD streams.
+            "
+    ::= { smartV2VideoPortEntry 36}
+
+smartV2VideoPortTxSDIFecCtrl OBJECT-TYPE
+    SYNTAX      INTEGER {
+                  none(0),       
+                  column(1),
+                  rowcolumn(2)
+                }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "FEC control for SDI video transmit.
+                  none(0)       - Forward Error Correction disabled.
+                  column(1)     - Column Only Forward Error Correction.
+                  rowcolumn(2)  - Row and Column Forward Error Correction.
+               "
+	::= { smartV2VideoPortEntry 37}
+	
+smartV2VideoPortTxSDIFecCol 	OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Transmit Forward Error Correction Column Value for SDI video stream. Zero if not set.
+             The value for FEC Column (L) must be between 1 and 1023. 
+             For interoperability values should be between 1 and 1020. 
+             If RowColumn FEC Mode is selected, values for interoperability should be between 4 and 1020. 
+             Values of (L * D) are further restricted to 3000 for HD streams.
+            "
+    ::= { smartV2VideoPortEntry 38}
+
+smartV2VideoPortTxSDIFecRow 		OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Transmit Forward Error Correction Row Value for SDI video stream. Zero if not set.
+             The value for FEC Row (D) must be between 1 and 1023. 
+             For interoperability values should be between 4 and 255. 
+             Values of (L x D) are further restricted to 3000 for HD streams.
+            "
+    ::= { smartV2VideoPortEntry 39}
+
+smartV2VideoPortTx3GFecCtrl OBJECT-TYPE
+    SYNTAX      INTEGER {
+                  none(0),       
+                  column(1),
+                  rowcolumn(2)
+                }
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "FEC control for 3G-SDI video transmit.
+                  none(0)       - Forward Error Correction disabled.
+                  column(1)     - Column Only Forward Error Correction.
+                  rowcolumn(2)  - Row and Column Forward Error Correction.
+               "
+	::= { smartV2VideoPortEntry 40}
+	
+smartV2VideoPortTx3GFecCol 	OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Transmit Forward Error Correction Column Value for 3G-SDi video stream. Zero if not set.
+             The value for FEC Column (L) must be between 1 and 1023. 
+             For interoperability values should be between 1 and 1020. 
+             If RowColumn FEC Mode is selected, values for interoperability should be between 4 and 1020. 
+             Values of (L * D) are further restricted to 3000 for HD streams.
+            "
+    ::= { smartV2VideoPortEntry 41}
+
+smartV2VideoPortTx3GFecRow 		OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-write
+    STATUS      current
+    DESCRIPTION 
+            "Transmit Forward Error Correction Row Value for 3G-SDI video stream. Zero if not set.
+             The value for FEC Row (D) must be between 1 and 1023. 
+             For interoperability values should be between 4 and 255. 
+             Values of (L x D) are further restricted to 3000 for HD streams.
+            "
+    ::= { smartV2VideoPortEntry 42}
+
+smartV2VideoPortGenlockEn 	OBJECT-TYPE
+	SYNTAX      INTEGER {
+					unavailable(0),
+					enable(1),
+					disable(2)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"Genlock enable for this port.
+					0 = unavailable,
+					1 = enable,
+					2 = disable
+               "
+    ::= { smartV2VideoPortEntry 45}
+
+smartV2VideoPortAudioSRCEn 	OBJECT-TYPE
+	SYNTAX      INTEGER {
+					unavailable(0),
+					enable(1),
+					bypass(2)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"Genlock audio SRC enable for this port
+					0 = unavailable,
+					1 = enable,
+					2 = bypass
+              "
+    ::= { smartV2VideoPortEntry 46}
+
+smartV2VideoPortVideoSrc 	OBJECT-TYPE
+	SYNTAX      Integer32
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"Video source of this port.
+					0 = BNC,
+					Otherwise backplane input selection register value in the byte format
+					7:4 = slot number of source
+					3:0 = input channel (1-4)
+               "
+    ::= { smartV2VideoPortEntry 47}
+
+smartV2VideoPortPriDestMAC 	OBJECT-TYPE
+	SYNTAX      MacAddress
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"Primary Transmit destination MAC address.
+				Only applicable if smartV2VideoModuleStaticMACEn enabled
+               "
+    ::= { smartV2VideoPortEntry 48}
+
+smartV2VideoPortSecDestMAC 	OBJECT-TYPE
+	SYNTAX      MacAddress
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"Secondary Transmit destination MAC address.
+				Only applicable if smartV2VideoModuleStaticMACEn enabled
+               "
+    ::= { smartV2VideoPortEntry 49}
+
+smartV2VideoPortStorageType   OBJECT-TYPE
+    SYNTAX       StorageType
+    MAX-ACCESS   read-create
+    STATUS       current
+    DESCRIPTION "The storage type for this conceptual row.
+
+                "
+    DEFVAL      { permanent }
+    ::= { smartV2VideoPortEntry 253 }
+
+smartV2VideoPortRowStatus  OBJECT-TYPE
+		SYNTAX      RowStatus
+		MAX-ACCESS  read-create
+		STATUS      current
+		DESCRIPTION 
+				"Video module entry status.
+				active(1) - Port entry is in use,
+				notInService(2) - Port entry may be changed,
+				notReady(3) - Port entry configuration is not known yet.
+				destroy(6) - Discard any changes and refresh active configuration
+               "
+    ::= { smartV2VideoPortEntry 254}	
+	
+-- ****************************	
+-- SMART Video Port J2K Tables 
+-- ****************************	
+smartV2VideoPortJ2KTable  OBJECT-TYPE
+    SYNTAX     SEQUENCE OF SmartV2VideoPortJ2KEntry
+    MAX-ACCESS not-accessible
+    STATUS     current
+    DESCRIPTION            
+            "A table of Artel SMART video port J2K Information."
+    ::= { smartV2Video 50}
+
+smartV2VideoPortJ2KEntry  OBJECT-TYPE
+    SYNTAX      SmartV2VideoPortJ2KEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION             
+            "An entry describing a video port's J2K info on an Artel SMART line card.
+			   "
+    INDEX { 
+			deviceIndex,
+			smartV2VideoPortJ2KIndex
+		  }
+    ::= { smartV2VideoPortJ2KTable 1 }
+
+SmartV2VideoPortJ2KEntry ::= 
+        SEQUENCE {
+			smartV2VideoPortJ2KIndex	Integer32,
+			smartV2VideoPortJ2KID		INTEGER,
+			smartV2VideoPortJ2KPMTPID	Integer32,
+			smartV2VideoPortJ2KPCRPID	Integer32,
+			smartV2VideoPortJ2KVideoPID	Integer32,
+			smartV2VideoPortJ2KBWSD		Integer32,
+			smartV2VideoPortJ2KBWHD		Integer32,
+			smartV2VideoPortJ2KBW3G		Integer32,
+			smartV2VideoPortJ2KAudioGroup1Stream1Enable	INTEGER,
+			smartV2VideoPortJ2KAudioGroup1Stream1PID		Integer32,
+			smartV2VideoPortJ2KAudioGroup1Stream1Bits	INTEGER,
+			smartV2VideoPortJ2KAudioGroup1Stream2Enable	INTEGER,
+			smartV2VideoPortJ2KAudioGroup1Stream2PID		Integer32,
+			smartV2VideoPortJ2KAudioGroup1Stream2Bits	INTEGER,
+			smartV2VideoPortJ2KAudioGroup2Stream1Enable	INTEGER,
+			smartV2VideoPortJ2KAudioGroup2Stream1PID		Integer32,
+			smartV2VideoPortJ2KAudioGroup2Stream1Bits	INTEGER,
+			smartV2VideoPortJ2KAudioGroup2Stream2Enable	INTEGER,
+			smartV2VideoPortJ2KAudioGroup2Stream2PID		Integer32,
+			smartV2VideoPortJ2KAudioGroup2Stream2Bits	INTEGER,
+			smartV2VideoPortJ2KAudioGroup3Stream1Enable	INTEGER,
+			smartV2VideoPortJ2KAudioGroup3Stream1PID		Integer32,
+			smartV2VideoPortJ2KAudioGroup3Stream1Bits	INTEGER,
+			smartV2VideoPortJ2KAudioGroup3Stream2Enable	INTEGER,
+			smartV2VideoPortJ2KAudioGroup3Stream2PID		Integer32,
+			smartV2VideoPortJ2KAudioGroup3Stream2Bits	INTEGER,
+			smartV2VideoPortJ2KAudioGroup4Stream1Enable	INTEGER,
+			smartV2VideoPortJ2KAudioGroup4Stream1PID		Integer32,
+			smartV2VideoPortJ2KAudioGroup4Stream1Bits	INTEGER,
+			smartV2VideoPortJ2KAudioGroup4Stream2Enable	INTEGER,
+			smartV2VideoPortJ2KAudioGroup4Stream2PID		Integer32,
+			smartV2VideoPortJ2KAudioGroup4Stream2Bits	INTEGER,
+			smartV2VideoPortJ2KANCSelection		INTEGER,
+			smartV2VideoPortJ2KANCPID			Integer32,
+			smartV2VideoPortJ2KANCSel1Data		INTEGER,
+			smartV2VideoPortJ2KANCSel1DID		Integer32,
+			smartV2VideoPortJ2KANCSel1SDID		INTEGER,
+			smartV2VideoPortJ2KANCSel2Data		INTEGER,
+			smartV2VideoPortJ2KANCSel2DID		Integer32,
+			smartV2VideoPortJ2KANCSel2SDID		INTEGER,
+			smartV2VideoPortJ2KANCSel3Data		INTEGER,
+			smartV2VideoPortJ2KANCSel3DID		Integer32,
+			smartV2VideoPortJ2KANCSel3SDID		INTEGER,
+			smartV2VideoPortJ2KANCSel4Data		INTEGER,
+			smartV2VideoPortJ2KANCSel4DID		Integer32,
+			smartV2VideoPortJ2KANCSel4SDID		INTEGER,
+			smartV2VideoPortJ2KANCSel5Data		INTEGER,
+			smartV2VideoPortJ2KANCSel5DID		Integer32,
+			smartV2VideoPortJ2KANCSel5SDID		INTEGER,
+			smartV2VideoPortJ2KANCSel6Data		INTEGER,
+			smartV2VideoPortJ2KANCSel6DID		Integer32,
+			smartV2VideoPortJ2KANCSel6SDID		INTEGER,
+			smartV2VideoPortJ2KANCSel7Data		INTEGER,
+			smartV2VideoPortJ2KANCSel7DID		Integer32,
+			smartV2VideoPortJ2KANCSel7SDID		INTEGER,
+			smartV2VideoPortJ2KStorageType		StorageType,
+			smartV2VideoPortJ2KRowStatus		RowStatus
+		}
+	
+smartV2VideoPortJ2KIndex        OBJECT-TYPE
+    SYNTAX      Integer32 (1..4)
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION "A unique value for each video channel (port). Its value
+                 ranges between 1 and 4.
+                "
+    ::= { smartV2VideoPortJ2KEntry 1 }
+
+smartV2VideoPortJ2KID  OBJECT-TYPE
+		SYNTAX      INTEGER  {
+						channelA(1),
+						channelB(2),
+						channelC(3),
+						channelD(4)
+						}
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+			"Port ID of the video port.
+				channelA(1)
+				channelB(2)
+				channelC(3)
+				channelD(4)
+			"
+    ::= { smartV2VideoPortJ2KEntry 4}
+	
+smartV2VideoPortJ2KPMTPID  OBJECT-TYPE
+		SYNTAX      Integer32 (16..8190)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"PMT PID per port.
+			"
+    ::= { smartV2VideoPortJ2KEntry 5}
+
+smartV2VideoPortJ2KPCRPID  OBJECT-TYPE
+		SYNTAX      Integer32 (16..8190)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"PCR PID per port.
+			"
+    ::= { smartV2VideoPortJ2KEntry 6}
+	
+smartV2VideoPortJ2KVideoPID  OBJECT-TYPE
+		SYNTAX      Integer32 (16..8190)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Video PID per port.
+			"
+    ::= { smartV2VideoPortJ2KEntry 7}	
+	
+smartV2VideoPortJ2KBWSD  OBJECT-TYPE
+		SYNTAX      Integer32 (25..200)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Video Encoding Bandwidth - SD Video.
+			"
+    ::= { smartV2VideoPortJ2KEntry 8}	
+
+smartV2VideoPortJ2KBWHD  OBJECT-TYPE
+		SYNTAX      Integer32 (75..200)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Video Encoding Bandwidth - HD Video.
+			"
+    ::= { smartV2VideoPortJ2KEntry 9}	
+
+smartV2VideoPortJ2KBW3G  OBJECT-TYPE
+		SYNTAX      Integer32 (100..400)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Video Encoding Bandwidth - 3G Video.
+			"
+    ::= { smartV2VideoPortJ2KEntry 10}	
+
+smartV2VideoPortJ2KAudioGroup1Stream1Enable  OBJECT-TYPE
+		SYNTAX      INTEGER {
+					disable (0),
+					enable (1)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Enable for audio group 1, AES stream 1.
+			"
+    ::= { smartV2VideoPortJ2KEntry 11}		
+	
+smartV2VideoPortJ2KAudioGroup1Stream1PID  OBJECT-TYPE
+		SYNTAX      Integer32 (16..8190)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"PID for audio group 1, AES stream 1.
+			"
+    ::= { smartV2VideoPortJ2KEntry 12}		
+	
+smartV2VideoPortJ2KAudioGroup1Stream1Bits  OBJECT-TYPE
+		SYNTAX      INTEGER {
+					twentybits (0),
+					twentyfourbits (1)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Audio bit choice (20 or 24 bits) for audio group 1, AES stream 1.
+			"
+    ::= { smartV2VideoPortJ2KEntry 13}		
+	
+smartV2VideoPortJ2KAudioGroup1Stream2Enable  OBJECT-TYPE
+		SYNTAX      INTEGER {
+					disable (0),
+					enable (1)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Enable for audio group 1, AES stream 2.
+			"
+    ::= { smartV2VideoPortJ2KEntry 14}		
+	
+smartV2VideoPortJ2KAudioGroup1Stream2PID  OBJECT-TYPE
+		SYNTAX      Integer32 (16..8190)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"PID for audio group 1, AES stream 2.
+			"
+    ::= { smartV2VideoPortJ2KEntry 15}		
+	
+smartV2VideoPortJ2KAudioGroup1Stream2Bits  OBJECT-TYPE
+		SYNTAX      INTEGER {
+					twentybits (0),
+					twentyfourbits (1)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Audio bit choice (20 or 24 bits) for audio group 1, AES stream 2.
+			"
+    ::= { smartV2VideoPortJ2KEntry 16}			
+	
+smartV2VideoPortJ2KAudioGroup2Stream1Enable  OBJECT-TYPE
+		SYNTAX      INTEGER {
+					disable (0),
+					enable (1)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Enable for audio group 2, AES stream 1.
+			"
+    ::= { smartV2VideoPortJ2KEntry 17}		
+	
+smartV2VideoPortJ2KAudioGroup2Stream1PID  OBJECT-TYPE
+		SYNTAX      Integer32 (16..8190)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"PID for audio group 2, AES stream 1.
+			"
+    ::= { smartV2VideoPortJ2KEntry 18}		
+	
+smartV2VideoPortJ2KAudioGroup2Stream1Bits  OBJECT-TYPE
+		SYNTAX      INTEGER {
+					twentybits (0),
+					twentyfourbits (1)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Audio bit choice (20 or 24 bits) for audio group 2, AES stream 1.
+			"
+    ::= { smartV2VideoPortJ2KEntry 19}		
+	
+smartV2VideoPortJ2KAudioGroup2Stream2Enable  OBJECT-TYPE
+		SYNTAX      INTEGER {
+					disable (0),
+					enable (1)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Enable for audio group 2, AES stream 2.
+			"
+    ::= { smartV2VideoPortJ2KEntry 20}		
+	
+smartV2VideoPortJ2KAudioGroup2Stream2PID  OBJECT-TYPE
+		SYNTAX      Integer32 (16..8190)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"PID for audio group 2, AES stream 2.
+			"
+    ::= { smartV2VideoPortJ2KEntry 21}		
+	
+smartV2VideoPortJ2KAudioGroup2Stream2Bits  OBJECT-TYPE
+		SYNTAX      INTEGER {
+					twentybits (0),
+					twentyfourbits (1)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Audio bit choice (20 or 24 bits) for audio group 2, AES stream 2.
+			"
+    ::= { smartV2VideoPortJ2KEntry 22}			
+				
+smartV2VideoPortJ2KAudioGroup3Stream1Enable  OBJECT-TYPE
+		SYNTAX      INTEGER {
+					disable (0),
+					enable (1)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Enable for audio group 3, AES stream 1.
+			"
+    ::= { smartV2VideoPortJ2KEntry 23}		
+	
+smartV2VideoPortJ2KAudioGroup3Stream1PID  OBJECT-TYPE
+		SYNTAX      Integer32 (16..8190)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"PID for audio group 3, AES stream 1.
+			"
+    ::= { smartV2VideoPortJ2KEntry 24}		
+	
+smartV2VideoPortJ2KAudioGroup3Stream1Bits  OBJECT-TYPE
+		SYNTAX      INTEGER {
+					twentybits (0),
+					twentyfourbits (1)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Audio bit choice (20 or 24 bits) for audio group 3, AES stream 1.
+			"
+    ::= { smartV2VideoPortJ2KEntry 25}		
+	
+smartV2VideoPortJ2KAudioGroup3Stream2Enable  OBJECT-TYPE
+		SYNTAX      INTEGER {
+					disable (0),
+					enable (1)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Enable for audio group 3, AES stream 2.
+			"
+    ::= { smartV2VideoPortJ2KEntry 26}		
+	
+smartV2VideoPortJ2KAudioGroup3Stream2PID  OBJECT-TYPE
+		SYNTAX      Integer32 (16..8190)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"PID for audio group 3, AES stream 2.
+			"
+    ::= { smartV2VideoPortJ2KEntry 27}		
+	
+smartV2VideoPortJ2KAudioGroup3Stream2Bits  OBJECT-TYPE
+		SYNTAX      INTEGER {
+					twentybits (0),
+					twentyfourbits (1)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Audio bit choice (20 or 24 bits) for audio group 3, AES stream 2.
+			"
+    ::= { smartV2VideoPortJ2KEntry 28}		
+
+smartV2VideoPortJ2KAudioGroup4Stream1Enable  OBJECT-TYPE
+		SYNTAX      INTEGER {
+					disable (0),
+					enable (1)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Enable for audio group 4, AES stream 1.
+			"
+    ::= { smartV2VideoPortJ2KEntry 29}		
+	
+smartV2VideoPortJ2KAudioGroup4Stream1PID  OBJECT-TYPE
+		SYNTAX      Integer32 (16..8190)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"PID for audio group 4, AES stream 1.
+			"
+    ::= { smartV2VideoPortJ2KEntry 30}		
+	
+smartV2VideoPortJ2KAudioGroup4Stream1Bits  OBJECT-TYPE
+		SYNTAX      INTEGER {
+					twentybits (0),
+					twentyfourbits (1)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Audio bit choice (20 or 24 bits) for audio group 4, AES stream 1.
+			"
+    ::= { smartV2VideoPortJ2KEntry 31}		
+	
+smartV2VideoPortJ2KAudioGroup4Stream2Enable  OBJECT-TYPE
+		SYNTAX      INTEGER {
+					disable (0),
+					enable (1)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Enable for audio group 4, AES stream 2.
+			"
+    ::= { smartV2VideoPortJ2KEntry 32}		
+	
+smartV2VideoPortJ2KAudioGroup4Stream2PID  OBJECT-TYPE
+		SYNTAX      Integer32 (16..8190)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"PID for audio group 4, AES stream 2.
+			"
+    ::= { smartV2VideoPortJ2KEntry 33}		
+	
+smartV2VideoPortJ2KAudioGroup4Stream2Bits  OBJECT-TYPE
+		SYNTAX      INTEGER {
+					twentybits (0),
+					twentyfourbits (1)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Audio bit choice (20 or 24 bits) for audio group 4, AES stream 2.
+			"
+    ::= { smartV2VideoPortJ2KEntry 34}		
+
+smartV2VideoPortJ2KANCSelection  OBJECT-TYPE
+		SYNTAX      INTEGER {
+					all (0),
+					selected (1)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Ancillary data selection.
+			"
+    ::= { smartV2VideoPortJ2KEntry 35}		
+
+smartV2VideoPortJ2KANCPID  OBJECT-TYPE
+		SYNTAX      Integer32 (16..8190)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Ancillary data PID.
+			"
+    ::= { smartV2VideoPortJ2KEntry 36}	
+
+smartV2VideoPortJ2KANCSel1Data  OBJECT-TYPE
+		SYNTAX      INTEGER {
+					none (0),
+					cc (1),
+					timecode (2),
+					afd (3),
+					audiometadata (4),
+					ansiscte (5),
+					dvbscte (6),
+					other (7)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Ancillary data selection 1 - type of ANC data.
+			"
+    ::= { smartV2VideoPortJ2KEntry 37}	
+
+smartV2VideoPortJ2KANCSel1DID  OBJECT-TYPE
+		SYNTAX      Integer32 (0..65535)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Ancillary data selection 1 DID.
+			"
+    ::= { smartV2VideoPortJ2KEntry 38}	
+
+smartV2VideoPortJ2KANCSel1SDID  OBJECT-TYPE
+		SYNTAX      Integer32 (0..65535)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Ancillary data selection 1 SDID.
+			"
+    ::= { smartV2VideoPortJ2KEntry 39}	
+
+smartV2VideoPortJ2KANCSel2Data  OBJECT-TYPE
+		SYNTAX      INTEGER {
+					none (0),
+					cc (1),
+					timecode (2),
+					afd (3),
+					audiometadata (4),
+					ansiscte (5),
+					dvbscte (6),
+					other (7)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Ancillary data selection 2 - type of ANC data.
+			"
+    ::= { smartV2VideoPortJ2KEntry 40}	
+
+smartV2VideoPortJ2KANCSel2DID  OBJECT-TYPE
+		SYNTAX      Integer32 (0..65535)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Ancillary data selection 2 DID.
+			"
+    ::= { smartV2VideoPortJ2KEntry 41}	
+
+smartV2VideoPortJ2KANCSel2SDID  OBJECT-TYPE
+		SYNTAX      Integer32 (0..65535)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Ancillary data selection 2 SDID.
+			"
+    ::= { smartV2VideoPortJ2KEntry 42}
+
+smartV2VideoPortJ2KANCSel3Data  OBJECT-TYPE
+		SYNTAX      INTEGER {
+					none (0),
+					cc (1),
+					timecode (2),
+					afd (3),
+					audiometadata (4),
+					ansiscte (5),
+					dvbscte (6),
+					other (7)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Ancillary data selection 3 - type of ANC data.
+			"
+    ::= { smartV2VideoPortJ2KEntry 43}	
+
+smartV2VideoPortJ2KANCSel3DID  OBJECT-TYPE
+		SYNTAX      Integer32 (0..65535)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Ancillary data selection 3 DID.
+			"
+    ::= { smartV2VideoPortJ2KEntry 44}	
+
+smartV2VideoPortJ2KANCSel3SDID  OBJECT-TYPE
+		SYNTAX      Integer32 (0..65535)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Ancillary data selection 3 SDID.
+			"
+    ::= { smartV2VideoPortJ2KEntry 45}
+
+smartV2VideoPortJ2KANCSel4Data  OBJECT-TYPE
+		SYNTAX      INTEGER {
+					none (0),
+					cc (1),
+					timecode (2),
+					afd (3),
+					audiometadata (4),
+					ansiscte (5),
+					dvbscte (6),
+					other (7)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Ancillary data selection 4 - type of ANC data.
+			"
+    ::= { smartV2VideoPortJ2KEntry 46}	
+
+smartV2VideoPortJ2KANCSel4DID  OBJECT-TYPE
+		SYNTAX      Integer32 (0..65535)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Ancillary data selection 4 DID.
+			"
+    ::= { smartV2VideoPortJ2KEntry 47}	
+
+smartV2VideoPortJ2KANCSel4SDID  OBJECT-TYPE
+		SYNTAX      Integer32 (0..65535)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Ancillary data selection 4 SDID.
+			"
+    ::= { smartV2VideoPortJ2KEntry 48}
+
+smartV2VideoPortJ2KANCSel5Data  OBJECT-TYPE
+		SYNTAX      INTEGER {
+					none (0),
+					cc (1),
+					timecode (2),
+					afd (3),
+					audiometadata (4),
+					ansiscte (5),
+					dvbscte (6),
+					other (7)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Ancillary data selection 5 - type of ANC data.
+			"
+    ::= { smartV2VideoPortJ2KEntry 49}	
+
+smartV2VideoPortJ2KANCSel5DID  OBJECT-TYPE
+		SYNTAX      Integer32 (0..65535)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Ancillary data selection 5 DID.
+			"
+    ::= { smartV2VideoPortJ2KEntry 50}	
+
+smartV2VideoPortJ2KANCSel5SDID  OBJECT-TYPE
+		SYNTAX      Integer32 (0..65535)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Ancillary data selection 5 SDID.
+			"
+    ::= { smartV2VideoPortJ2KEntry 51}
+
+smartV2VideoPortJ2KANCSel6Data  OBJECT-TYPE
+		SYNTAX      INTEGER {
+					none (0),
+					cc (1),
+					timecode (2),
+					afd (3),
+					audiometadata (4),
+					ansiscte (5),
+					dvbscte (6),
+					other (7)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Ancillary data selection 6 - type of ANC data.
+			"
+    ::= { smartV2VideoPortJ2KEntry 52}	
+
+smartV2VideoPortJ2KANCSel6DID  OBJECT-TYPE
+		SYNTAX      Integer32 (0..65535)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Ancillary data selection 6 DID.
+			"
+    ::= { smartV2VideoPortJ2KEntry 53}	
+
+smartV2VideoPortJ2KANCSel6SDID  OBJECT-TYPE
+		SYNTAX      Integer32 (0..65535)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Ancillary data selection 6 SDID.
+			"
+    ::= { smartV2VideoPortJ2KEntry 54}
+
+smartV2VideoPortJ2KANCSel7Data  OBJECT-TYPE
+		SYNTAX      INTEGER {
+					none (0),
+					cc (1),
+					timecode (2),
+					afd (3),
+					audiometadata (4),
+					ansiscte (5),
+					dvbscte (6),
+					other (7)
+					}
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Ancillary data selection 7 - type of ANC data.
+			"
+    ::= { smartV2VideoPortJ2KEntry 55}	
+
+smartV2VideoPortJ2KANCSel7DID  OBJECT-TYPE
+		SYNTAX      Integer32 (0..65535)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Ancillary data selection 7 DID.
+			"
+    ::= { smartV2VideoPortJ2KEntry 56}	
+
+smartV2VideoPortJ2KANCSel7SDID  OBJECT-TYPE
+		SYNTAX      Integer32 (0..65535)
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+			"Ancillary data selection 7 SDID.
+			"
+    ::= { smartV2VideoPortJ2KEntry 57}	
+
+smartV2VideoPortJ2KStorageType   OBJECT-TYPE
+    SYNTAX       StorageType
+    MAX-ACCESS   read-create
+    STATUS       current
+    DESCRIPTION "The storage type for this conceptual row.
+
+                "
+    DEFVAL      { permanent }
+    ::= { smartV2VideoPortJ2KEntry 253 }
+
+smartV2VideoPortJ2KRowStatus  OBJECT-TYPE
+		SYNTAX      RowStatus
+		MAX-ACCESS  read-create
+		STATUS      current
+		DESCRIPTION 
+				"Video module entry status.
+				active(1) - Port entry is in use,
+				notInService(2) - Port entry may be changed,
+				notReady(3) - Port entry configuration is not known yet.
+				destroy(6) - Discard any changes and refresh active configuration
+               "
+    ::= { smartV2VideoPortJ2KEntry 254}	
+	
+-- *******************************
+-- Video Port Statistics Table 
+-- *******************************
+smartV2VideoPortStatisticsTable  OBJECT-TYPE
+    SYNTAX     SEQUENCE OF SmartV2VideoPortStatisticsEntry
+    MAX-ACCESS not-accessible
+    STATUS     current
+    DESCRIPTION            
+            "A table of video port statistics"
+    ::= { smartV2Video 100 }
+	
+smartV2VideoPortStatisticsEntry  OBJECT-TYPE
+    SYNTAX      SmartV2VideoPortStatisticsEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION             
+            "An entry in video port statistics table defiens the statistics of an video port.
+			"
+    INDEX {  deviceIndex,
+	         smartV2VideoPortStatsIndex
+		   }
+    ::= { smartV2VideoPortStatisticsTable 1}
+	
+SmartV2VideoPortStatisticsEntry ::= 
+         SEQUENCE {
+			smartV2VideoPortStatsIndex				Integer32,
+			smartV2VideoPortId						INTEGER,
+			smartV2VideoPortSDIValidPktsRx			Counter32,
+			smartV2VideoPortSDICorrectedPktRx		Counter32,
+			smartV2VideoPortSDIDuplicatePktRx		Counter32,
+			smartV2VideoPortSDIUnRecoverablePktRx	Counter32,
+			smartV2VideoPortSDIOutOfRangePktRx		Counter32,
+			smartV2VideoPortSDIPktBuffered			Counter32,
+			smartV2VideoPortSDIPktInterval			Integer32,
+			smartV2VideoPortSDIPktTx				Counter32,
+			smartV2VideoPortASIValidPktsRx			Counter32,
+			smartV2VideoPortASICorrectedPktRx		Counter32,
+			smartV2VideoPortASIDuplicatePktRx		Counter32,
+			smartV2VideoPortASIUnRecoverablePktRx	Counter32,
+			smartV2VideoPortASIOutOfRangePktRx		Counter32,
+			smartV2VideoPortASIPktInterval			Integer32,
+			smartV2VideoPortASIPktTx				Counter32,
+			smartV2VideoPortStatsReset				INTEGER
+	}
+			
+smartV2VideoPortStatsIndex   OBJECT-TYPE
+    SYNTAX      Integer32 (1..4)
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION "A unique value for each video channel (port). Its value
+                 ranges between 1 and 4.
+                "
+    ::= { smartV2VideoPortStatisticsEntry 1 }
+
+smartV2VideoPortId  OBJECT-TYPE
+		SYNTAX      INTEGER	 {
+						channelA(1),
+						channelB(2),
+						channelC(3),
+						channelD(4)
+						}
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Port ID of the Ethernet port.
+				  ChannelA (1),
+				  ChannelB (2),
+				  ChannelC (3),
+				  ChannelD (4)
+                "
+    ::= { smartV2VideoPortStatisticsEntry 4}
+
+smartV2VideoPortSDIValidPktsRx	OBJECT-TYPE
+		SYNTAX      Counter32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Valid SDI packets received on this video port.
+				"
+	::= { smartV2VideoPortStatisticsEntry 5}			
+
+smartV2VideoPortSDICorrectedPktRx	OBJECT-TYPE
+		SYNTAX      Counter32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Corrected SDI packets received on this video port.
+				"
+	::= { smartV2VideoPortStatisticsEntry 6}	
+	
+smartV2VideoPortSDIDuplicatePktRx	OBJECT-TYPE
+		SYNTAX      Counter32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Duplicate SDI packets received on this video port.
+				"
+	::= { smartV2VideoPortStatisticsEntry 7}
+
+smartV2VideoPortSDIUnRecoverablePktRx	OBJECT-TYPE
+		SYNTAX      Counter32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Unreceoverable SDI packets received on this video port.
+				"
+	::= { smartV2VideoPortStatisticsEntry 8}	
+
+smartV2VideoPortSDIOutOfRangePktRx	OBJECT-TYPE
+		SYNTAX      Counter32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Out-of-range SDI packets received on this video port.
+				"
+	::= { smartV2VideoPortStatisticsEntry 9}		
+
+smartV2VideoPortSDIPktBuffered	OBJECT-TYPE
+		SYNTAX      Counter32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Rx SDI packets buffered for SMPTE 5/6 on this video port.
+				"
+	::= { smartV2VideoPortStatisticsEntry 10}
+
+smartV2VideoPortSDIPktInterval	OBJECT-TYPE
+		SYNTAX      Integer32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Receiving SDI packets timestamp interval on this video port.
+				"
+	::= { smartV2VideoPortStatisticsEntry 11}	
+	
+smartV2VideoPortSDIPktTx	OBJECT-TYPE
+		SYNTAX      Counter32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"SDI Packets transmitted on this video port.
+				"
+	::= { smartV2VideoPortStatisticsEntry 12}
+
+smartV2VideoPortASIValidPktsRx	OBJECT-TYPE
+		SYNTAX      Counter32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Valid ASI packets received on this video port.
+				"
+	::= { smartV2VideoPortStatisticsEntry 13}			
+
+smartV2VideoPortASICorrectedPktRx	OBJECT-TYPE
+		SYNTAX      Counter32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Corrected ASI packets received on this video port.
+				"
+	::= { smartV2VideoPortStatisticsEntry 14}	
+	
+smartV2VideoPortASIDuplicatePktRx	OBJECT-TYPE
+		SYNTAX      Counter32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Duplicate SDI packets received on this video port.
+				"
+	::= { smartV2VideoPortStatisticsEntry 15}
+
+smartV2VideoPortASIUnRecoverablePktRx	OBJECT-TYPE
+		SYNTAX      Counter32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Unreceoverable SDI packets received on this video port.
+				"
+	::= { smartV2VideoPortStatisticsEntry 16}	
+
+smartV2VideoPortASIOutOfRangePktRx	OBJECT-TYPE
+		SYNTAX      Counter32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Out-of-range SDI packets received on this video port.
+				"
+	::= { smartV2VideoPortStatisticsEntry 17}		
+
+smartV2VideoPortASIPktInterval	OBJECT-TYPE
+		SYNTAX      Integer32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"Receiving SDI packets timestamp interval on this video port.
+				"
+	::= { smartV2VideoPortStatisticsEntry 18}	
+	
+smartV2VideoPortASIPktTx		OBJECT-TYPE
+		SYNTAX      Counter32
+		MAX-ACCESS  read-only
+		STATUS      current
+		DESCRIPTION 
+				"SDI Packets transmitted on this video port.
+				"
+	::= { smartV2VideoPortStatisticsEntry 19}
+	
+smartV2VideoPortStatsReset	OBJECT-TYPE
+		SYNTAX      INTEGER {
+						reset(1)
+					}
+		
+		MAX-ACCESS  read-write
+		STATUS      current
+		DESCRIPTION 
+				"Reset coutners on this video port.
+				"
+	::= { smartV2VideoPortStatisticsEntry 20}
+
+-- Compliance statements
+
+   smartV2Compliances  OBJECT IDENTIFIER ::= { smartV2Conformance 1 }
+   smartV2Groups       OBJECT IDENTIFIER ::= { smartV2Conformance 2 }
+
+smartV2MIBCompliance MODULE-COMPLIANCE
+    STATUS       current
+    DESCRIPTION "The compliance statement for SMART V2 module entities which
+                 implement the SMART V2 MIB."
+
+    MODULE    -- this module
+    MANDATORY-GROUPS { 
+		smartV2ModuleGroup,
+		smartV2FlowGroup,
+		smartV2TrafficProfileGroup,
+		smartV2TPIDIndexGroup,
+		smartV2EthernetPortGroup,
+		smartV2EthernetPortStatisticsGroup,
+		smartV2VideoModuleGroup,
+		smartV2VideoModuleStatisticsGroup,
+		smartV2VideoStatusGroup,
+		smartV2VideoPortGroup,
+		smartV2VideoPortJ2KGroup,
+		smartV2VideoStatusGroup,
+		smartV2VideoPortStatisticsGroup
+	}
+
+    ::= { smartV2Compliances 1 }
+
+smartV2ModuleGroup OBJECT-GROUP
+    OBJECTS {
+		smartV2OperationalMode
+	    }
+    STATUS       current
+    DESCRIPTION "A collection of smartV2Module objects"
+    ::= { smartV2Groups 1 }
+
+smartV2FlowGroup OBJECT-GROUP
+    OBJECTS {
+			smartV2FlowId,
+			smartV2FlowIngPortId,
+			smartV2FlowEgrPortId,			
+			smartV2FlowVID,
+			smartV2FlowVIDOper,
+			smartV2FlowPriority,
+			smartV2FlowTrafficProfileID,
+			smartV2FlowTrafficPolicingEn,
+			smartV2FlowEnable,
+			smartV2FlowStorageType,
+			smartV2FlowRowStatus
+	    }
+    STATUS       current
+    DESCRIPTION "A collection of smartV2Flow objects"
+    ::= { smartV2Groups 2 }
+
+smartV2TrafficProfileGroup OBJECT-GROUP
+    OBJECTS {
+			smartV2TrafficProfileID,
+			smartV2TrafficProfileCIR,
+			smartV2TrafficProfileCBS,
+			smartV2TrafficProfileEBS,
+			smartV2TrafficProfileName,
+			smartV2TrafficStorageType,
+			smartV2TrafficRowStatus
+	    }
+    STATUS       current
+    DESCRIPTION "A collection of smartV2TrafficProfile objects"
+    ::= { smartV2Groups 3 }
+
+smartV2TPIDIndexGroup OBJECT-GROUP
+    OBJECTS {
+			smartV2IngressTPID,
+			smartV2TPIDIngressLabel,
+			smartV2EgressTPID,
+			smartV2TPIDEgressLabel
+	    }
+    STATUS       current
+    DESCRIPTION "A collection of smartV2TPIDIndex objects"
+    ::= { smartV2Groups 4 }
+
+smartV2EthernetPortGroup OBJECT-GROUP
+    OBJECTS {
+			smartV2EthernetPortID,
+			smartV2EthernetPortLinkAdmin,
+			smartV2EthernetPortSpeed,
+			smartV2EthernetPortLinkStatus,
+			smartV2EthernetPortSFPAlarmEnable,
+			smartV2EthernetPortTxTPIDIdx,
+			smartV2EthernetPortRxTPIDIdx,
+			smartV2EthernetPortStorageType,
+			smartV2EthernetPortRowStatus
+	    }
+    STATUS       current
+    DESCRIPTION "A collection of smartV2EthernetPort objects"
+    ::= { smartV2Groups 5 }
+
+smartV2EthernetPortStatisticsGroup OBJECT-GROUP
+    OBJECTS {
+			smartV2EthPortID,
+			smartV2EthPortGoodPktsRx,
+			smartV2EthPortBadPktsRx,
+			smartV2EthPortGoodOctetsRx,
+			smartV2EthPortBadOctetsRx,
+			smartV2EthPortBcastPktsRx,
+			smartV2EthPortMcastPktsRx,
+			smartV2EthPortUnicastPktsRx,
+			smartV2EthPortGoodFlowControlRx,
+			smartV2EthPortBadFlowControlRx,
+			smartV2EthPortUndersizePktsRx,
+			smartV2EthPortFrgmentsPktsRx,
+			smartV2EthPortOversizePtsRx,
+			smartV2EthPortJabberPktsRx,
+			smartV2EthPortMacErrPktsRx,
+			smartV2EthPortCRCErrPktsRx,
+			smartV2EthPortBufOverrunPktsRx,
+			smartV2EthPortPksSize1024To1518Rx,
+			smartV2EthPortPksSize1519ToMaxRx,
+			smartV2EthPortGoodPktsTx,
+			smartV2EthPortGoodOctetsTx,
+			smartV2EthPortMcastPktsTx,
+			smartV2EthPortBcastPktsTx,
+			smartV2EthPortUnicastPktsTx,
+			smartV2EthPortMacErrTx,
+			smartV2EthPortFlowControlTx,
+			smartV2EthPortDeferredPktsTx,
+			smartV2EthPortTotalMACCollisions,
+			smartV2EthPortLateCollision,
+			smartV2EthPortExcessiveCollision,
+			smartV2EthPortPktsSize64TxRx,
+			smartV2EthPortPktsSize127TxRx,
+			smartV2EthPortPktsSize255TxRx,
+			smartV2EthPortPktsSize511TxRx,
+			smartV2EthPortPktsSize1023TxRx,
+			smartV2EthPortPktsSizeMaxTxRx,
+			smartV2EthPortCounterReset
+	    }
+    STATUS       current
+    DESCRIPTION "A collection of smartV2EthernetPortStatistics objects"
+    ::= { smartV2Groups 6 }
+
+smartV2VideoModuleGroup OBJECT-GROUP
+    OBJECTS {
+			smartV2VideoModuleFPGAMajRev,
+			smartV2VideoModuleFPGAMinRev,
+			smartV2VideoModuleFPGAId,
+			smartV2VideoModuleOpMode,
+			smartV2VideoModuleSFPAlarmEn,
+			smartV2VideoModuleVidAlarmEn,
+			smartV2VideoModuleMACAddress,
+			smartV2VideoModuleIPAddress,
+			smartV2VideoModuleNetmask,
+			smartV2VideoModuleGateway,
+			smartV2VideoModuleSecIPAddress,
+			smartV2VideoModuleSecNetmask,
+			smartV2VideoModuleSecGateway,
+			smartV2VideoModuleSMPTE7En,
+			smartV2VideoModuleSecMac,
+			smartV2VideoModuleGenlockInsel,
+			smartV2VideoModuleGenlockHOffset,
+			smartV2VideoModuleGenlockVOffset,
+			smartV2VideoModuleGenlockLock,
+			smartV2VideoModuleStaticMACEn,
+			smartV2VideoModuleStorageType,
+			smartV2VideoModuleRowStatus
+	    }
+    STATUS       current
+    DESCRIPTION "A collection of smartV2VideoModule objects"
+    ::= { smartV2Groups 7 }
+
+smartV2VideoModuleStatisticsGroup OBJECT-GROUP
+    OBJECTS {
+			smartV2VideoModulePriSDIPktsRx,
+			smartV2VideoModulePriSDIErrorPktRx,
+			smartV2VideoModulePriSDIDiscardPktRx,
+			smartV2VideoModuleSecSDIPktsRx,
+			smartV2VideoModuleSecSDIErrorPktRx,
+			smartV2VideoModuleSecSDIDiscardPktRx,
+			smartV2VideoModulePriASIPktsRx,
+			smartV2VideoModulePriASIErrorPktRx,
+			smartV2VideoModulePriASIDiscardPktRx,
+			smartV2VideoModuleSecASIPktsRx,
+			smartV2VideoModuleSecASIErrorPktRx,
+			smartV2VideoModuleSecASIDiscardPktRx,
+			smartV2VideoModuleCounterReset
+	    }
+    STATUS       current
+    DESCRIPTION "A collection of smartV2VideoModuleStatistics objects"
+    ::= { smartV2Groups 8 }
+
+smartV2VideoStatusGroup OBJECT-GROUP
+    OBJECTS {
+			smartV2VideoStatusPortID,
+			smartV2VideoStatusVidLock,
+			smartV2VideoStatusVidMode,
+			smartV2VideoStatusFramingMode,
+			smartV2VideoStatusFramingRate,
+			smartV2VideoStatusRxFecLock,
+			smartV2VideoStatusRxSMPTE7,
+			smartV2VideoStatusRxGenlockLock,
+			smartV2VideoStatusPriDestMAC,
+			smartV2VideoStatusSecDestMAC
+	    }
+    STATUS       current
+    DESCRIPTION "A collection of smartV2VideoStatus objects"
+    ::= { smartV2Groups 9 }
+
+smartV2VideoPortGroup OBJECT-GROUP
+    OBJECTS {
+			smartV2VideoPortPortID,
+			smartV2VideoPortPortAdmin,
+			smartV2VideoPortPrimSrcIP,
+			smartV2VideoPortSecSrcIP,
+			smartV2VideoPortRxBuffSize,
+			smartV2VideoPortPrimDstIP,
+			smartV2VideoPortPrimDstPort,
+			smartV2VideoPortPrimTTL,
+			smartV2VideoPortSecDstIP,
+			smartV2VideoPortSecDstPort,
+			smartV2VideoPortSecTTL,
+			smartV2VideoPortPrimVlanEn,
+			smartV2VideoPortPrimVlan,
+			smartV2VideoPortPrimASIVlan,
+			smartV2VideoPortSecVlanEn,
+			smartV2VideoPortSecVlan,
+			smartV2VideoPortSecASIVlan,
+			smartV2VideoPortASIEn,
+			smartV2VideoPortHDSDIEn,
+			smartV2VideoPortSDIEn,
+			smartV2VideoPort3GEn,
+			smartV2VideoPortTxASIFecCtrl,
+			smartV2VideoPortTxASIFecCol,
+			smartV2VideoPortTxASIFecRow,
+			smartV2VideoPortTxHDSDIFecCtrl,
+			smartV2VideoPortTxHDSDIFecCol,
+			smartV2VideoPortTxHDSDIFecRow,
+			smartV2VideoPortTxSDIFecCtrl,
+			smartV2VideoPortTxSDIFecCol,
+			smartV2VideoPortTxSDIFecRow,
+			smartV2VideoPortTx3GFecCtrl,
+			smartV2VideoPortTx3GFecCol,
+			smartV2VideoPortTx3GFecRow,
+			smartV2VideoPortGenlockEn,
+			smartV2VideoPortAudioSRCEn,
+			smartV2VideoPortVideoSrc,
+			smartV2VideoPortPriDestMAC,
+			smartV2VideoPortSecDestMAC,
+			smartV2VideoPortStorageType,
+			smartV2VideoPortRowStatus
+	    }
+    STATUS       current
+    DESCRIPTION "A collection of smartV2VideoPort objects"
+    ::= { smartV2Groups 10 }
+
+smartV2VideoPortJ2KGroup OBJECT-GROUP
+    OBJECTS {
+			smartV2VideoPortJ2KID,
+			smartV2VideoPortJ2KPMTPID,
+			smartV2VideoPortJ2KPCRPID,
+			smartV2VideoPortJ2KVideoPID,
+			smartV2VideoPortJ2KBWSD,
+			smartV2VideoPortJ2KBWHD,
+			smartV2VideoPortJ2KBW3G,
+			smartV2VideoPortJ2KAudioGroup1Stream1Enable,
+			smartV2VideoPortJ2KAudioGroup1Stream1PID,
+			smartV2VideoPortJ2KAudioGroup1Stream1Bits,
+			smartV2VideoPortJ2KAudioGroup1Stream2Enable,
+			smartV2VideoPortJ2KAudioGroup1Stream2PID,
+			smartV2VideoPortJ2KAudioGroup1Stream2Bits,
+			smartV2VideoPortJ2KAudioGroup2Stream1Enable,
+			smartV2VideoPortJ2KAudioGroup2Stream1PID,
+			smartV2VideoPortJ2KAudioGroup2Stream1Bits,
+			smartV2VideoPortJ2KAudioGroup2Stream2Enable,
+			smartV2VideoPortJ2KAudioGroup2Stream2PID,
+			smartV2VideoPortJ2KAudioGroup2Stream2Bits,
+			smartV2VideoPortJ2KAudioGroup3Stream1Enable,
+			smartV2VideoPortJ2KAudioGroup3Stream1PID,
+			smartV2VideoPortJ2KAudioGroup3Stream1Bits,
+			smartV2VideoPortJ2KAudioGroup3Stream2Enable,
+			smartV2VideoPortJ2KAudioGroup3Stream2PID,
+			smartV2VideoPortJ2KAudioGroup3Stream2Bits,
+			smartV2VideoPortJ2KAudioGroup4Stream1Enable,
+			smartV2VideoPortJ2KAudioGroup4Stream1PID,
+			smartV2VideoPortJ2KAudioGroup4Stream1Bits,
+			smartV2VideoPortJ2KAudioGroup4Stream2Enable,
+			smartV2VideoPortJ2KAudioGroup4Stream2PID,
+			smartV2VideoPortJ2KAudioGroup4Stream2Bits,
+			smartV2VideoPortJ2KANCSelection,
+			smartV2VideoPortJ2KANCPID,
+			smartV2VideoPortJ2KANCSel1Data,
+			smartV2VideoPortJ2KANCSel1DID,
+			smartV2VideoPortJ2KANCSel1SDID,
+			smartV2VideoPortJ2KANCSel2Data,
+			smartV2VideoPortJ2KANCSel2DID,
+			smartV2VideoPortJ2KANCSel2SDID,
+			smartV2VideoPortJ2KANCSel3Data,
+			smartV2VideoPortJ2KANCSel3DID,
+			smartV2VideoPortJ2KANCSel3SDID,
+			smartV2VideoPortJ2KANCSel4Data,
+			smartV2VideoPortJ2KANCSel4DID,
+			smartV2VideoPortJ2KANCSel4SDID,
+			smartV2VideoPortJ2KANCSel5Data,
+			smartV2VideoPortJ2KANCSel5DID,
+			smartV2VideoPortJ2KANCSel5SDID,
+			smartV2VideoPortJ2KANCSel6Data,
+			smartV2VideoPortJ2KANCSel6DID,
+			smartV2VideoPortJ2KANCSel6SDID,
+			smartV2VideoPortJ2KANCSel7Data,
+			smartV2VideoPortJ2KANCSel7DID,
+			smartV2VideoPortJ2KANCSel7SDID,
+			smartV2VideoPortJ2KStorageType,
+			smartV2VideoPortJ2KRowStatus
+	    }
+    STATUS       current
+    DESCRIPTION "A collection of smartV2VideoPortJ2K objects"
+    ::= { smartV2Groups 11 }
+
+smartV2VideoPortStatisticsGroup OBJECT-GROUP
+    OBJECTS {
+			smartV2VideoPortId,
+			smartV2VideoPortSDIValidPktsRx,
+			smartV2VideoPortSDICorrectedPktRx,
+			smartV2VideoPortSDIDuplicatePktRx,
+			smartV2VideoPortSDIUnRecoverablePktRx,
+			smartV2VideoPortSDIOutOfRangePktRx,
+			smartV2VideoPortSDIPktBuffered,
+			smartV2VideoPortSDIPktTx,
+			smartV2VideoPortSDIPktInterval,
+			smartV2VideoPortASIValidPktsRx,
+			smartV2VideoPortASICorrectedPktRx,
+			smartV2VideoPortASIDuplicatePktRx,
+			smartV2VideoPortASIUnRecoverablePktRx,
+			smartV2VideoPortASIOutOfRangePktRx,
+			smartV2VideoPortASIPktTx,
+			smartV2VideoPortASIPktInterval,
+			smartV2VideoPortStatsReset
+	    }
+    STATUS       current
+    DESCRIPTION "A collection of smartV2VideoPortStatistics objects"
+    ::= { smartV2Groups 12 }
+
+
+END
+
+--  EOF: ARTEL-SMARTV2-MIB
