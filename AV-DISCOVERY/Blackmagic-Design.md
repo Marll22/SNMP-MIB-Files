@@ -1,0 +1,21 @@
+# Blackmagic Design
+
+SNMP identification notes for ServiceNow Discovery. Values below are taken from the cited sources.
+
+## Videohub and openGear
+
+- PEN: 66706
+- sysObjectID: not published in the sources checked
+- sysDescr pattern: not published in the sources checked
+- Model OID: not published in the sources checked
+- Serial OID: not published in the sources checked
+- Firmware OID: not published in the sources checked
+- MAC OID: not published in the sources checked
+- Other useful OIDs: none found. The Videohub developer manual documents a text protocol on TCP port 9990. Product listings say openGear frames can enable SNMP with a license for frame temperature, fans, power supplies, and card status.
+- SNMP versions: openGear SNMP license listings mention SNMP v1, v2c, and v3
+- Notes: No Blackmagic MIB file was found. Videohub discovery should not depend on SNMP.
+- Sources: https://documents.blackmagicdesign.com/DeveloperManuals/VideohubDeveloperInformation.pdf ; Blackmagic openGear SNMP license product listings
+
+## ServiceNow use
+
+Do not add an SNMP classifier for Videohub from these sources. If an openGear frame answers SNMP, identify it from the walk rather than from an unpublished sysObjectID.

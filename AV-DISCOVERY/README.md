@@ -5,7 +5,7 @@ This folder collects SNMP facts that help build ServiceNow Discovery classifiers
 ## Files
 
 - `AV-SNMP-IDENTIFICATION.csv` is the master table. Columns are manufacturer, PEN, model/product family, sysObjectID, sysDescr pattern, model OID, serial OID, firmware OID, MAC OID, other useful OIDs, SNMP versions, default community/notes, and source URL.
-- One markdown file per manufacturer summarizes the same facts and how to use them.
+- One markdown file per manufacturer summarizes the same facts and how to use them. Current files include AJA, AMX/Harman SVSI, Atlona, Audinate, Barco, Biamp, Blackmagic Design, Bose, BrightSign, Christie, Cisco/Tandberg, ClearOne, Crestron, Epson, Exterity/VITEC, Extron, Haivision, Harris/Imagine Selenio, Kramer, LG Electronics, Lightware, MA Lighting, NEC/Sharp NEC, Panasonic, Peak Audio CobraNet, Planar, Poly, Powersoft, Printer Working Group, QSC/Q-SYS, Riedel, Ross Video, Samsung, Sennheiser, Shure, Sony, SpinetiX, Vizrt, Yealink, and ZeeVee.
 
 ## How to use this in ServiceNow
 

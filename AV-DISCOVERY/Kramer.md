@@ -11,10 +11,10 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Serial OID: not published in the sources checked
 - Firmware OID: not published in the sources checked
 - MAC OID: not published in the sources checked
-- Other useful OIDs: Kramer Network manual documents SNMP trap actions from the management software. No device MIB file was found in this pass.
+- Other useful OIDs: Kramer Network manual documents SNMP trap actions from the management software. No Kramer device MIB file was found in this pass.
 - SNMP versions: not published in the sources checked
-- Notes: Do not invent Kramer device OIDs.
-- Source: http://warehousesound.com/r/kramerNETWORKmanual.pdf
+- Notes: Do not invent Kramer device OIDs. The Kramer ZyPer Management Platform manual says ZyPer SNMP uses `ZEEVEE-MIB.txt` from zeevee.com, with SNMPv2c and SNMPv3. That MIB is already stored under ZeeVee, enterprise 53995, not under Kramer PEN 45986.
+- Source: http://warehousesound.com/r/kramerNETWORKmanual.pdf and https://cdn.kramerav.com/web/downloads/manuals/kramer_zyper-management-platform-user-manual.pdf
 
 ## ServiceNow use
 
