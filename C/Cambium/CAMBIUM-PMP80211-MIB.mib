@@ -1,4 +1,4 @@
---Cambium MIB Release 4.7.1
+--Cambium MIB Release 5.8.0
 
 CAMBIUM-PMP80211-MIB DEFINITIONS ::= BEGIN
 
@@ -178,6 +178,7 @@ cambiumDhcpStatus						OBJECT IDENTIFIER ::= { cambiumPmp80211SystemStatus 7 }
 cambiumLicenseInfo						OBJECT IDENTIFIER ::= { cambiumPmp80211SystemStatus 8 }
 cambiumRadiusVSAStatus					OBJECT IDENTIFIER ::= { cambiumPmp80211SystemStatus 9 }
 cambiumCCTVStatus						OBJECT IDENTIFIER ::= { cambiumPmp80211SystemStatus 10 }
+cambiumAFCStatus						OBJECT IDENTIFIER ::= { cambiumPmp80211SystemStatus 11 }
 cambiumPerformanceMonitoring			OBJECT IDENTIFIER ::= { cambiumPmp80211SystemMonitoring 1 }
 cambiumRealTimeStatsMonitoring			OBJECT IDENTIFIER ::= { cambiumPmp80211SystemMonitoring 2 }
 cambiumAdvancedPerformanceMonitoring	OBJECT IDENTIFIER ::= { cambiumPmp80211SystemMonitoring 3 }
@@ -909,7 +910,7 @@ cambiumSTAConnectedRFFrequency OBJECT-TYPE
 	::= { cambiumRFStatus 1 }
 
 cambiumSTAConnectedRFBandwidth OBJECT-TYPE
-	SYNTAX	   Integer32 (1|2)
+	SYNTAX	   Integer32 (1..6)
 	MAX-ACCESS read-only
 	STATUS	   current
 	DESCRIPTION
@@ -918,7 +919,8 @@ cambiumSTAConnectedRFBandwidth OBJECT-TYPE
 			2 for 40 MHz,
 			3 for 10 MHz,
 			4 for 5  MHz,
-			5 for 80 MHz
+			5 for 80 MHz,
+			6 for 160 MHz
 		Device Allocation: SM"
 	::= { cambiumRFStatus 2 }
 
@@ -1087,7 +1089,6 @@ cambiumSTADownlinkMCSMode OBJECT-TYPE
 
 			802.11ax HW:
 
-			MCS rate on AX is in range of 100-811 and organized in the following format:
 			MCS rate on AX is in range of 100-813 and organized using the following format:
 			100 for 'SS MCS 0 - BPSK 1/2',
 			101 for 'SS MCS 1 - QPSK 1/2',
@@ -1691,7 +1692,12 @@ cambiumSTAConnectedAPTable OBJECT-TYPE
 			SCAN_AGE - Time from last AP scanning
 			Remaining_SM  - Capacity on AP from beacon
 			CAPS - IEEE80211 capability flags
+			AuthenticationMethod - AP authentication method
 			MeetNEAttemptCriteria - status for eachAP after scanning
+			IsViaInterface - Wireless interface number AP is visible via (starting from 0)
+			DriverMode - AP driver mode
+			AfcEirp - AP AFC EIRP
+			AfcCapable - AP is AFC capable (Standard Power AP)
 		Device Allocation: SM"
 	::= { cambiumRFStatus 20 }
 
@@ -1724,7 +1730,9 @@ CambiumSTAConnectedAPEntry ::= SEQUENCE {
 	connectedAPAuthenticationMethod		DisplayString,
 	connectedAPMeetNEAttemptCriteria	DisplayString,
 	connectedAPIsViaInterface		Integer32,
-	connectedAPDriverMode			Integer32
+	connectedAPDriverMode			Integer32,
+	connectedAPAfcEirp			Integer32,
+	connectedAPAfcCapable		Integer32
 }
 
 connectedAPSSID OBJECT-TYPE
@@ -1896,6 +1904,22 @@ connectedAPDriverMode OBJECT-TYPE
 	DESCRIPTION
 		"Driver Mode"
 	::= { cambiumSTAConnectedAPEntry 19 }
+
+connectedAPAfcEirp OBJECT-TYPE
+	SYNTAX	   Integer32
+	MAX-ACCESS read-only
+	STATUS	   current
+	DESCRIPTION
+		"AFC EIRP"
+	::= { cambiumSTAConnectedAPEntry 20 }
+
+connectedAPAfcCapable OBJECT-TYPE
+	SYNTAX	   Integer32
+	MAX-ACCESS read-only
+	STATUS	   current
+	DESCRIPTION
+		"AP is AFC capable (Standard Power AP)"
+	::= { cambiumSTAConnectedAPEntry 21 }
 
 staTxCapacity OBJECT-TYPE
 	SYNTAX	   Integer32 (0..100)
@@ -3160,6 +3184,11 @@ cambiumSTADropReason OBJECT-TYPE
 			39 - AP initiated disconnect by peer radio
 			40 - STA KeepAlive RX stuck
 			41 - Reconnect to Primary AP
+			42 - PPPoE LCP lost
+			43 - STA ARQ window out of sync
+			44 - AP Session ID Changed
+			45 - Low AFC AP EIRP
+			46 - Low AFC EIRP
 		 AP Disassociation reasons:
 			48 - Communication loss
 			49 - Invalid key
@@ -3653,6 +3682,15 @@ tddSyncStatTable OBJECT-TYPE
 		Device Allocation: AP"
 	::= { cambiumGPSStatus 15 }
 
+cambiumGPSDeviceType OBJECT-TYPE
+	SYNTAX	   DisplayString (SIZE(0..16))
+	MAX-ACCESS read-only
+	STATUS	   current
+	DESCRIPTION
+		"Device type: Internal or USB-connected.
+		Device Allocation: AP, SM"
+	::= { cambiumGPSStatus 16 }
+
 tddSyncStatEntry OBJECT-TYPE
 	SYNTAX     TddSyncStatEntry
 	MAX-ACCESS not-accessible
@@ -4116,6 +4154,16 @@ cambiumDHCPOption43URL OBJECT-TYPE
 		Device Allocation: AP, SM"
 	::= { cambiumLinkStatus 21 }
 
+cambiumEffectiveNetworkWanPPPoEMTU OBJECT-TYPE
+	SYNTAX	   Integer32 (0|576..1492)
+	MAX-ACCESS read-only
+	STATUS	   current
+	DESCRIPTION
+		"SM only.MTU size to be used for PPPoE
+		connection"
+	DEFVAL	{ 1492 }
+	::= { cambiumLinkStatus 24 }
+
 cambiumManagementIFStatus OBJECT-TYPE
 	SYNTAX	   Integer32 (0|1)
 	MAX-ACCESS read-only
@@ -4155,23 +4203,21 @@ cambiumManagementIFGateway OBJECT-TYPE
 	::= { cambiumLinkStatus 28 }
 
 cambiumEffectiveNetworkLanMTU OBJECT-TYPE
-	SYNTAX	   Integer32 (0|576..3508)
+	SYNTAX	   Integer32 (0|576..9608)
 	MAX-ACCESS read-only
 	STATUS	   current
 	DESCRIPTION
 		"SM NAT LAN MTU size
-		For Force devices this value is limited to 1700
 		Device Allocation: SM"
 	DEFVAL	{ 1500 }
 	::= { cambiumLinkStatus 29 }
 
 cambiumEffectiveNetworkBridgeMTU OBJECT-TYPE
-	SYNTAX	   Integer32 (0|576..3508)
+	SYNTAX	   Integer32 (0|576..9608)
 	MAX-ACCESS read-only
 	STATUS	   current
 	DESCRIPTION
 		"Device Bridge MTU size
-		For Force devices this value is limited to 1700
 		Device Allocation: AP, SM"
 	DEFVAL	{ 1500 }
 	::= { cambiumLinkStatus 30 }
@@ -4402,12 +4448,11 @@ cambiumSFPVendorPN OBJECT-TYPE
 	::= { cambiumLinkStatus 50 }
 
 cambiumEffectiveNetworkLan2MTU OBJECT-TYPE
-	SYNTAX     Integer32 (0|576..3508)
+	SYNTAX     Integer32 (0|576..9608)
 	MAX-ACCESS read-only
 	STATUS     current
 	DESCRIPTION
 		"SM NAT LAN2 MTU size
-		For Force devices this value is limited to 1700
 		Device Allocation: SM"
 	DEFVAL  { 1500 }
 	::= { cambiumLinkStatus 51 }
@@ -4584,6 +4629,220 @@ lanSwitchPortPoECurrent OBJECT-TYPE
 		"POE out current measured in mAh or -1 (current is unknown).
 		Device Allocation: AP, SM"
 	::= { lanSwitchPortStatusEntry 9 }
+
+cambiumSFPModPluggedIn OBJECT-TYPE
+	SYNTAX	   Integer32
+	MAX-ACCESS read-only
+	STATUS	   current
+	DESCRIPTION
+		"Is SFP module plugged into device:
+			1 - Plugged in,
+			0 - Not plugged in,
+			-1 - Can't be determined
+		Device Allocation: AP, SM"
+	::= { cambiumLinkStatus 62 }
+
+cambiumSFPEEPROMReadable OBJECT-TYPE
+	SYNTAX	   Integer32
+	MAX-ACCESS read-only
+	STATUS	   current
+	DESCRIPTION
+		"Is it possible to read SFP module EEPROM
+			1 - Yes,
+			0 - No,
+		-1 - Undefined
+		Device Allocation: AP, SM"
+	::= { cambiumLinkStatus 63 }
+
+cambiumSFPFCLinkLen OBJECT-TYPE
+	SYNTAX	   Integer32
+	MAX-ACCESS read-only
+	STATUS	   current
+	DESCRIPTION
+		"SFP: Fibre Channel Link Length:
+			0 - Very long distance (V),
+			1 - Short distance (S),
+			2 - Intermediate distance (I),
+			3 - Long distance (L),
+			4 - Medium distance (M),
+			-1 - Undefined
+		Device Allocation: AP, SM"
+	::= { cambiumLinkStatus 64 }
+
+cambiumSFPFCTXTech OBJECT-TYPE
+	SYNTAX	   Integer32
+	MAX-ACCESS read-only
+	STATUS	   current
+	DESCRIPTION
+		"SFP: Fibre Channel Technology:
+			0 - Shortwave laser, linear Rx (SA),
+			1 - Longwave laser (LC),
+			2 - Electrical inter-enclosure (EL),
+			3 - Electrical intra-enclosure (EL),
+			4 - Shortwave laser w/o OFC (SN),
+			5 - Shortwave laser with OFC (SL),
+			6 - Longwave laser (LL),
+			7 - Copper FC-BaseT,
+			-1 - Undefined
+		Device Allocation: AP, SM"
+	::= { cambiumLinkStatus 65 }
+
+cambiumSFPFCTXMedia OBJECT-TYPE
+	SYNTAX	   Integer32
+	MAX-ACCESS read-only
+	STATUS	   current
+	DESCRIPTION
+		"SFP: Fibre Channel Transmission Media:
+			0 - Twin Axial Pair (TW),
+			1 - Twisted Pair (TP),
+			2 - Miniature Coax (MI),
+			3 - Video Coax (TV),
+			4 - Multimode, 62.5um (M6),
+			5 - Multimode, 50um (M5),
+			6 - Single Mode (SM),
+			-1 - Undefined
+		Device Allocation: AP, SM"
+	::= { cambiumLinkStatus 66 }
+
+cambiumSFPLinkLenSMF OBJECT-TYPE
+	SYNTAX	   Integer32
+	MAX-ACCESS read-only
+	STATUS	   current
+	DESCRIPTION
+		"SFP: Link length supported for single-mode fiber,
+		measured in meters,
+		-1 - Undefined
+		Device Allocation: AP, SM"
+	::= { cambiumLinkStatus 67 }
+
+cambiumSFPLinkLenOM1 OBJECT-TYPE
+	SYNTAX	   Integer32
+	MAX-ACCESS read-only
+	STATUS	   current
+	DESCRIPTION
+		"SFP: Link length supported for 62.5 um OM1 fiber,
+		measured in meters,
+		-1 - Undefined
+		Device Allocation: AP, SM"
+	::= { cambiumLinkStatus 68 }
+
+cambiumSFPLinkLenOM2 OBJECT-TYPE
+	SYNTAX	   Integer32
+	MAX-ACCESS read-only
+	STATUS	   current
+	DESCRIPTION
+		"SFP: Link length supported for 50 um OM2 fiber,
+		measured in meters,
+		-1 - Undefined
+		Device Allocation: AP, SM"
+	::= { cambiumLinkStatus 69 }
+
+cambiumSFPLinkLen0M3 OBJECT-TYPE
+	SYNTAX	   Integer32
+	MAX-ACCESS read-only
+	STATUS	   current
+	DESCRIPTION
+		"SFP: Link length supported for 50 um OM3 fiber,
+		measured in meters,
+		-1 - Undefined
+		Device Allocation: AP, SM"
+	::= { cambiumLinkStatus 70 }
+
+cambiumSFPLaserWaveLen OBJECT-TYPE
+	SYNTAX	   Integer32
+	MAX-ACCESS read-only
+	STATUS	   current
+	DESCRIPTION
+		"SFP: Laser wavelength,
+		measured in nanometers,
+		-1 - Undefined
+		Device Allocation: AP, SM"
+	::= { cambiumLinkStatus 71 }
+
+cambiumSFPVendorRev OBJECT-TYPE
+	SYNTAX	   DisplayString (SIZE(0..4))
+	MAX-ACCESS read-only
+	STATUS	   current
+	DESCRIPTION
+		"SFP: Revision level for part number provided by vendor
+		Device Allocation: AP, SM"
+	::= { cambiumLinkStatus 72 }
+
+cambiumSFPVendorSN OBJECT-TYPE
+	SYNTAX	   DisplayString (SIZE(0..16))
+	MAX-ACCESS read-only
+	STATUS	   current
+	DESCRIPTION
+		"SFP: Serial number provided by vendor
+		Device Allocation: AP, SM"
+	::= { cambiumLinkStatus 73 }
+
+cambiumSFPDiagSupported OBJECT-TYPE
+	SYNTAX	   Integer32
+	MAX-ACCESS read-only
+	STATUS	   current
+	DESCRIPTION
+		"Is SFP module support Digital Diagnostic
+		1 - Yes,
+		0 - No,
+		-1 - Undefined
+		Device Allocation: AP, SM"
+	::= { cambiumLinkStatus 74 }
+
+cambiumSFPTXPower OBJECT-TYPE
+	SYNTAX	   Integer32
+	MAX-ACCESS read-only
+	STATUS	   current
+	DESCRIPTION
+		"SFP: Laser output power,
+		measured in nanowatts,
+		-1 - Undefined
+		Device Allocation: AP, SM"
+	::= { cambiumLinkStatus 75 }
+
+cambiumSFPRXPower OBJECT-TYPE
+	SYNTAX	   Integer32
+	MAX-ACCESS read-only
+	STATUS	   current
+	DESCRIPTION
+		"SFP: Receiver signal average optical power,
+		measured in nanowatts,
+		-1 - Undefined
+		Device Allocation: AP, SM"
+	::= { cambiumLinkStatus 76 }
+
+cambiumSFPBiasCurrent OBJECT-TYPE
+	SYNTAX	   Integer32
+	MAX-ACCESS read-only
+	STATUS	   current
+	DESCRIPTION
+		"SFP: Laser bias current,
+		measured in microamperes,
+		-1 - Undefined
+		Device Allocation: AP, SM"
+	::= { cambiumLinkStatus 77 }
+
+cambiumSFPVoltage OBJECT-TYPE
+	SYNTAX	   Integer32
+	MAX-ACCESS read-only
+	STATUS	   current
+	DESCRIPTION
+		"SFP: Module voltage,
+		measured in microvolts,
+		-1 - Undefined
+		Device Allocation: AP, SM"
+	::= { cambiumLinkStatus 78 }
+
+cambiumSFPTemperature OBJECT-TYPE
+	SYNTAX	   Integer32
+	MAX-ACCESS read-only
+	STATUS	   current
+	DESCRIPTION
+		"SFP: Module temperature,
+		measured in 1/1000s of degree Celsius,
+		-1 - Undefined
+		Device Allocation: AP, SM"
+	::= { cambiumLinkStatus 79 }
 
 cambiumWLAN2Status OBJECT-TYPE
 	SYNTAX	   Integer32 (0|1|2)
@@ -8698,7 +8957,7 @@ ulWLanHEMCS11S8Packets OBJECT-TYPE
 		"Aggregated number of uplink packet received for HE MCS11 8 Spatial Streams
 		Device Allocation: AP"
 	::= { ulWlanHEMCSPackets 96 }
-	
+
 ulWLanHEMCS12S1Packets OBJECT-TYPE
 	SYNTAX		Counter64
 	MAX-ACCESS read-only
@@ -10759,7 +11018,7 @@ networkLanMTU  OBJECT-TYPE
 	STATUS	   current
 	DESCRIPTION
 		"SM NAT LAN MTU size
-		For 802.11n and Force devices maximum value is 1700 and default is 1500
+		For 802.11n devices maximum value is 1700 and default is 1500
 		Device Allocation: SM"
 	::= { networkLan 6 }
 
@@ -10934,7 +11193,6 @@ networkLan2MTU  OBJECT-TYPE
 	STATUS     current
 	DESCRIPTION
 		"SM NAT LAN2 MTU size
-		For 802.11ac devices only
 		Device Allocation: SM"
 	::= { networkLan 26 }
 
@@ -11161,7 +11419,7 @@ networkWanMTU  OBJECT-TYPE
 	STATUS	   current
 	DESCRIPTION
 		"SM NAT WAN MTU size
-		For 802.11n and Force devices maximum value is 1700
+		For 802.11n devices maximum value is 1700
 		Device Allocation: SM"
 	DEFVAL	{ 1500 }
 	::= { networkWan 6 }
@@ -11518,7 +11776,7 @@ networkBridgeMTU  OBJECT-TYPE
 	STATUS	   current
 	DESCRIPTION
 		"Device Bridge MTU size
-		For 802.11n and Force devices maximum value is 1700 and default is 1500
+		For 802.11n devices maximum value is 1700 and default is 1500
 		Device Allocation: AP, SM"
 	::= { networkBridge 6 }
 
@@ -11541,6 +11799,17 @@ networkBridgeDNSIPAddrSecondary	 OBJECT-TYPE
 		Device Allocation: AP, SM
 		Secondary Server IP"
 	::= { networkBridge 8 }
+
+networkWLRePTPMTU  OBJECT-TYPE
+	SYNTAX	   Integer32 (576..9608)
+	MAX-ACCESS read-write
+	STATUS	   current
+	DESCRIPTION
+		"MTU size for 802.11ax devices in WLR, ePTP modes
+		Device Allocation: AP, SM"
+	DEFVAL	{ 1538 }
+	::= { networkBridge 9 }
+
 networkBridgeIPv6AddressMode  OBJECT-TYPE
 	SYNTAX     Integer32 (0..3)
 	MAX-ACCESS read-write
@@ -12473,7 +12742,7 @@ systemConfigTimezone  OBJECT-TYPE
 	::= { systemConfig 1 }
 
 systemConfigDeviceName	OBJECT-TYPE
-	SYNTAX	   DisplayString (SIZE(0|1..128))
+	SYNTAX	   DisplayString (SIZE(0|1..32))
 	MAX-ACCESS read-write
 	STATUS	   current
 	DESCRIPTION
@@ -13054,6 +13323,31 @@ wirelessRadioTransmissionOptimization	OBJECT-TYPE
 		Device Allocation: AP"
 	DEFVAL  { 2 }
 	::= { wirelessDevice 17 }
+
+wirelessAntennaType	OBJECT-TYPE
+	SYNTAX	Integer32 (1|2)
+	MAX-ACCESS	read-write
+	STATUS	current
+	DESCRIPTION
+		"AP Antenna for MU-MIMO:
+			1 - Sector
+			2 - Omni
+		Applicable for 4+ chain devices
+		Device Allocation: AP"
+	DEFVAL  { 1 }
+	::= { wirelessDevice 18 }
+
+wirelessTDDBeamformingControl	OBJECT-TYPE
+	SYNTAX	Integer32 (0|1)
+	MAX-ACCESS	read-write
+	STATUS	current
+	DESCRIPTION
+		"TDD Beamforming Control:
+			0 - Disable
+			1 - Enable
+		Device Allocation: AP"
+	DEFVAL  { 1 }
+	::= { wirelessDevice 19 }
 
 wirelessInterfaceMode  OBJECT-TYPE
 	SYNTAX	   Integer32 (1|2|3)
@@ -14255,8 +14549,15 @@ wirelessFBCompatibility  OBJECT-TYPE
 	MAX-ACCESS read-write
 	STATUS     current
 	DESCRIPTION
-		"for  802.11n-based AP enable Forward Compatability, allow connect 802.11ac-based SMs
-		 for 802.11ac-based AP enable Backward Compatibility, allow connect 802.11n-based SMs
+		"for 802.11n-based AP enable Forward Compatibility, allow connect:
+			- 802.11ac-based SMs
+			- 802.11ax-based SMs
+		for 802.11ac-based AP enable Backward and Forward Compatibility, allow connect:
+			- 802.11n-based SMs
+			- 802.11ax-based SMs
+		for 802.11ax-based AP enable Backward Compatibility, allow connect:
+			- 802.11ac-based SMs
+		Control:
 			0 - Disabled
 			1 - Enabled
 		Device Allocation: AP"
@@ -14313,7 +14614,7 @@ wirelessPMPWDSUnknownMACFlood	OBJECT-TYPE
 	SYNTAX     Integer32 (0|1)
 	MAX-ACCESS read-write
 	STATUS	   current
-	DESCRIPTION 
+	DESCRIPTION
 		"Permit/prevent flooding of
 		unicast packets with unknown
 		MAC address
@@ -14411,12 +14712,12 @@ wirelessInterface1KeepAliveWLREnable	 OBJECT-TYPE
 	::= { cambiumKeepAliveIface1 4 }
 
 wirelessInterfaceSTAMaxDLMCSLimit  OBJECT-TYPE
-	SYNTAX     Integer32 (0..9|16..25|255)
+	SYNTAX     Integer32 (0..13|16..29|255)
 	MAX-ACCESS read-write
 	STATUS     current
 	DESCRIPTION
 		"Radio max DL MCS limit:
-			0 - MCS 0 (802.11n) or MCS 0 SS (802.11ac)
+			0 - MCS 0 SS (802.11ac)
 			1 - MCS 1 (802.11n) or MCS 1 SS (802.11ac)
 			2 - MCS 2 (802.11n) or MCS 2 SS (802.11ac)
 			3 - MCS 3 (802.11n) or MCS 3 SS (802.11ac)
@@ -14426,7 +14727,11 @@ wirelessInterfaceSTAMaxDLMCSLimit  OBJECT-TYPE
 			7 - MCS 7 (802.11n) or MCS 7 SS (802.11ac)
 			8 - MCS 8 SS (802.11ac)
 			9 - MCS 9 SS (802.11ac)
-			16 - MCS 8 (802.11n) or MCS 0 DS (802.11ac)
+			10 - MCS 10 SS (802.11ax)
+			11 - MCS 11 SS (802.11ax)
+			12 - MCS 12 SS (802.11ax)
+			13 - MCS 13 SS (802.11ax)
+			16 - MCS 0 DS (802.11ac)
 			17 - MCS 9 (802.11n) or MCS 1 DS (802.11ac)
 			18 - MCS 10 (802.11n) or MCS 2 DS (802.11ac)
 			19 - MCS 11 (802.11n) or MCS 3 DS (802.11ac)
@@ -14436,6 +14741,10 @@ wirelessInterfaceSTAMaxDLMCSLimit  OBJECT-TYPE
 			23 - MCS 15 (802.11n) or MCS 7 DS (802.11ac)
 			24 - MCS 8 DS (802.11ac)
 			25 - MCS 9 DS (802.11ac)
+			26 - MCS 10 DS (802.11ax)
+			27 - MCS 11 DS (802.11ax)
+			28 - MCS 12 DS (802.11ax)
+			29 - MCS 13 DS (802.11ax)
 			255 - Use AP's config
 		Device Allocation: SM"
 	DEFVAL	{ 255 }
@@ -16078,7 +16387,9 @@ PrefferedAPEntry ::= SEQUENCE {
 	prefferedListTableEntryKEY
 		OCTET STRING,
 	prefferedListTableSecurityMethod
-		Integer32
+		Integer32,
+	prefferedListTableEntryBSSID
+		DisplayString
 }
 
 prefferedListTableEntryIndex  OBJECT-TYPE
@@ -16124,6 +16435,14 @@ prefferedListTableSecurityMethod  OBJECT-TYPE
 	DEFVAL	{ 0 }
 	::= { prefferedAPEntry 4 }
 
+prefferedListTableEntryBSSID	 OBJECT-TYPE
+	SYNTAX	   DisplayString (SIZE(0|17))
+	MAX-ACCESS read-write
+	STATUS	   current
+	DESCRIPTION
+		"Preferred AP Shared Key
+		Device Allocation: SM"
+	::= { prefferedAPEntry 5 }
 
 cambiumpmp80211DeviceReboot	 OBJECT-TYPE
 	SYNTAX	   Integer32 (1)
@@ -16361,6 +16680,10 @@ cambiumpmp80211SoftwareUpdateError  OBJECT-TYPE
 		74 - Downgrade below 4.6.4 is not supported for this device hardware.
 		75 - Downgrade below 4.7.1 is not supported for Force 300-25L V2 board.
 		77 - Downgrade below 4.7.1 is not supported with IPv6 mode selected other than Static or DHCP
+		78 - AES-256 Cipher Type is not supported in SW versions below 5.6
+		79 - TDD Driver Mode is not supported in SW versions below 5.6
+		80 - AFC Proxy is not supported in SW versions below 5.7.1
+		81 - Downgrade below 5.8 with enabled MIR is not supported
 		Device Allocation: AP, SM"
 	::= { cambiumpmp80211SystemActions 13 }
 
@@ -16885,6 +17208,36 @@ cambiumpmp80211RFWatchdogTriggerTrap NOTIFICATION-TYPE
 		"RF Watchdog triggering event trap.
 		Device Allocation: AP, SM"
 	::= { cambiumpmp80211SystemTraps 16 }
+
+cambiumAfcEventWaitTrap NOTIFICATION-TYPE
+	STATUS	   current
+	DESCRIPTION
+		"AFC event trap: Waiting for Spectrum Inqury Response.
+		Device Allocation: AP, SM"
+	::= { cambiumpmp80211SystemTraps 17 }
+
+cambiumAfcEventTxOffTrap NOTIFICATION-TYPE
+	STATUS	   current
+	DESCRIPTION
+		"AFC event trap: Tx power is off due to:
+			- Compliance period has been ended.
+			- Current channel is not allowed by AFC.
+		Device Allocation: AP, SM"
+	::= { cambiumpmp80211SystemTraps 18 }
+
+cambiumAfcEventExpiryTrap NOTIFICATION-TYPE
+	STATUS	   current
+	DESCRIPTION
+		"AFC event trap: Current Spectrum Inqury Response is expired.
+		Device Allocation: AP, SM"
+	::= { cambiumpmp80211SystemTraps 19 }
+
+cambiumAfcEventOperatingTrap NOTIFICATION-TYPE
+	STATUS	   current
+	DESCRIPTION
+		"AFC event trap: Device is allowed to transmit by AFC.
+		Device Allocation: AP, SM"
+	::= { cambiumpmp80211SystemTraps 20 }
 
 cambiumLinkTestDuration	 OBJECT-TYPE
 	SYNTAX	   Integer32 (2|4|6|8|10|12|14|16|18|20)
@@ -18219,6 +18572,209 @@ cnvisionVMSPreviewHash OBJECT-TYPE
 		Device Allocation: SM"
 	::= { vmsagent 7 }
 
+cambiumAfcServerStatus OBJECT-TYPE
+	SYNTAX     Integer32
+	MAX-ACCESS read-only
+	STATUS     current
+	DESCRIPTION
+		"Current AFC server connection status:
+			-1 - No status from pairing and/or connect
+			0 - Pairing: success
+			1 - Pairing: configuration is not valid
+			2 - Pairing: application starting error
+			10 - Pairing: protocol initialization error
+			11 - Pairing: connection failure
+			12 - Pairing: empty response
+			13 - Pairing: no token in response
+			31 - Connect: GPS error.
+			32 - Connect: empty pairing token.
+			33 - Connect: protocol initialization error
+			34 - Connect: generic error
+			100...199 - Connect: general errors related to the protocol
+			200 - Connect: success
+			300...399 - Connect: error events specific to message
+						exchanges for the Available Spectrum Inquiry
+			403 - Connect: Invalid pairing token, triggering pairing again
+			404 - Connect: Server not found
+			503 - Connect: Service unavailable
+		 Available for 802.11ax devices only.
+		 Device Allocation: AP, SM"
+	::= { cambiumAFCStatus 1 }
+
+cambiumAfcServerInfo OBJECT-TYPE
+	SYNTAX     DisplayString
+	MAX-ACCESS read-only
+	STATUS     current
+	DESCRIPTION
+		"Current AFC server connection status string.
+		 Available for 802.11ax devices only.
+		 Device Allocation: AP, SM"
+	::= { cambiumAFCStatus 2 }
+
+cambiumAfcTxPower OBJECT-TYPE
+	SYNTAX     Integer32
+	MAX-ACCESS read-only
+	STATUS     current
+	DESCRIPTION
+		"Current AFC txPower value.
+		 Available for 802.11ax devices only.
+		 Device Allocation: AP, SM"
+	::= { cambiumAFCStatus 3 }
+
+cambiumAfcDeviceStatus OBJECT-TYPE
+	SYNTAX     Integer32
+	MAX-ACCESS read-only
+	STATUS     current
+	DESCRIPTION
+		"Current AFC device status.
+		 Available for 802.11ax devices only.
+		 Device Allocation: AP, SM"
+	::= { cambiumAFCStatus 4 }
+
+availabilityExpireTime OBJECT-TYPE
+	SYNTAX     DisplayString
+	MAX-ACCESS read-only
+	STATUS     current
+	DESCRIPTION
+		"Expiration time for AFC frequencies.
+		 Available for 802.11ax devices only.
+		 Device Allocation: AP, SM"
+	::= { cambiumAFCStatus 5 }
+
+cambiumAfcStaMode OBJECT-TYPE
+	SYNTAX     Integer32 (0..1)
+	MAX-ACCESS read-write
+	STATUS     current
+	DESCRIPTION
+		"Current AFC STA mode value.
+		 0 - standard client, 1 - fixed client.
+		 Device Allocation: SM"
+	DEFVAL  { 0 }
+	::= { cambiumAFCStatus 6 }
+
+cambiumAfcProxyEnable OBJECT-TYPE
+	SYNTAX     Integer32 (0|1)
+	MAX-ACCESS read-write
+	STATUS     current
+	DESCRIPTION
+		"Enable Proxy for AFC
+		 0 - Disable,
+		 1 - Enable
+		 Device Allocation: AP, SM"
+	DEFVAL { 0 }
+	::= { cambiumAFCStatus 7 }
+
+cambiumAfcProxyIP OBJECT-TYPE
+	SYNTAX     IpAddress
+	MAX-ACCESS read-write
+	STATUS     current
+	DESCRIPTION
+		"Ip address of proxy server for connection with AFC.
+		 Device Allocation: AP, SM"
+	::= { cambiumAFCStatus 8 }
+
+cambiumAfcProxyPort OBJECT-TYPE
+	SYNTAX     Integer32 (1..65535)
+	MAX-ACCESS read-write
+	STATUS     current
+	DESCRIPTION
+		"Port of proxy server for connection with AFC.
+		 Device Allocation: AP, SM"
+	DEFVAL { 3128 }
+	::= { cambiumAFCStatus 9 }
+
+availableFrequencyInfo OBJECT-TYPE
+	SYNTAX      SEQUENCE OF AvailableFrequencyInfoEntry
+	MAX-ACCESS  not-accessible
+	STATUS      current
+	DESCRIPTION
+		"This table contains relevant information about AFC frequencies
+		 Device Allocation: AP, SM"
+	::= { cambiumAFCStatus 10 }
+
+availableFrequencyInfoEntry OBJECT-TYPE
+	SYNTAX      AvailableFrequencyInfoEntry
+	MAX-ACCESS  not-accessible
+	STATUS      current
+	DESCRIPTION
+		"Information about AFC frequencies
+		 Device Allocation: AP, SM"
+	INDEX	{ availableFrequencyIndex }
+	::= { availableFrequencyInfo 1 }
+
+AvailableFrequencyInfoEntry ::= SEQUENCE {
+	availableFrequencyIndex			Integer32,
+	availableFrequencyHighFrequency	Integer32,
+	availableFrequencyLowFrequency	Integer32,
+	availableFrequencyMaxPSD		Integer32
+}
+
+availableFrequencyIndex OBJECT-TYPE
+	SYNTAX      Integer32 (0..65535)
+	MAX-ACCESS  read-only
+	STATUS      current
+	DESCRIPTION
+		"Internal index of availableFrequencyInfo entry
+		 Device Allocation: AP, SM"
+	::= { availableFrequencyInfoEntry 1 }
+
+availableFrequencyLowFrequency OBJECT-TYPE
+	SYNTAX      Integer32 (0..65535)
+	MAX-ACCESS  read-only
+	STATUS      current
+	DESCRIPTION
+		"lowFrequency parameter of availableFrequencyInfo entry
+		 Device Allocation: AP, SM"
+	::= { availableFrequencyInfoEntry 2 }
+
+availableFrequencyHighFrequency OBJECT-TYPE
+	SYNTAX      Integer32 (0..65535)
+	MAX-ACCESS  read-only
+	STATUS      current
+	DESCRIPTION
+		"highFrequency parameter of availableFrequencyInfo entry
+		 Device Allocation: AP, SM"
+	::= { availableFrequencyInfoEntry 3 }
+
+availableFrequencyMaxPSD OBJECT-TYPE
+	SYNTAX      Integer32 (-100..100)
+	MAX-ACCESS  read-only
+	STATUS      current
+	DESCRIPTION
+		"maxPSD parameter of availableFrequencyInfo entry
+		 Device Allocation: AP, SM"
+	::= { availableFrequencyInfoEntry 4 }
+
+cambiumAfcGraceExpireTime OBJECT-TYPE
+	SYNTAX     DisplayString
+	MAX-ACCESS read-only
+	STATUS     current
+	DESCRIPTION
+		"Grace period expiration time for AFC frequencies.
+		 Available for 802.11ax devices only.
+		 Device Allocation: AP, SM"
+	::= { cambiumAFCStatus 11 }
+
+cambiumAfcProxyUser OBJECT-TYPE
+	SYNTAX     DisplayString (SIZE(0|1..64))
+	MAX-ACCESS read-write
+	STATUS     current
+	DESCRIPTION
+		"User of proxy server for connection with AFC.
+		 Authentication is disabled when empty.
+		 Device Allocation: AP, SM"
+	::= { cambiumAFCStatus 12 }
+
+cambiumAfcProxyPass OBJECT-TYPE
+	SYNTAX     DisplayString (SIZE(0|1..64))
+	MAX-ACCESS read-write
+	STATUS     current
+	DESCRIPTION
+		"Password for proxy server for connection with AFC.
+		 Authentication is disabled when empty.
+		 Device Allocation: AP, SM"
+	::= { cambiumAFCStatus 13 }
+
 cambiumNSSAcceleratedConn OBJECT-TYPE
 	SYNTAX     Integer32 (2048|4096|8192)
 	MAX-ACCESS read-only
@@ -18580,6 +19136,41 @@ wirelessInterfaceReconnectPrimaryAPScanBG OBJECT-TYPE
 		get returns always 0 for devices with one radio interface.
 		Device Allocation: SM"
 	::= { reconnectPrimaryAPSelectIface 3 }
+
+wirelessInterfaceReconnectPrimaryAPScheduleMode OBJECT-TYPE
+	SYNTAX     Integer32 (0..2)
+	MAX-ACCESS read-write
+	STATUS     current
+	DESCRIPTION
+		"Primary AP reconnect period schedule mode.
+		Allows to configure if period value or fixed time value will be chosen for rescan scheduling.
+		0 - only period will be used
+		1 - only fixed time will be used
+		2 - both will be used
+		Device Allocation: SM"
+	::= { reconnectPrimaryAPSelectIface 4 }
+
+watchdogReconnectPrimaryAPRescanTime1 OBJECT-TYPE
+	SYNTAX     DisplayString (SIZE(0|5))
+	MAX-ACCESS read-write
+	STATUS     current
+	DESCRIPTION
+		"Primary AP reconnect scheduling time to next rescan.
+		Allows to configure time, when rescan will be triggered.
+		Format should be next: hh:mm.
+		Device Allocation: SM"
+	::= { reconnectPrimaryAPSelectIface 5 }
+
+watchdogReconnectPrimaryAPRescanTime2 OBJECT-TYPE
+	SYNTAX     DisplayString (SIZE(0|5))
+	MAX-ACCESS read-write
+	STATUS     current
+	DESCRIPTION
+		"Primary AP reconnect scheduling time to next rescan.
+		Allows to configure time, when rescan will be triggered.
+		Format should be next: hh:mm.
+		Device Allocation: SM"
+	::= { reconnectPrimaryAPSelectIface 6 }
 
 wlrMUMIMOEnable OBJECT-TYPE
 	SYNTAX		Integer32(0|1)
