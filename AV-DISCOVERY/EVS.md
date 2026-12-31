@@ -19,6 +19,12 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Source: https://www.hibino-provision.co.jp/support/evs/files/xtvia_TechRef_20.5_JP.pdf
 - Source: OID/E/EVS Broadcast Equipment/OIDS.csv
 
+## Cerebrum
+
+- PEN: 5353
+- Notes: The Cerebrum V2.9 product sheet lists license `CRBM-SNMP-Supp` to monitor and control SNMP devices. The checked sheet does not say that the Cerebrum server itself answers SNMP, and it does not print a Cerebrum sysObjectID.
+- Source: https://evs.com/sites/default/files/2026-08/Cerebrum%20-%20product%20Sheet%20%2B%20protocol%20list%20V2.9.pdf
+
 ## ServiceNow use
 
-Classify EVS servers only after a walk shows the 5353 tree. Use the template status OIDs for monitoring. Do not invent a sysObjectID that the sources did not print.
+Classify EVS servers only after a walk shows the 5353 tree. Use the template status OIDs for monitoring. Do not invent a sysObjectID that the sources did not print. Do not classify a Cerebrum server from the XT-VIA SNMP notes.

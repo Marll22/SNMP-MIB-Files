@@ -54,6 +54,13 @@ Grass Valley USA holds PEN 4947. Miranda Technologies, later part of Grass Valle
 - Other useful OIDs: the Trinix v2.4.1 manual publishes gvgTtCfgIpAddress 1.3.6.1.4.1.4947.2.1.3.3.1.2 and gvgTtCfgEntryStatus 1.3.6.1.4.1.4947.2.1.3.3.1.4 in GVG-ELEMENT-MIB. It says at most five SNMP managers can be registered.
 - Source: https://www.manualsdir.com/manuals/796763/grass-valley-trinix-v241.html?page=221
 
+## iControl Application Server and iTX
+
+- PEN: 3872 for the iControl notes. PEN 4947 is Grass Valley USA, LLC.
+- Notes: The iControl 6.02 manual says a customized Net-SNMP agent runs by default on the Application Server and is polled on UDP port 1161. The supported-device guide lists default read and write communities `public` for that driver. The iTX Supermicro driver uses Supermicro health MIBs under enterprise 10876 with default read community `public`. Do not classify an iTX channel from the Supermicro health tree alone.
+- Source: https://www.manualsdir.com/manuals/795986/grass-valley-icontrol-v602.html?page=435
+- Source: https://device.report/m/0af677b649dd3a66e8e77b59169533bc9df794985ecb6a64a88fdb82715d256c
+
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware. The GSM status OID includes runtime device and slot indexes, so it is a monitoring poll, not a classifier.

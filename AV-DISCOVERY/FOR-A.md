@@ -76,6 +76,12 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - Notes: The operation manual says the MIB is on the supplied CD-ROM. The public manual prints the OID list. The MIB file was not retrieved.
 - Source: https://manualzz.com/doc/28708572/for-a-urc-4000-4k-up-converter--urc-40ps-redundant-power-...
 
+## HVS production switchers
+
+- PEN: 20175
+- Notes: The checked HVS-390HS operation manual text does not mention SNMP. Do not classify an HVS switcher from the MFR router OIDs. Pull request #14 already updates FOR-A MIB and OID files, so this branch does not change those files.
+- Source: https://www.qed-productions.com/downloads/for-a/HVS390HS.pdf
+
 ## ServiceNow use
 
-Classify TGR-2200 with the product MIB objects after confirming sysObjectID on a walk. For MFR, FA-9500, FA-9600, and URC-4000, use the manual OIDs and obtain the login-gated, device-hosted, or CD-ROM MIB before building a full pattern.
+Classify TGR-2200 with the product MIB objects after confirming sysObjectID on a walk. For MFR, FA-9500, FA-9600, and URC-4000, use the manual OIDs and obtain the login-gated, device-hosted, or CD-ROM MIB before building a full pattern. Do not classify an HVS switcher from an SNMP System OID row in this catalog.
