@@ -144,7 +144,7 @@ LibreNMS snmprec for TVS-871U-RP shows manufacturer `QNAP`, model `TVS-871U-RP`,
 | QES 2.1.x / 2.2.x | Same SNMP page. File name `NAS.mib`. |
 | QNE Network 1.0.x, QNE ADRA 1.0.x | Control Panel > Services > SNMP Service > Download. Docs call it the device MIB file and do not publish the file name. |
 
-Official firmware images now ship newer modules. QTS 5.2.12 and QTS 6.1 `NAS.mib` carry `LAST-UPDATED "202611110000Z"`. QTS 6.1 `QTS-MIB` adds `volumeIOPSRead`, `volumeIOPSWrite`, and `volumeLatency` on `volumeTableEntry`. QTS 6.1 `NAS-MIB` comments out the legacy `diskPerformance` table; QTS 5.2.12 still defines it. QuTS hero h5.2.11 and h6.1 still ship the 2020-02-20 hero tree, published on the device as module `QTS-MIB` with `{ qnap 2 }`. No public QNE MIB module was found.
+Official firmware images now ship newer modules. QTS 5.2.12 and QTS 6.1 `NAS.mib` carry `LAST-UPDATED "202611110000Z"`. QTS 6.1 `QTS-MIB` adds `volumeIOPSRead`, `volumeIOPSWrite`, and `volumeLatency` on `volumeTableEntry`. QTS 6.1 `NAS-MIB` comments out the legacy `diskPerformance` table; QTS 5.2.12 still defines it. QuTS hero h5.2.11 and h6.1 still ship the 2020-02-20 hero tree, published on the device as module `QTS-MIB` with `{ qnap 2 }`. QES 2.2.1 firmware `NAS.mib` uses module name `NAS-MIB` on `1.3.6.1.4.1.24681.2` and adds HA scalars under `es-HAInfo` = `1.3.6.1.4.1.24681.2.2.28`, including `es-HARole` at `.5`. No public QNE MIB module was found.
 
 ## Sources
 
@@ -156,6 +156,8 @@ Official firmware images now ship newer modules. QTS 5.2.12 and QTS 6.1 `NAS.mib
 - https://docs.qnap.com/operating-system/quts-hero/6.0.x/en-us/downloading-the-snmp-mib-AAB5A006.html
 - https://docs.qnap.com/operating-system/qts/4.5.x/en-us/GUID-0FEFB116-5B8B-4406-8C12-D95CF336702C.html
 - https://docs.qnap.com/operating-system/qes/2.2.x/en-us/snmp-management-information-base-mib-8BF32338.html
+- https://www.qnap.com/en/release-notes/qes/2.2.1/20261215
+- https://download.qnap.com/Storage/QES/ES-DUAL/ES-DUAL_20261215-2.2.1.2611.zip
 - https://docs.qnap.com/operating-system/qne-network/1.0.x/en-us/downloading-the-snmp-mib-9D92F2E9.html
 - https://marketing.qnap.com/download/12822/?version=en-pdf
 - https://docs.helixops.ai/bin/IT-Operations-Management/Discovery/BMC-Discovery/Configipedia/What-you-can-discover/Supported-SNMP-Devices/QNAP-Systems/
