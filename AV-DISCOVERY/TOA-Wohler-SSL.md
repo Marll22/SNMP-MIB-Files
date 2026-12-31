@@ -27,9 +27,12 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - MAC OID: not published in the sources checked
 - Other useful OIDs: not published in the sources checked
 - SNMP versions: not published in the sources checked
-- Notes: A reseller page says the iAM-AUDIO-1+ supports SNMP and a web API. Wohler software downloads list firmware, not a MIB. No Wohler MIB file was found.
+- Notes: A reseller page says the iAM-AUDIO-1+ supports SNMP and a web API. The official iAM-AUDIO-1 PLUS and iAM-12G-SDI manuals document a JSON API, including `GET /api/cf/presets/current`, whose example response includes `serial_number` and `model`. Those manuals do not print SNMP OIDs. Wohler software downloads list firmware, not a MIB. No Wohler MIB file was found. IANA lists Wohler Technologies Inc. at PEN 61398.
 - Source: https://avacab-audiovisuales.com/en/measurement-equipment/5593-wohler-iam-audio-1-16-ch-audio-monitor
 - Source: https://wohler.webwingz.co.uk/software-downloads/
+- Source: https://cms.wohler.com/wp-content/uploads/iAM-AUDIO-1-PLUS_Manual.pdf
+- Source: https://cms.wohler.com/wp-content/uploads/iAM-12G-SDI_Manual.pdf
+- Source: https://www.iana.org/assignments/enterprise-numbers.txt
 
 ## Solid State Logic Live
 

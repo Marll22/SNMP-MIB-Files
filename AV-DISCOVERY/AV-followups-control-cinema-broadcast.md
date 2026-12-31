@@ -81,16 +81,19 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## PESA
 
 - PEN: 13674
-- Notes: Cheetah manuals name `PESA-TC.MIB` and `PESA-MATRIX.MIB`. The 512x512 manual prints `pesaMatrix ::= { pesa 1 }`, `pesaMatrixMibObjects ::= { pesaMatrix 1 }`, frame table `{ pesaMatrixMibObjects 2 }`, `pesaFrameSerialNumber ::= { pesaFrameEntry 4 }`, and `pesaFrameInvSoftwareRev ::= { pesaFrameInvEntry 6 }`. The PESA-TC assignment of `pesa` was not printed on the fetched pages, so a full numeric serial OID was not recorded. Default communities printed in the Ethernet appendix are read `public`, write `private`, and trap `public`. The agent is SNMPv2c and compatible with SNMPv1 managers. Current pesa.com support pages do not host the MIB download.
+- Notes: Cheetah manuals name `PESA-TC.MIB` and `PESA-MATRIX.MIB`. The 512x512 manual prints `pesaMatrix ::= { pesa 1 }`, `pesaMatrixMibObjects ::= { pesaMatrix 1 }`, frame table `{ pesaMatrixMibObjects 2 }`, `pesaFrameSerialNumber ::= { pesaFrameEntry 4 }`, and `pesaFrameInvSoftwareRev ::= { pesaFrameInvEntry 6 }`. The PESA-TC assignment of `pesa` was not printed on the fetched pages, so a full numeric serial OID was not recorded. Default communities printed in the Ethernet appendix are read `public`, write `private`, and trap `public`. The Cheetah 64NEX manual prints the same read and trap defaults, write community `Private`, NETPRC port `1000`, and SNMP traps off by default. The agent is SNMPv2c and compatible with SNMPv1 managers. Current pesa.com support pages do not host the MIB download.
 - Source: https://www.manualslib.com/manual/1688212/Qustream-Pesa-Cheetah-128-Series.html?page=87
 - Source: https://www.manualslib.com/manual/3573827/Pesa-Cheetah-512x512.html?page=89
+- Source: https://sc-journal.com/view/921907/cheetah-64nex-operation-user-s-manual-66/
 
 ## Utah Scientific
 
 - PEN: 11434
-- Notes: The product guide says SC controllers include SNMP support and that UTAH-200/XFD frames are SNMP-enabled through RCONmini. The UTAH-100 control software manual says SNMP can perform takes and read status, and that trap destinations are configured on the device. No numeric OID or public MIB file was found.
+- Notes: The product guide says SC controllers include SNMP support and that UTAH-200/XFD frames are SNMP-enabled through RCONmini. The UTAH-100 control software manual says SNMP can perform takes and read status, and that trap destinations are configured on the device. The SC-4 guide says Ethernet port 1 ships with default IP address `192.168.5.230` unless specified before shipment. The U-CON V4 guide shows an SNMP configuration button. No numeric OID or public MIB file was found.
 - Source: https://utahscientific.com/wp-content/uploads/2024/04/US-Catalog-2502-web.pdf
 - Source: https://utahscientific.com/support/protected/manuals/X-Series%20Control%20Software%20Manual.pdf
+- Source: https://utahscientific.com/wp-content/uploads/2022/10/SC-4-Guide.pdf
+- Source: https://utahscientific.com/wp-content/uploads/2022/10/UCONV4_OpsGuide.pdf
 
 ## Epiphan
 
@@ -101,8 +104,9 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## Sierra Video
 
 - PEN: 22125
-- Notes: The MFC-8300 manual documents an SNMP agent on port 161 using v1 or v2c, with configurable communities and trap targets. No public MIB file was found.
+- Notes: The MFC-8300 manual documents an SNMP agent on port 161 using v1 or v2c, with configurable communities and trap targets. The Ross MFC-8300 guide says SNMP is a licensed DashBoard feature, gives `public` and `private` as community examples, and says MFC-8320-S and MFC-8322-S do not support SNMP. No public MIB file was found.
 - Source: https://www.manualsdir.com/manuals/786914/sierra-video-mfc-8300.html?page=21
+- Source: https://documentation.rossvideo.com/files/Manuals/Signal%20Processing/openGear/MFC_8300.pdf
 
 ## Tieline
 
