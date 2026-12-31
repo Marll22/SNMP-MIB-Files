@@ -77,3 +77,9 @@ After a walk shows the Selenio tree, read serial and interface version with the 
 - Notes: SX Pro Designer exposes RW Community, trap destination, and a traps enable control. The fetched procedure does not print a factory RW Community. Named MIBs include `ZANDAR-ARM-MIB.txt` and `MULTIVIEWERSYSTEM.mib`. HView IP default addresses are `192.168.100.250` and `192.168.100.251`. The HView IP trap procedure says the community is usually `Public`.
 - Source: https://manualzz.com/doc/44338190/imagine-communications-platinum-sx-pro-multiviewer--plati...
 - Source: https://manualzz.com/doc/28067944/imagine-communications-platinum-sx-pro-hview-ip-multiview...
+
+## Selenio MCP community recheck and X50 SNMP initials
+
+- Notes: MCP1 and SEL-FR3 manuals say one SNMP community string is used for read and write. Neither checked manual prints a factory community. DataMiner MCP3 get and set defaults of `public` are connector defaults. The X50 manual prints default SNMP port 161, separate read and write community fields, default system description `Leitch SNMP Agent`, and default trap port 162. Factory X50 community values were not printed.
+- Source: https://manualzz.com/doc/31755659/imagine-communications-selenio-mcp1-media-convergence-pla...
+- Source: https://www.scribd.com/document/467600801/01-X50

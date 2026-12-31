@@ -141,3 +141,10 @@ Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID i
 - PEN: 14906
 - Notes: NV9000-SE Utilities v5.0 names four SNMP agents and points to application note AN0012-03. The fetched page does not print a factory community.
 - Source: https://www.manualsdir.com/manuals/796583/grass-valley-nv9000-se-v50.html?page=125
+
+## K2 SAN communities and GV Node CPU-ETH3
+
+- PEN: 4947 for K2 SAN. Densite and GV Node notes use PEN 3872.
+- Notes: The K2 SAN Installation and Service Manual page 160 says the RAID storage device defaults to SNMP community `public`. Page 65 says the default GigE switch community `public` already has the RW permissions NetCentral requires. The GV Node CPU-ETH3 manual says the card can act as an SNMP agent with up to three trap managers. The checked CPU-ETH3 pages do not print a community default.
+- Source: https://www.manualsdir.com/manuals/796212/grass-valley-k2-summit-storage-area-network-installation.html?page=160
+- Source: https://www.manualslib.com/manual/1976833/Belden-Grass-Valley-Gv-Node.html?page=56

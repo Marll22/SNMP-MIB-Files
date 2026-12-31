@@ -118,3 +118,11 @@ Classify 7800 frame controllers with the sourced sysObjectID prefixes. Use the e
 - Source: https://www.manualslib.com/manual/3327169/Evertz-5601msc.html?page=104
 - Source: https://evertz.com/resources/manuals/?id=109
 - Source: https://manualzz.com/doc/80510395/evertz-5700msc-ip-user-manual
+
+## 7700FC serial login and later WebEASY login sources
+
+- PEN: 6827
+- Notes: The 7700FC manual revision 1.4.7 prints serial login `customer` / `customer` and does not print a WebEASY login. The 7800FC manual prints WebEASY login and password `customer`. Later 7881IRDA and 7880DM-LB guides print frame-controller WebEASY read/write login `root` / `evertz` and read-only login `customer` / `customer`. Confirm the frame-controller firmware before choosing a login.
+- Source: https://manualzz.com/doc/81139500/evertz-7700-series--7700fc-manual
+- Source: https://evertz.com/resources/manuals/?id=109
+- Source: https://evertz.com/resources/manuals/?id=106
