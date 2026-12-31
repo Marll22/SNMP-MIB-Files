@@ -73,3 +73,9 @@ Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID i
 - Source: https://www.manualsdir.com/manuals/796026/grass-valley-imagestore-750-v301.html?page=169
 - Source: https://wwwapps.grassvalley.com/manuals/ams_express_v1.5/core/x-cc/content/topic/ams/config/t_amsx_SNMPConfig.html
 - Source: https://www.grassvalley.com/wp-content/uploads/2025/01/AMPP-System-Architecture.pdf
+
+## Kayenne
+
+- PEN: 4947
+- Notes: The Kayenne installation manual for software 4.0 says SNMP is optional and licensed to the frame System ID. It names `gvg-reg`, `gvg-element`, `gvg-gcp`, and `gvg-vsm`, and says the frame system information includes serial number and software revision. Numeric OIDs for those frame fields were not printed. The existing Karrera panel serial OID may be used only after a walk confirms the Kayenne panel answers it.
+- Source: https://manualzz.com/doc/65926060/grass-valley-kayenne-installation-and-service-manual

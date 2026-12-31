@@ -26,3 +26,9 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## ServiceNow use
 
 Do not add an SNMP classifier for Videohub from these sources. If an openGear frame answers SNMP, identify it from the walk rather than from an unpublished sysObjectID.
+
+## Teranex
+
+- PEN: 66706
+- Notes: Teranex developer notes describe a text Ethernet protocol. The checked sources do not describe a Teranex SNMP agent. Do not apply the openGear SNMP license notes to a standalone Teranex processor.
+- Source: https://www.easymanua.ls/blackmagicdesign/teranex-series/manual?p=343

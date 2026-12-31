@@ -27,3 +27,9 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
+
+## Ki Pro Ultra
+
+- PEN: 30641
+- Notes: The Ki Pro Ultra installation guides checked in this pass do not mention SNMP. The official AJA MIB zip v1.0.0 contained only FS modules. Do not reuse the FS product roots for a Ki Pro.
+- Source: https://manuals.plus/m/28331359ca677c7b5ed7f741ce7b6d41a9a20f90496c35d3ef8b8f95459fe61d.pdf
