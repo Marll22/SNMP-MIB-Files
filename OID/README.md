@@ -72,8 +72,8 @@ into the corresponding manufacturer `OIDS.csv` files.
 ## Coverage
 
 - Manufacturers covered: **1436**
-- OID rows written (including enterprise roots): **2932794**
-- Unique numeric OIDs: **2665123**
+- OID rows written (including enterprise roots): **2934405**
+- Unique numeric OIDs: **2666384**
 - MIB files processed: **22403**
 - IANA PEN records: **68250**
 - Web-documented OID rows (`kind=web-documented`): **15626**
@@ -84,20 +84,20 @@ into the corresponding manufacturer `OIDS.csv` files.
 | ---: | --- | ---: |
 | 1 | [Crystal Vision](C/Crystal Vision/) | 323961 |
 | 2 | [Cisco](C/Cisco/) | 199315 |
-| 3 | [HP](H/HP/) | 115500 |
+| 3 | [HP](H/HP/) | 115667 |
 | 4 | [D-Link](D/D-Link/) | 105864 |
 | 5 | [IETF](I/IETF/) | 99937 |
 | 6 | [Nortel](N/Nortel/) | 94237 |
-| 7 | [Alcatel](A/Alcatel/) | 92668 |
+| 7 | [Alcatel](A/Alcatel/) | 92724 |
 | 8 | [Metaswitch](M/Metaswitch/) | 91994 |
 | 9 | [Huawei](H/Huawei/) | 79255 |
 | 10 | [LANCOM](L/LANCOM/) | 51265 |
-| 11 | [IBM](I/IBM/) | 49027 |
+| 11 | [IBM](I/IBM/) | 49162 |
 | 12 | [H3C](H/H3C/) | 47313 |
 | 13 | [ALAXALA Networks](A/ALAXALA Networks/) | 32282 |
-| 14 | [ZyXEL](Z/ZyXEL/) | 31862 |
+| 14 | [ZyXEL](Z/ZyXEL/) | 32244 |
 | 15 | [ADVA](A/ADVA/) | 30626 |
-| 16 | [Juniper](J/Juniper/) | 29297 |
+| 16 | [Juniper](J/Juniper/) | 29379 |
 | 17 | [ICR-OS](I/ICR-OS/) | 28005 |
 | 18 | [DASAN](D/DASAN/) | 27984 |
 | 19 | [EnGenius](E/EnGenius/) | 27301 |
