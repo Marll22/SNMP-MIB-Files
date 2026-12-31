@@ -32,3 +32,9 @@ Confirm SNMP on the device before adding a classifier. Do not invent Lawo OIDs. 
 - Notes: The Power Core User Manual V8.0.0 describes CAN connection of a ruby surface and Ember+ control. The extracted manual text does not mention SNMP. The DataMiner Power Core connector uses Ember+ on default port 9000.
 - Source: https://docs.lawo.com/files/100213203/115779348/1/1722251712000/Power+Core+User+Manual+V8.0.0_1.pdf
 - Source: https://docs.dataminer.services/connector/doc/Lawo_Power_Core.html
+
+## mc256
+
+- PEN: 14859
+- Notes: The mc256 product overview lists Ember+, RTP-MIDI, and OASIS for external control. The fetched overview and the mc256 MKIII installation guide extracted text do not mention SNMP.
+- Source: https://docs.lawo.com/audio-production-mc-mixing-consoles/mc56/mc56-product-overview

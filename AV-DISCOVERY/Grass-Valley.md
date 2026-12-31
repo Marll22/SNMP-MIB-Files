@@ -124,3 +124,8 @@ Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID i
 - Notes: Karrera installation manual page 270 says that if the `public` community is not used, the operator enters the community name. The K-Frame planning guide prints factory default Video Processor CPU IP `192.168.0.170`. The Kahuna Maverik user manual and the Kahuna installation manual extracted text do not mention SNMP.
 - Source: https://www.manualsdir.com/manuals/796372/grass-valley-karrera-video-production-center-installation-v41.html?page=270
 - Source: https://wwwapps.grassvalley.com/docs/Planning_Guides/switchers/kayenne/071-8875-04_K-FrameIPG.pdf
+
+## NV8500 series SNMP recheck
+
+- Notes: The NV8500 Series User's Guide UG0034-09 extracted text does not mention SNMP. The manualsdir configuration page describes MRC and NV9000-SE and does not mention SNMP. Do not invent an NV8500 community string.
+- Source: https://www.manualslib.com/manual/937182/Grass-Valley-Nv8500-Series.html

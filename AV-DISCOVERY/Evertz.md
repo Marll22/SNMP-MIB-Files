@@ -95,3 +95,11 @@ Classify 7800 frame controllers with the sourced sysObjectID prefixes. Use the e
 - PEN: 6827
 - Notes: The 5700MSC quick start guide says SNMP is disabled by default, both GigE ports are used for SNMP, and the engineering menu default password is `5700`. Factory community strings were not printed. The MIB is obtained from Evertz customer service.
 - Source: https://manualzz.com/doc/62011242/evertz-5700msc-quick-start-manual
+
+## EMR routers
+
+- PEN: 6827
+- SNMP versions: EMR-32x32-3G and EMR-64x64-3G manuals document SNMPv1 and SNMPv3 for Get/Set and for traps.
+- Notes: Factory default IP on the EMR-32x32-3G is `192.168.245.17`. SNMPv1 read community default is `public` and read/write default is `private`. Numeric OIDs were not printed.
+- Source: https://evertz.com/resources/manuals/?id=707
+- Source: https://evertz.com/resources/manuals/?id=708
