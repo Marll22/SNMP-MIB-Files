@@ -10,7 +10,7 @@ SNMP identification notes for ServiceNow Discovery.
 - Serial OID: RAy `serialNumber` `1.3.6.1.4.1.33555.1.1.1.2`. RAy3 `serialNumber` `1.3.6.1.4.1.33555.4.1.1.2`. Both are Gauge32.
 - Firmware OID: RAy `swVer` `1.3.6.1.4.1.33555.1.1.2.2`. RAy3 `swVer` `1.3.6.1.4.1.33555.4.1.2.2`.
 - SNMP versions: RACOM documents SNMPv1 and SNMPv2c
-- Notes: Public LibreNMS copies of `RAY-MIB` and `RAY3-MIB` passed `smilint -l 3` with no level 3 errors, compiled with `mibdump`, and resolved with `snmptranslate`. They were committed under `R/RACOM`. RACOM says the default community is `mwl-snmp` and that the RAy3 SNMP agent is switched off by default.
+- Notes: Public LibreNMS copies of `RAY-MIB` and `RAY3-MIB` passed `smilint -l 3` with no level 3 errors, compiled with `mibdump`, and resolved with `snmptranslate`. They were committed under `R/RACOM s.r.o`. RACOM says the default community is `mwl-snmp` and that the RAy3 SNMP agent is switched off by default.
 - Source: https://github.com/librenms/librenms/tree/master/mibs/ray
 - Source: https://www.racom.eu/eng/products/m/ray/app/snmp-ray3/ray3.html
 - Source: https://github.com/librenms/librenms/blob/master/resources/definitions/os_detection/ray.yaml

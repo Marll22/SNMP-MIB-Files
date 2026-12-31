@@ -137,7 +137,7 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 
 ## AJA follow-up
 
-- Notes: The official AJA SNMP MIB zip v1.0.0 contains only the FS1, FS1-X, FS2, FS4, FS-HDR, and root modules already stored under `A/AJA`. The official files use `OCTET-STRING` in several modules. The repository copies already use the SMIv2 spelling `OCTET STRING`. No Ki Pro, HELO, or BRIDGE MIB was in that zip.
+- Notes: The official AJA SNMP MIB zip v1.0.0 contains only the FS1, FS1-X, FS2, FS4, FS-HDR, and root modules already stored under `A/AJA Video Systems`. The official files use `OCTET-STRING` in several modules. The repository copies already use the SMIv2 spelling `OCTET STRING`. No Ki Pro, HELO, or BRIDGE MIB was in that zip.
 - Source: https://www.aja.com/support/item/7966
 
 ## Haivision follow-up

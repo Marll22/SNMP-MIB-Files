@@ -29,7 +29,7 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - MAC OID: not published in the sources checked
 - Other useful OIDs: temperature `1.3.6.1.4.1.25766.1.13.30.1.1.4`. The E500 user guide lists traps including `cdTemperatureWarning`, `cdVoltageWarning`, `cdRXcardsConnected`, and port connect traps.
 - SNMP versions: not published in the sources checked
-- Notes: Christie publishes `christie-velvet-led-display-system-mib-files.zip`. The zip contains `CDS-SMI.MIB` and a file named `CDS-E500.MIB` whose module name is `CDS-NOVA`. Those MIB files are tracked in pull request #14 and were not copied onto this branch. The vendor `CDS-NOVA` text uses ideographic spaces and enumeration names that contain spaces. Identity OIDs from that public zip are indexed in `OID/C/Christie/OIDS.csv`.
+- Notes: Christie publishes `christie-velvet-led-display-system-mib-files.zip`. The zip contains `CDS-SMI.MIB` and a file named `CDS-E500.MIB` whose module name is `CDS-NOVA`. Those MIB files are tracked in pull request #14 and were not copied onto this branch. The vendor `CDS-NOVA` text uses ideographic spaces and enumeration names that contain spaces. Identity OIDs from that public zip are indexed in `OID/C/Christie Digital/OIDS.csv`.
 - Source: https://www.christiedigital.com/globalassets/resources/public/christie-velvet-led-display-system-mib-files.zip
 - Source: https://www.christiedigital.com/globalassets/resources/public/020-102222-02-christie-lit-man-usr-velvet-e500.pdf
 

@@ -11,7 +11,7 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Serial OID: 1.3.6.1.4.1.38012.1.2.0 serialNumber
 - Firmware OID: 1.3.6.1.4.1.38012.1.4.0 picVer, with DSP versions at .1.5.0 and .1.6.0
 - MAC OID: not published in the sources checked
-- Other useful OIDs: host name .2.1.0; fader .4.3.0; mute .4.4.0. The MIB is USL-JSD100-MIB, added as U/USL/USL-JSD100-MIB.mib.
+- Other useful OIDs: host name .2.1.0; fader .4.3.0; mute .4.4.0. The MIB is USL-JSD100-MIB, added as U/USL Inc/USL-JSD100-MIB.mib.
 - SNMP versions: the manual walk uses SNMPv1. Control and traps are documented as not supported.
 - Notes: The manual walk uses community public. That walk is an example, not a stated factory default. Read and write community strings are limited to 8 characters. The device serves the MIB at http://JSD-100/JSD100.MIB. The public copy used here is the 2012-07-02 MIB from the USL FTP mirror.
 - Source: https://www.qscaudio.com/resource-files/productresources/dn/usl/usl_jsd-100/q_dn_usl_jsd_100_manual.pdf
