@@ -29,3 +29,9 @@ SNMP identification notes for ServiceNow Discovery. Numeric OIDs below are taken
 ## ServiceNow use
 
 Classify a Radyne DMD20-family modem only after a walk confirms `1.3.6.1.4.1.2591.15`. Use `radDmd20CommonFirmwareName` for the firmware name. Do not treat the front-panel Ethernet address as an SNMP MAC OID until a walk shows that object. Classify an SFC upconverter only after a walk confirms `1.3.6.1.4.1.2591.12`.
+
+## DM240XR modulator
+
+- PEN: 2591
+- Notes: The Comtech EF Data DM240XR manual prints a preliminary Radyne MIB under enterprise 2591. Default read and read/write communities are `public`. `radUnitID` is a user-entered identifier, not a factory serial. See `DM240XR-DCH4000P-BNP-followups.md`.
+- Source: https://www.manualsdir.com/manuals/761314/comtech-ef-data-dm240xr.html?page=150

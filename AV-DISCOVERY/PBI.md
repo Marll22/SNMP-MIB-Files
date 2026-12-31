@@ -28,3 +28,9 @@ SNMP identification notes for ServiceNow Discovery. Every OID below is taken fro
 ## ServiceNow use
 
 Use PEN 1070 objects for the older MG modules already indexed from committed MIBs. Use PEN 38295 serial and version objects for the later product MIBs only after a walk confirms the device answers on that enterprise.
+
+## DCH-4000P
+
+- Serial OID: `serialNumber` `1.3.6.1.4.1.1070.3.1.1.2`
+- Model OID: `deviceType` `1.3.6.1.4.1.1070.3.1.1.13`, where the stored MIB says `4000p = 4444`
+- Notes: iControl plug-in `IC-SNMP-240`. The checked DCH-4000P manual pages do not print a community default. See `DM240XR-DCH4000P-BNP-followups.md`.
