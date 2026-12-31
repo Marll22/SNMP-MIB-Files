@@ -1,0 +1,1817 @@
+--
+-- SVN: $Rev: 36815 $ - $Date: 2014-01-02 10:00:32 +0100 (to, 02 jan 2014) $
+--
+
+VIGW-UNIT-MIB DEFINITIONS ::= BEGIN
+
+
+IMPORTS
+  IpAddress, OBJECT-TYPE, MODULE-IDENTITY, Integer32, NOTIFICATION-TYPE, 
+  Counter32
+    FROM SNMPv2-SMI
+  DisplayString, RowStatus, TEXTUAL-CONVENTION, DateAndTime, TruthValue
+    FROM SNMPv2-TC
+  OBJECT-GROUP, NOTIFICATION-GROUP, MODULE-COMPLIANCE
+    FROM SNMPv2-CONF
+  vigwManagement, vigwLegacyTraps
+    FROM VIGW-BASE-MIB
+  Uint32, AlarmStatus, CircularLogIndex
+    FROM VIGW-TC-MIB
+  ifIndex
+    FROM RFC1213-MIB;
+
+
+
+
+vigwUnitMIB MODULE-IDENTITY
+
+  LAST-UPDATED  "201210010000Z"  -- October 1, 2012
+  ORGANIZATION  "N.A."
+  CONTACT-INFO  "N.A."  
+  DESCRIPTION   "This MIB module describes generic objects that shall be 
+                 supported by all products, independent of product specific
+                 functionality."
+		 
+  REVISION      "201210010000Z"  -- October 1, 2012
+  DESCRIPTION   "Changed unitVlanRowStatus MAX-ACCESS level."
+
+  REVISION      "201008180000Z"  -- August 18, 2010
+  DESCRIPTION   "Version 0.9.7:
+                 - Added unitInventoryID parameter."
+
+  REVISION      "201004090000Z"  -- April 9, 2010
+  DESCRIPTION   "Version 0.9.6:
+                 - Added unitTrapDestNextAvailableTableIdx parameter."
+
+  REVISION      "201001210000Z"  -- January 21, 2010
+  DESCRIPTION   "Version 0.9.5:
+                 - Added Address table."
+
+  REVISION      "201001050000Z"  -- January 5, 2010
+  DESCRIPTION   "Version 0.9.4:
+                 - Added VLAN table."
+
+  REVISION      "200901070000Z"  -- January 7, 2009
+  DESCRIPTION   "Version 0.9.3:
+                 - Added time stamps to current alarm table and trap history table."
+
+  REVISION      "200809260000Z"  -- September 26, 2008
+  DESCRIPTION   "Version 0.9.2:
+                 - Added unitActivateConfiguration parameter"
+
+  REVISION      "200806190000Z"  -- June 19, 2008
+  DESCRIPTION   "Version 0.9.1:
+                 - Added unitFabricationCode parameter"
+
+  REVISION      "200806030000Z"  -- June 3, 2008
+  DESCRIPTION   "Version 0.9 - Final draft:
+                 - Added unitEventObjectId in event history table.
+                 - Added three new trap types."
+
+  REVISION      "200803080000Z"  -- March 8, 2008
+  DESCRIPTION   "Corrected unitTrapDestTableRowStatus access type to be read-create.
+                 Added UNITS ms to unitDelayedReset.
+                 Corrections to texts in DESCRIPTION fields."
+
+  REVISION      "200801080000Z"  -- January 8, 2008
+  DESCRIPTION   "Updated current alarm table with details and subid3"
+
+  REVISION      "200711090000Z"  -- November 9, 2007
+  DESCRIPTION   "Initial draft version"
+  ::= { vigwManagement 1 }
+
+
+-- Define root nodes
+unitNotifications  OBJECT IDENTIFIER ::= { vigwUnitMIB 0 }
+unitObjects        OBJECT IDENTIFIER ::= { vigwUnitMIB 1 }
+unitConformance    OBJECT IDENTIFIER ::= { vigwUnitMIB 2 }
+
+
+--- Define local textual conventions
+AlarmType ::= TEXTUAL-CONVENTION
+  STATUS      current
+  DESCRIPTION "The alarm type identifies the type of a specific alarm. The 
+               list of values may be extended in the future.
+
+               port:   The alarm is raised by an entity that can be associated with
+                       a port in the system. This is typically a physical input/output port, 
+                       but it can also be a virtual port.
+
+               system: The alarm is raised by an internal (non-port) entity."
+
+  SYNTAX      INTEGER {
+                port(9),
+                device(10),
+                deviceSpecific(11),
+                connection(12),
+                system(13),
+                switcher(14),
+                schedule(15),
+                task(16),
+                ethernetPort(17),
+                redundancy(18),
+                relaySwitch(19),
+                encoder(20),
+                decoder(21),
+                referenceSync(22),
+                ipInput(23),
+                ipOutput(24),
+                ca(25)
+              }
+
+
+unitProductName OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "This is the product name of the box."
+   ::= { unitObjects 1 }
+
+
+unitDeviceName OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "This is the user supplied device name of the box."
+  ::= { unitObjects 2 }
+
+
+unitAlarmStatus OBJECT-TYPE
+  SYNTAX        AlarmStatus
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The currently most severe alarm level present on the device"
+  ::= { unitObjects 3 }
+
+
+--
+-- Define trap destination table
+-- 
+
+unitTrapDestTable OBJECT-TYPE
+  SYNTAX        SEQUENCE OF UnitTrapDestEntry
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "Table keeping the server addresses to receive 
+                 SNMP traps from the device"
+  ::= { unitObjects 4 }
+
+
+unitTrapDestEntry OBJECT-TYPE
+  SYNTAX        UnitTrapDestEntry
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "An entry in the unitTrapDestTable."
+  INDEX         { unitTrapDestIndex }
+  ::= { unitTrapDestTable 1 }
+
+
+UnitTrapDestEntry ::= SEQUENCE {
+  unitTrapDestIndex            Integer32,
+  unitTrapDestIp               IpAddress,
+  unitTrapDestTableRowStatus   RowStatus
+}
+
+
+unitTrapDestIndex OBJECT-TYPE
+  SYNTAX        Integer32 (1..5)
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "Index in the unitTrapDestTable"
+  ::= { unitTrapDestEntry 1 }
+
+
+unitTrapDestIp OBJECT-TYPE
+  SYNTAX        IpAddress
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "IP Address of server to receive SNMP Traps"
+  DEFVAL        { 'ffffffff'h }
+  ::= { unitTrapDestEntry 2 }
+
+
+unitTrapDestTableRowStatus OBJECT-TYPE
+  SYNTAX        RowStatus
+  MAX-ACCESS    read-create
+  STATUS        current
+  DESCRIPTION   "Using SNMPv2 RowStatus for creating and deleting conceptual rows."
+  ::= { unitTrapDestEntry 999 }
+  
+  
+-- 
+-- Alarm Trap History Table
+-- 
+
+unitAlarmTrapHistoryTable  OBJECT-TYPE
+  SYNTAX        SEQUENCE OF UnitAlarmTrapHistoryEntry
+  MAX-ACCESS    not-accessible
+  STATUS        deprecated
+  DESCRIPTION   "This table holds the last 20 enterprise specific alarm TRAP messages sent."
+  ::= { unitObjects 5 }
+
+
+unitAlarmTrapHistoryEntry     OBJECT-TYPE
+  SYNTAX        UnitAlarmTrapHistoryEntry
+  MAX-ACCESS    not-accessible
+  STATUS        deprecated
+  DESCRIPTION   "An entry in the unitAlarmTrapHistoryTable."
+  INDEX         { unitTrapHistoryIndex }
+  ::= { unitAlarmTrapHistoryTable 1 }
+
+
+UnitAlarmTrapHistoryEntry ::= SEQUENCE {
+  unitTrapHistoryIndex        Uint32,
+  unitTrapHistorySequence     Counter32,
+  unitTrapHistoryRefNumber    Uint32,
+  unitTrapHistoryAlarmId      Uint32,
+  unitTrapHistorySubId1       Uint32,
+  unitTrapHistorySubId2       Uint32,
+  unitTrapHistoryAlarmName    DisplayString,
+  unitTrapHistorySourceText   DisplayString,
+  unitTrapHistorySeverity     AlarmStatus,
+  unitTrapHistoryDetails      DisplayString,
+  unitTrapHistorySubId3       Uint32
+}
+
+
+unitTrapHistoryIndex  OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    not-accessible
+  STATUS        deprecated
+  DESCRIPTION   "This is the index to the trap table."
+  ::= { unitAlarmTrapHistoryEntry 1 }
+
+
+unitTrapHistorySequence  OBJECT-TYPE
+  SYNTAX        Counter32
+  MAX-ACCESS    read-only
+  STATUS        deprecated
+  DESCRIPTION   "This is the sequence number of the trap."
+  ::= { unitAlarmTrapHistoryEntry 2 }
+
+
+unitTrapHistoryRefNumber OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    read-only
+  STATUS        deprecated
+  DESCRIPTION   "The reference number makes it easy to match an off-alarm event 
+                 with an on-alarm event. The reference number in the off-alarm 
+                 event will always match the trap with the on-alarm event."
+  ::= { unitAlarmTrapHistoryEntry 3 }
+
+
+unitTrapHistoryAlarmId OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    read-only
+  STATUS        deprecated
+  DESCRIPTION   "Number identifying the unitAlarm"
+  ::= { unitAlarmTrapHistoryEntry 4 }
+
+
+unitTrapHistorySubId1   OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    read-only
+  STATUS        deprecated
+  DESCRIPTION   "Optional number identifying the instance of an alarm ID"
+  ::= { unitAlarmTrapHistoryEntry 5 }
+
+
+unitTrapHistorySubId2   OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    read-only
+  STATUS        deprecated
+  DESCRIPTION   "Optional number further identifying the instance of an id, sub-id"
+   ::= { unitAlarmTrapHistoryEntry 6 }
+
+
+unitTrapHistoryAlarmName    OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        deprecated
+  DESCRIPTION   "The default alarm name. This is a fixed text string that 
+                 corresponds with exactly one, unique AlarmId number."
+  ::= { unitAlarmTrapHistoryEntry 7 }
+
+
+unitTrapHistorySourceText   OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        deprecated
+  DESCRIPTION   "Name generated by the internal module activating an alarm"
+  ::= { unitAlarmTrapHistoryEntry 8 }
+
+
+unitTrapHistorySeverity OBJECT-TYPE
+  SYNTAX        AlarmStatus
+  MAX-ACCESS    read-only
+  STATUS        deprecated
+  DESCRIPTION   "Severity of the alarm"
+   ::= { unitAlarmTrapHistoryEntry 9 }
+
+
+unitTrapHistoryDetails   OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        deprecated
+  DESCRIPTION   "Optional text string that may contain more details regarding the 
+                 alarm condition."
+  ::= { unitAlarmTrapHistoryEntry 10 }
+
+
+unitTrapHistorySubId3   OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    read-only
+  STATUS        deprecated
+  DESCRIPTION   "Optional number further identifying the instance of a subid, 
+                 sub-sub-sub-id"
+  ::= { unitAlarmTrapHistoryEntry 11 }
+
+
+--
+-- Define Current Alarms Table
+--
+
+unitCurrAlarmTable  OBJECT-TYPE
+  SYNTAX        SEQUENCE OF UnitCurrAlarmEntry
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "This table contains currently active alarms in the unit"
+  ::= { unitObjects 6 }
+
+
+unitCurrAlarmEntry  OBJECT-TYPE
+  SYNTAX        UnitCurrAlarmEntry
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "An entry in the unitCurrAlarmTable."
+  INDEX         { unitCurrAlarmIndex }
+  ::= { unitCurrAlarmTable 1 }
+
+
+UnitCurrAlarmEntry ::= SEQUENCE {
+   unitCurrAlarmIndex      Uint32,
+   unitCurrAlarmId         Uint32,
+   unitCurrAlarmSubId1     Uint32,
+   unitCurrAlarmSubId2     Uint32,
+   unitCurrAlarmName       DisplayString,
+   unitCurrAlarmSourceText DisplayString,
+   unitCurrAlarmSeverity   AlarmStatus,
+   unitCurrAlarmRefNumber  Uint32,
+   unitCurrAlarmDetails    DisplayString,
+   unitCurrAlarmSubId3     Uint32,
+   unitCurrAlarmType       AlarmType,
+   unitCurrAlarmOnTime     DateAndTime
+}
+
+
+unitCurrAlarmIndex  OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "This is the index to the current alarms table."
+  ::= { unitCurrAlarmEntry 1 }
+
+
+unitCurrAlarmId OBJECT-TYPE
+   SYNTAX       Uint32
+   MAX-ACCESS   read-only
+   STATUS       current
+   DESCRIPTION  "Alarm identification number."
+   ::= { unitCurrAlarmEntry 2 }
+
+
+unitCurrAlarmSubId1 OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "First alarm sub identification number."
+  ::= { unitCurrAlarmEntry 3 }
+
+
+unitCurrAlarmSubId2 OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Second alarm sub identification number."
+  ::= { unitCurrAlarmEntry 4 }
+
+
+unitCurrAlarmName  OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The name of the alarm type in this entry."
+  ::= { unitCurrAlarmEntry 5 }
+
+
+unitCurrAlarmSourceText   OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Name assigned by internal module that triggered the alarm instance."
+   ::= { unitCurrAlarmEntry 6 }
+
+
+unitCurrAlarmSeverity OBJECT-TYPE
+  SYNTAX        AlarmStatus
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Severity of the alarm."
+   ::= { unitCurrAlarmEntry 7 } 
+
+
+unitCurrAlarmRefNumber OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION    "Reference number on the instance of the alarm."
+  ::= { unitCurrAlarmEntry 8 }
+
+
+unitCurrAlarmDetails OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Details about the current alarm. This field is not supported
+                 by all products."
+  ::= { unitCurrAlarmEntry 9 }
+
+
+unitCurrAlarmSubId3 OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Third alarm sub identification number"
+  ::= { unitCurrAlarmEntry 10 }
+
+
+unitCurrAlarmType OBJECT-TYPE
+  SYNTAX        AlarmType
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The type of the alarm."
+  ::= { unitCurrAlarmEntry 11 }
+
+
+unitCurrAlarmOnTime OBJECT-TYPE
+  SYNTAX        DateAndTime
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The time the alarm was activated."
+  ::= { unitCurrAlarmEntry 12 }
+
+--
+-- Legacy alarm trap definitions
+--
+
+unitTrapAlarmCleared  NOTIFICATION-TYPE
+  OBJECTS   { unitTrapHistorySequence,
+              unitTrapHistoryRefNumber,
+              unitTrapHistoryAlarmId,
+              unitTrapHistorySubId1,
+              unitTrapHistorySubId2,
+              unitTrapHistoryAlarmName,
+              unitTrapHistorySourceText,
+              unitTrapHistorySeverity,
+              unitAlarmStatus
+  }
+  STATUS    deprecated
+  DESCRIPTION "This TRAP is sent when an alarm is cleared (severity level 1 according to X.733)."
+
+  ::= { vigwLegacyTraps 1 }
+
+
+unitTrapAlarmIndeterminate  NOTIFICATION-TYPE
+  OBJECTS   { unitTrapHistorySequence,
+              unitTrapHistoryRefNumber,
+              unitTrapHistoryAlarmId,
+              unitTrapHistorySubId1,
+              unitTrapHistorySubId2,
+              unitTrapHistoryAlarmName,
+              unitTrapHistorySourceText,
+              unitTrapHistorySeverity,
+              unitAlarmStatus
+  }
+  STATUS    deprecated
+  DESCRIPTION "This TRAP is sent when an alarm with unknown level occurs (severity level 2 according to X.733)."
+
+  ::= { vigwLegacyTraps 2 }
+
+
+unitTrapAlarmWarning   NOTIFICATION-TYPE
+  OBJECTS   { unitTrapHistorySequence,
+              unitTrapHistoryRefNumber,
+              unitTrapHistoryAlarmId,
+              unitTrapHistorySubId1,
+              unitTrapHistorySubId2,
+              unitTrapHistoryAlarmName,
+              unitTrapHistorySourceText,
+              unitTrapHistorySeverity,
+              unitAlarmStatus
+  }
+  STATUS    deprecated
+  DESCRIPTION "This TRAP is sent when a warning alarm occurs (severity level 3 according to X.733)."
+
+  ::= { vigwLegacyTraps 3 }
+
+
+unitTrapAlarmMinor   NOTIFICATION-TYPE
+  OBJECTS   { unitTrapHistorySequence,
+              unitTrapHistoryRefNumber,
+              unitTrapHistoryAlarmId,
+              unitTrapHistorySubId1,
+              unitTrapHistorySubId2,
+              unitTrapHistoryAlarmName,
+              unitTrapHistorySourceText,
+              unitTrapHistorySeverity,
+              unitAlarmStatus
+  }
+  STATUS    deprecated
+  DESCRIPTION "This TRAP is sent when a minor alarm occurs (severity level 4 according to X.733)."
+  ::= { vigwLegacyTraps 4 }
+
+
+unitTrapAlarmMajor   NOTIFICATION-TYPE
+  OBJECTS   { unitTrapHistorySequence,
+              unitTrapHistoryRefNumber,
+              unitTrapHistoryAlarmId,
+              unitTrapHistorySubId1,
+              unitTrapHistorySubId2,
+              unitTrapHistoryAlarmName,
+              unitTrapHistorySourceText,
+              unitTrapHistorySeverity,
+              unitAlarmStatus
+  }
+  STATUS    deprecated
+  DESCRIPTION "This TRAP is sent when a major alarm occurs (severity level 5 according to X.733)."
+  ::= { vigwLegacyTraps 5 }
+
+
+unitTrapAlarmCritical   NOTIFICATION-TYPE
+  OBJECTS   { unitTrapHistorySequence,
+              unitTrapHistoryRefNumber,
+              unitTrapHistoryAlarmId,
+              unitTrapHistorySubId1,
+              unitTrapHistorySubId2,
+              unitTrapHistoryAlarmName,
+              unitTrapHistorySourceText,
+              unitTrapHistorySeverity,
+              unitAlarmStatus
+  }
+  STATUS    deprecated
+  DESCRIPTION "This TRAP is sent when a critical alarm occurs (severity level 6 according to X.733)."
+  ::= { vigwLegacyTraps 6 }
+
+
+--
+-- Define updated traps
+--
+
+unitAlarmStatusChanged  NOTIFICATION-TYPE
+  OBJECTS   { unitOldAlarmStatus,
+              unitAlarmStatus
+  }
+  STATUS    current
+  DESCRIPTION "This TRAP is sent when the value of the unitAlarmStatus object changes.
+               This corresponds to a change in the top level alarm status."
+  ::= { unitNotifications 1 }
+
+
+unitAlarmAsserted  NOTIFICATION-TYPE
+  OBJECTS    {    unitEventSeverity,
+                  unitEventAlarmType,
+                  unitEventAlarmId,
+                  unitEventAlarmName,
+                  unitEventRefNumber,
+                  unitEventSubId1,
+                  unitEventSubId2,
+                  unitEventSourceText,
+                  unitEventDetails,
+                  unitAlarmStatus
+  }
+  STATUS        current
+  DESCRIPTION   "This trap is sent when an alarm condition is set. The alarm condition is considered
+                 ON until a unitAlarmCleared trap is received."
+  ::= { unitNotifications 2 }
+
+
+unitAlarmCleared  NOTIFICATION-TYPE
+  OBJECTS    {    unitEventSeverity,
+                  unitEventAlarmType,
+                  unitEventAlarmId,
+                  unitEventAlarmName,
+                  unitEventRefNumber,
+                  unitEventSubId1,
+                  unitEventSubId2,
+                  unitEventSourceText,
+                  unitEventDetails,
+                  unitAlarmStatus
+  }
+  STATUS        current
+  DESCRIPTION   "This trap is sent when an alarm that was previously raised is cleared. A unitAlarmCleared instance
+                 always corresponds to one unitAlarmAsserted event. The unitEventRefNumber is equal to the value of
+                 unitEventRefNumber in the corresponding unitAlarmAsserted event."
+  ::= { unitNotifications 3 }
+
+
+unitEvent  NOTIFICATION-TYPE
+  OBJECTS    {    unitEventSeverity,
+                  unitEventAlarmType,
+                  unitEventAlarmId,
+                  unitEventAlarmName,
+                  unitEventSubId1,
+                  unitEventSubId2,
+                  unitEventSourceText,
+                  unitEventDetails,
+                  unitAlarmStatus
+  }
+  STATUS        current
+  DESCRIPTION   "This trap is sent when an internal event is generated. There are no on/off states
+                 connected to a unitEvent instance, it just indicates that a particular event has 
+                 taken place."
+  ::= { unitNotifications 4 }
+
+
+unitDetailedAlarmAsserted  NOTIFICATION-TYPE
+  OBJECTS    {    unitEventSeverity,
+                  unitEventAlarmType,
+                  unitEventAlarmId,
+                  unitEventAlarmName,
+                  unitEventRefNumber,
+                  unitEventSubId1,
+                  unitEventSubId2,
+                  unitEventSubId3,
+                  unitEventSourceText,
+                  unitEventSubId3Label,
+                  unitEventDetails,
+                  unitAlarmStatus
+  }
+  STATUS        current
+  DESCRIPTION   "This trap is sent when an alarm condition is set and detailed information (subid3) about the alarm 
+                 source is present. The alarm condition is considered ON until a corresponding unitDetailedAlarmCleared
+                 trap is received."
+  ::= { unitNotifications 5 }
+
+
+unitDetailedAlarmCleared  NOTIFICATION-TYPE
+  OBJECTS    {    unitEventSeverity,
+                  unitEventAlarmType,
+                  unitEventAlarmId,
+                  unitEventAlarmName,
+                  unitEventRefNumber,
+                  unitEventSubId1,
+                  unitEventSubId2,
+                  unitEventSubId3,
+                  unitEventSourceText,
+                  unitEventSubId3Label,
+                  unitEventDetails,
+                  unitAlarmStatus
+  }
+  STATUS        current
+  DESCRIPTION   "This trap is sent when a detailed alarm that was previously raised is cleared. A unitDetailedAlarmCleared instance
+                 always corresponds to one unitDetailedAlarmAsserted event. The unitEventRefNumber is equal to the value of
+                 unitEventRefNumber in the corresponding unitDetailedAlarmAsserted event."
+  ::= { unitNotifications 6 }
+
+
+unitDetailedEvent  NOTIFICATION-TYPE
+  OBJECTS    {    unitEventSeverity,
+                  unitEventAlarmType,
+                  unitEventAlarmId,
+                  unitEventAlarmName,
+                  unitEventSubId1,
+                  unitEventSubId2,
+                  unitEventSubId3,
+                  unitEventSourceText,
+                  unitEventSubId3Label,
+                  unitEventDetails,
+                  unitAlarmStatus
+  }
+  STATUS        current
+  DESCRIPTION   "This trap is sent when an internal event with detailed information (subid3) is generated.
+                 There are no on/off states connected to a unitEvent instance, it just indicates that a
+                 particular event has taken place."
+  ::= { unitNotifications 7 }
+
+
+--
+-- MIB module for event traps.
+--
+unitEventTraps OBJECT IDENTIFIER ::= { unitObjects 8 }
+
+unitEventConfigChangeIndex   OBJECT-TYPE
+   SYNTAX         Integer32
+   MAX-ACCESS     read-only
+   STATUS         deprecated
+   DESCRIPTION    "This is the index for the last config change trap sent.
+                   This is incremented every time the device configuration
+                   changes."
+   ::= { unitEventTraps 1 }
+
+
+unitEventConfigChangeText   OBJECT-TYPE
+   SYNTAX         DisplayString
+   MAX-ACCESS     read-only
+   STATUS         deprecated
+   DESCRIPTION    "Some Event Text"
+    ::= { unitEventTraps 2 }
+
+
+--
+-- Trap definition for trap sent when device configuration changes.
+--
+unitEventConfigChange   NOTIFICATION-TYPE
+  OBJECTS {  
+             unitEventConfigChangeIndex,
+             unitEventConfigChangeText
+          }
+  STATUS      deprecated
+  DESCRIPTION "This event Trap is sent to notify about product
+               configuration changes."
+  ::= { vigwLegacyTraps 7 }
+
+
+--
+-- RIP2 configuration parameters.
+--
+
+unitRip2 OBJECT IDENTIFIER ::= { unitObjects 9 }
+
+
+unitRip2Mode OBJECT-TYPE
+  SYNTAX        INTEGER { off(0), auto(1), unitAlarm(2), clear(3) }
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "RIP2 mode "
+  ::= { unitRip2 1 }
+
+
+unitRip2AlarmMetric OBJECT-TYPE
+  SYNTAX        Integer32 (0..16)
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "RIP2 alarm metric"
+  ::= { unitRip2 2 }
+
+
+unitRip2ClearMetric OBJECT-TYPE
+  SYNTAX        Integer32 (0..16)
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "RIP2 clear metric"
+  ::= { unitRip2 3 }
+
+
+unitRip2RouteTag OBJECT-TYPE
+  SYNTAX        Integer32 (0..65535)
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "RIP2 route tag"
+  ::= { unitRip2 4 }
+
+  
+unitRip2Interval OBJECT-TYPE
+  SYNTAX        Integer32 (5..60)
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "RIP2 update interval "
+  ::= { unitRip2 5 }
+
+  
+unitRip2AlarmHoldTime OBJECT-TYPE
+  SYNTAX        Integer32
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "RIP2 alarm hold time "
+  ::= { unitRip2 6 }  
+
+  
+unitRip2DestIp OBJECT-TYPE
+  SYNTAX        IpAddress
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "RIP2 destination ip adress "
+  ::= { unitRip2 7 }         
+
+
+unitRip2manualNextHop OBJECT-TYPE
+  SYNTAX        IpAddress
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "RIP2 manual seting for next hop "
+  ::= { unitRip2 8 }
+
+  
+unitRip2UseManualNextHop OBJECT-TYPE
+  SYNTAX        INTEGER {disable(0), enable(1)}
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "RIP2 mode "
+  ::= { unitRip2 9 }
+
+  
+unitRip2Alarm  OBJECT-TYPE
+  SYNTAX        Integer32
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "RIP2 alarm "
+  ::= { unitRip2 10 } 
+
+  
+unitRip2TxCount  OBJECT-TYPE
+  SYNTAX        Integer32
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "RIP2 ip transmit count "
+  ::= { unitRip2 11 }
+
+  
+unitRip2Metric  OBJECT-TYPE
+  SYNTAX        Integer32
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "RIP2 metric"
+  ::= { unitRip2 12 }
+
+  
+unitRip2NextHop  OBJECT-TYPE
+  SYNTAX        IpAddress
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "RIP2 next hop ip address "
+  ::= { unitRip2 13 }
+
+
+unitRip2TxTimer  OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "RIP2 transmit timer "
+  ::= { unitRip2 14 }
+
+  
+unitRip2HoldTimer  OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "RIP2 hold timer "
+  ::= { unitRip2 15 } 
+
+
+unitSerialNumber OBJECT-TYPE
+  SYNTAX        Integer32
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Serial number of the unit."
+   ::= { unitObjects 10 }
+
+
+unitSoftwareVersion OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Software version of the unit."
+  ::= { unitObjects 11 }
+
+
+unitSoftwareBuildTime OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Build time of the software in the unit."
+   ::= { unitObjects 12 }
+
+
+unitTemperature OBJECT-TYPE
+  SYNTAX        Integer32
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Internal temperature in degrees Celsius (centigrades) measured in the unit."
+  ::= { unitObjects 13 }
+
+
+unitDelayedReset OBJECT-TYPE
+  SYNTAX        Integer32 (1..6000)
+  UNITS         "ms"
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "Set time for device reset (time <= 6000 ms). After time has elapsed, the device
+                 will do a cold start, resetting itself. This parameter cannot be read."
+  ::= { unitObjects 14 }
+
+
+unitOldAlarmStatus OBJECT-TYPE
+  SYNTAX        AlarmStatus
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "This object normally contains the same value as the unitAlarmStatus object.
+                 It is intended for use in the unitAlarmStatusChanged trap, where the value
+                 of this object indicates the previous value of unitAlarmStatus."
+  ::= { unitObjects 15 }
+
+
+unitFabricationCode OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Fabrication code of the unit."
+  ::= { unitObjects 16 }
+
+
+unitActivateConfiguration OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "Activates a pre-stored configuration in the unit, identified by a configuration number.
+                 The unit must support multiple configurations in order to support this parameter.
+                 A configuration corresponding to this number must be stored in the unit before using 
+                 this variable. If an unknown configuration number is set, an error will be reported.
+                 Reading this value returns the last set configuration number."
+  ::= { unitObjects 17 }
+
+--
+-- Define 'short-form" version of Current Alarms Table
+--
+
+unitShortCurrAlarmTable  OBJECT-TYPE
+  SYNTAX        SEQUENCE OF UnitShortCurrAlarmEntry
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "This table is a 'short' version of the unitCurrAlarmTable.
+                 The table contains currently active alarms in the unit, but does not export any
+                 information about subi3 values. The size of this table will therefore be shorter
+                 than the unitCurrAlarmTable and faster to retrieve."
+  ::= { unitObjects 20 }
+
+
+unitShortCurrAlarmEntry  OBJECT-TYPE
+  SYNTAX        UnitShortCurrAlarmEntry
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "An entry in the unitShortCurrAlarmTable."
+  INDEX         { unitShortCurrAlarmIndex }
+  ::= { unitShortCurrAlarmTable 1 }
+
+
+UnitShortCurrAlarmEntry ::= SEQUENCE {
+   unitShortCurrAlarmIndex      Uint32,
+   unitShortCurrAlarmType       AlarmType,
+   unitShortCurrAlarmId         Uint32,
+   unitShortCurrAlarmName       DisplayString,
+   unitShortCurrAlarmSeverity   AlarmStatus,   
+   unitShortCurrAlarmSubId1     Uint32,
+   unitShortCurrAlarmSubId2     Uint32,
+   unitShortCurrAlarmSourceText DisplayString,
+   unitShortCurrAlarmDetails    DisplayString,
+   unitShortCurrAlarmOnTime     DateAndTime
+}
+
+
+unitShortCurrAlarmIndex  OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "This is the index to the current alarms table."
+  ::= { unitShortCurrAlarmEntry 1 }
+
+
+unitShortCurrAlarmType OBJECT-TYPE
+   SYNTAX       AlarmType
+   MAX-ACCESS   read-only
+   STATUS       current
+   DESCRIPTION  "The type of alarm."
+   ::= { unitShortCurrAlarmEntry 2 }
+
+
+unitShortCurrAlarmId OBJECT-TYPE
+   SYNTAX       Uint32
+   MAX-ACCESS   read-only
+   STATUS       current
+   DESCRIPTION  "Alarm identification number."
+   ::= { unitShortCurrAlarmEntry 3 }
+
+
+unitShortCurrAlarmName  OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The name of the alarm type in this entry."
+  ::= { unitShortCurrAlarmEntry 4 }
+
+
+unitShortCurrAlarmSeverity OBJECT-TYPE
+  SYNTAX        AlarmStatus
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Severity on the alarm"
+   ::= { unitShortCurrAlarmEntry 5 } 
+
+
+unitShortCurrAlarmSubId1 OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "First alarm sub identification number"
+  ::= { unitShortCurrAlarmEntry 6 }
+
+
+unitShortCurrAlarmSubId2 OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Second alarm sub identification number"
+  ::= { unitShortCurrAlarmEntry 7 }
+
+
+unitShortCurrAlarmSourceText   OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Name assigned by internal module that triggered the alarm instance"
+   ::= { unitShortCurrAlarmEntry 8 }
+
+
+unitShortCurrAlarmDetails OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Details about the current alarm. The field may be empty."
+  ::= { unitShortCurrAlarmEntry 9 }
+
+
+unitShortCurrAlarmOnTime OBJECT-TYPE
+  SYNTAX        DateAndTime
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The time the alarm was activated."
+  ::= { unitShortCurrAlarmEntry 10 }
+
+
+---
+--- Define Event history table
+---
+
+unitEventHistoryTable  OBJECT-TYPE
+  SYNTAX        SEQUENCE OF UnitEventHistoryEntry
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "This table contains detailed information about the last 20 event traps (unitAlarmAsserted,
+                 unitAlarmCleared and unitEvent) sent by the unit."
+  ::= { unitObjects 21 }
+
+
+unitEventHistoryEntry  OBJECT-TYPE
+  SYNTAX        UnitEventHistoryEntry
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "An entry in the unitEventHistoryTable."
+  INDEX         { unitEventIndex }
+  ::= { unitEventHistoryTable 1 }
+
+
+UnitEventHistoryEntry ::= SEQUENCE {
+  unitEventIndex        CircularLogIndex,
+  unitEventObjectId     OBJECT IDENTIFIER,
+  unitEventSeverity     AlarmStatus,
+  unitEventAlarmType    AlarmType,
+  unitEventAlarmId      Uint32,
+  unitEventAlarmName    DisplayString,
+  unitEventRefNumber    Uint32,
+  unitEventSubId1       Uint32,
+  unitEventSubId2       Uint32,
+  unitEventSubId3       Uint32,
+  unitEventSourceText   DisplayString,
+  unitEventSubId3Label  DisplayString,
+  unitEventDetails      DisplayString,
+  unitEventTime         DateAndTime
+}
+
+
+unitEventIndex  OBJECT-TYPE
+  SYNTAX        CircularLogIndex
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "This is the index for the entries in the table."
+  ::= { unitEventHistoryEntry 1 }
+
+
+unitEventObjectId OBJECT-TYPE
+  SYNTAX        OBJECT IDENTIFIER
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The object identifier of the trap that occupies this history entry."
+  ::= { unitEventHistoryEntry 2 }
+
+
+unitEventSeverity   OBJECT-TYPE
+  SYNTAX        AlarmStatus
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Severity of the alarm"
+   ::= { unitEventHistoryEntry 3 }
+
+
+unitEventAlarmType  OBJECT-TYPE
+  SYNTAX        AlarmType
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The alarm type of this event."
+  ::= { unitEventHistoryEntry 4 }
+
+  
+unitEventAlarmId  OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "A unique alarm ID (number) for this event type. The available alarm IDs
+                 are product-dependent."
+  ::= { unitEventHistoryEntry 5 }
+
+
+unitEventAlarmName  OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The default alarm name. This is a fixed text string that 
+                 corresponds with exactly one, unique alarm ID."
+  ::= { unitEventHistoryEntry 6 }
+
+
+unitEventRefNumber OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The reference number makes it easy to match a unitAlarmCleared trap 
+                 with the corresponding unitAlarmAsserted trap. It is set to zero if it 
+                 is not used. All unitEvent traps will set this field to zero."
+  ::= { unitEventHistoryEntry 7 }
+
+
+unitEventSubId1   OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "A number identifying the source of an alarm event. When using multiple modules
+                 in a chassis, the number is used to indicate the module that generated the alarm. For
+                 single-module products, it is typically set to 1."
+  ::= { unitEventHistoryEntry 8 }
+
+
+unitEventSubId2   OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "A number further identifying the source of an alarm event. It is typically
+                 used to indicate the port an alarm event is raised for within a module."
+   ::= { unitEventHistoryEntry 9 }
+
+
+unitEventSubId3   OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "A number that goes beyound unitEventSubId2 in identifying the alarm source. The usage
+                 of this number is alarm specific. It is set to zero if it is not used."
+  ::= { unitEventHistoryEntry 10 }
+
+
+unitEventSourceText   OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "This string contains a textual description of the source of this alarm. It is typically
+                 used to indicate a port name or another internal entity. It can be viewed as a
+                 textual description of unitEventSubId1 and unitEventSubId2 values."
+  ::= { unitEventHistoryEntry 11 }
+
+
+unitEventSubId3Label   OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "This field is set for events that utilizes the unitEventSubId3 field. It gives a hint
+                 on what the unitEventSubId3 number represents. If this string is empty, it indicates that
+                 the unitEventSubId3 field is not used."
+  ::= { unitEventHistoryEntry 12 }
+
+
+unitEventDetails   OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Optional text string that may contain more details regarding the 
+                 alarm event."
+  ::= { unitEventHistoryEntry 13 }
+
+
+unitEventTime OBJECT-TYPE
+  SYNTAX        DateAndTime
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The time the event was sent."
+  ::= { unitEventHistoryEntry 14 }
+
+
+--
+-- Virtual relays
+--
+
+unitVirtualRelays OBJECT IDENTIFIER ::= { unitObjects 22 }
+
+unitVirRelMask OBJECT-TYPE
+  SYNTAX        Uint32
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Mask with virtual relay status bits. LSB=virtual relay 0, bit 15=virtual relay 15.
+                        Ex: 0x00008003 means virtual relays 0,1  and 15 are active, all others are inactive"
+  ::= { unitVirtualRelays 1 }
+
+               
+               
+unitTimeSettings OBJECT IDENTIFIER ::= { unitObjects 27 }  
+           
+unitLocalTime OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Current local time on the unit."
+  ::= { unitTimeSettings 1 }
+
+
+unitTimeZone OBJECT-TYPE
+  SYNTAX        Integer32 (-11..12)
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "Current timezone offset in hours from UTC on unit (-11 <= tz <= 12)."
+  ::= { unitTimeSettings 2 }
+
+unitDstEnabled OBJECT-TYPE
+  SYNTAX        TruthValue
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "Daylight savings adjustment enabled when true."
+  ::= { unitTimeSettings 3 }
+  
+  
+unitDstType OBJECT-TYPE
+  SYNTAX        Uint32 (0..3)
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "Daylight savings mode in use (0 - Europe, 1 - USA, 
+                 2 - Manual set date, 3 - Manual set recurring dates)"
+  ::= { unitTimeSettings 4 }
+      
+unitDstOffset OBJECT-TYPE
+  SYNTAX        Uint32 (0..360)
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "Number of minutes to set clock forward during daylight savings time period ( 0 <= offset <=360)"
+  ::= { unitTimeSettings 5 }       
+             
+             
+unitDstSpring OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Current set spring date for daylight saving adjustment."
+  ::= { unitTimeSettings 6 }
+
+
+unitDstAutumn OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Currently set autumn date to adjust back from daylight saving."
+  ::= { unitTimeSettings 7 }
+  
+  
+unitDstTimeleft OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Time left until next daylight savings time adjustment."
+  ::= { unitTimeSettings 8 }
+  
+  
+unitIsDst OBJECT-TYPE
+  SYNTAX        TruthValue
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Local time is in summer time when true, winter time when false."
+  ::= { unitTimeSettings 9 }
+
+
+unitDstManualSpring OBJECT-TYPE
+  SYNTAX        DisplayString 
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "Manual date mode autumn time setting. Given in the format 'YYYY-MM-DD hh:mm:ss'. Local times will be adjusted for"
+  ::= { unitTimeSettings 10 }    
+  
+unitDstManualAutumn  OBJECT-TYPE
+  SYNTAX        DisplayString 
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "Manual date mode autumn time setting. Given in the format 'YYYY-MM-DD hh:mm:ss'. Local times will be adjusted for"
+  ::= { unitTimeSettings 11 }   
+
+unitDstRecurringSpring  OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "The rule set for recurring daylight savings mode. Inputs should be in the form of a string
+                like 'First-Sun-Jan 02:00', where the first parameter can be substituted (with Second, Third, Fourth and Last).
+                The weekday and month in the next parameters are given as three letter (Mon = Monday, Feb = February, etc). The time
+                is given in 24 hour format, without seconds"
+  ::= { unitTimeSettings 12 }    
+
+unitDstRecurringAutumn  OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "The rule set for recurring daylight savings mode. Inputs should be in the form of a string
+                like 'First-Sun-Jan 02:00', where the first parameter can be substituted (with Second, Third, Fourth and Last).
+                The weekday and month in the next parameters are given as three letter (Mon = Monday, Feb = February, etc). The time
+                is given in 24 hour format, without seconds"
+  ::= { unitTimeSettings 13 }
+
+--
+-- VLAN table
+--
+
+unitVlanTable  OBJECT-TYPE
+  SYNTAX       SEQUENCE OF UnitVlanEntry
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION  "Table that contains VLAN settings and status. The table is used to control various VLAN
+                properties. The table also allows manipulation of the VLAN table using the unitVlanRowStatus
+                object." 
+::= { unitObjects 23 }
+
+
+unitVlanEntry OBJECT-TYPE
+  SYNTAX      UnitVlanEntry
+  MAX-ACCESS  not-accessible
+  STATUS      current
+  DESCRIPTION "An entry in the UnitVlanTable."
+  INDEX       { unitIfIndex, unitVlanIndex }
+::= { unitVlanTable 1 }
+
+
+UnitVlanEntry ::= SEQUENCE {
+  unitIfIndex                         Integer32, 
+  unitVlanIndex                       Integer32, 
+  unitVlanName                        DisplayString,
+  unitVlanLabel                       DisplayString, 
+  unitVlanId                          Integer32,
+  unitVlanInbandEnabled               TruthValue,
+  unitVlanDataEnabled                 TruthValue,
+  unitVlanPingEnabled                 TruthValue,
+  unitVlanIpAddress                   IpAddress,
+  unitVlanGwAddress                   IpAddress,
+  unitVlanNetMask                     IpAddress,
+  unitVlanMcRouterAddress             IpAddress,
+  unitVlanPri                         Integer32,
+  unitVlanRowStatus                   RowStatus,    
+  unitVlanEnable                      TruthValue 
+}
+
+unitIfIndex OBJECT-TYPE
+  SYNTAX       Integer32 (1..65536)
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION "This index is used to identify a given interface."
+  ::= { unitVlanEntry 1 }
+
+
+unitVlanIndex OBJECT-TYPE
+  SYNTAX       Integer32 (1..4094)
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION "This index is used to identify the VLAN for a given interface."
+  ::= { unitVlanEntry 2 }
+         
+         
+unitVlanName OBJECT-TYPE
+  SYNTAX       DisplayString
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The VLAN name."
+  ::= { unitVlanEntry 3 }
+
+
+unitVlanLabel OBJECT-TYPE
+  SYNTAX       DisplayString
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The textual description of the VLAN name."
+  ::= { unitVlanEntry 4 }
+
+
+unitVlanId OBJECT-TYPE
+  SYNTAX       Integer32
+  MAX-ACCESS   read-only
+  STATUS       current
+  DESCRIPTION  "The VLAN id."
+  ::= { unitVlanEntry 5 }
+
+
+unitVlanInbandEnabled OBJECT-TYPE
+  SYNTAX       TruthValue
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "Management traffic is allowed when true."
+  ::= { unitVlanEntry 6 }
+
+
+unitVlanDataEnabled OBJECT-TYPE
+  SYNTAX       TruthValue
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "Data traffic is allowed when true."
+  ::= { unitVlanEntry 7 }
+
+
+unitVlanPingEnabled OBJECT-TYPE
+  SYNTAX       TruthValue
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "Ping traffic is allowed when true."
+  ::= { unitVlanEntry 8 }
+
+
+unitVlanIpAddress OBJECT-TYPE
+  SYNTAX       IpAddress
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "The VLAN interface IP address."
+  ::= { unitVlanEntry 9 }
+
+
+unitVlanGwAddress OBJECT-TYPE
+  SYNTAX       IpAddress
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "The VLAN interface gateway address."
+  ::= { unitVlanEntry 10 }
+
+
+unitVlanNetMask OBJECT-TYPE
+  SYNTAX       IpAddress
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "The VLAN interface net mask."
+  ::= { unitVlanEntry 11 }
+
+
+unitVlanMcRouterAddress OBJECT-TYPE
+  SYNTAX       IpAddress
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "The VLAN interface multicast router address."
+  ::= { unitVlanEntry 12 }
+
+
+unitVlanPri OBJECT-TYPE
+  SYNTAX       Integer32
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "The VLAN priority."
+  ::= { unitVlanEntry 13 }
+
+
+unitVlanRowStatus OBJECT-TYPE
+  SYNTAX       RowStatus
+  MAX-ACCESS   read-create
+  STATUS       current
+  DESCRIPTION  "Status variable that allows insertion/deletion of entries in the VLAN table. Note
+                that the only supported write values for this variable are destroy and createAndGo."
+  ::= { unitVlanEntry 14 }
+
+
+unitVlanEnable OBJECT-TYPE
+  SYNTAX       TruthValue
+  MAX-ACCESS   read-write
+  STATUS       current
+  DESCRIPTION  "When true the interface is enabled."
+  ::= { unitVlanEntry 15 }
+
+
+--
+-- Define unit address table
+--
+
+unitAddressTable  OBJECT-TYPE
+  SYNTAX       SEQUENCE OF UnitAddressEntry
+  MAX-ACCESS   not-accessible
+  STATUS       current
+  DESCRIPTION  "Table that contains IP address settings and status. Row insertion and
+                deletion is not supported."
+::= { unitObjects 24 }
+
+
+unitAddressEntry OBJECT-TYPE
+  SYNTAX      UnitAddressEntry
+  MAX-ACCESS  not-accessible
+  STATUS      current
+  DESCRIPTION "An entry in the UnitAddressTable."
+  INDEX       { ifIndex }
+::= { unitAddressTable 1 }
+
+
+UnitAddressEntry ::= SEQUENCE {
+  unitAddressAddr                     IpAddress, 
+  unitAddressNetMask                  IpAddress, 
+  unitAddressGateway                  IpAddress
+}
+
+unitAddressAddr OBJECT-TYPE
+    SYNTAX     IpAddress
+    MAX-ACCESS read-write
+    STATUS     current
+    DESCRIPTION
+           "The IP address to which this entry's addressing information
+            pertains.  This is an IPv4 address type."
+    ::= { unitAddressEntry 1 }
+
+unitAddressNetMask OBJECT-TYPE
+    SYNTAX     IpAddress
+    MAX-ACCESS read-write
+    STATUS     current
+    DESCRIPTION
+           "The subnet mask to which this entry's addressing information
+            pertains.  This is an IPv4 address type."
+    ::= { unitAddressEntry 2 }
+
+unitAddressGateway OBJECT-TYPE
+    SYNTAX     IpAddress
+    MAX-ACCESS read-write
+    STATUS     current
+    DESCRIPTION
+           "The default gateway to which this entry's addressing information
+            pertains.  This is an IPv4 address type."
+    ::= { unitAddressEntry 3 }
+
+--
+-- Next Available index
+--
+
+unitTrapDestNextAvailableTableIdx OBJECT-TYPE
+  SYNTAX        Integer32
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "Index position for the next available slot in the IP destinations table."
+   ::= { unitObjects 25 }
+   
+
+--
+-- Inventory ID
+--
+
+unitInventoryID OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "This is the user supplied inventory ID of the box."
+  ::= { unitObjects 26 }
+
+
+
+
+
+--
+-- Define conformance groups
+--
+
+unitCompliances OBJECT IDENTIFIER ::= { unitConformance 1 } 
+unitGroups      OBJECT IDENTIFIER ::= { unitConformance 2 }
+
+
+unitMainGroup OBJECT-GROUP
+  OBJECTS {
+    unitProductName,
+    unitDeviceName,
+    unitSerialNumber,
+    unitTemperature,
+    unitSoftwareVersion,
+    unitSoftwareBuildTime,
+    unitDelayedReset,
+    unitFabricationCode,
+    unitInventoryID,
+    unitLocalTime,
+    unitTimeZone,
+    unitDstEnabled,
+    unitDstType,
+    unitDstOffset,
+    unitDstSpring,
+    unitDstAutumn,
+    unitDstTimeleft,
+    unitIsDst,
+    unitDstManualSpring,
+    unitDstManualAutumn,
+    unitDstRecurringSpring,
+    unitDstRecurringAutumn
+  }
+  STATUS current
+  DESCRIPTION "This is the main group. All devices that support this MIB 
+               must implement these objects."
+::= { unitGroups 1 }
+
+
+unitAlarmGroup OBJECT-GROUP
+  OBJECTS {
+    unitAlarmStatus,
+    unitOldAlarmStatus,
+    
+    unitCurrAlarmId,
+    unitCurrAlarmSubId1,
+    unitCurrAlarmSubId2,
+    unitCurrAlarmName,
+    unitCurrAlarmSourceText,
+    unitCurrAlarmSeverity,
+    unitCurrAlarmSubId3,
+    unitCurrAlarmDetails,
+    unitCurrAlarmRefNumber,
+    unitCurrAlarmType,
+    unitCurrAlarmOnTime,
+
+    unitShortCurrAlarmId,
+    unitShortCurrAlarmSubId1,
+    unitShortCurrAlarmSubId2,
+    unitShortCurrAlarmName,
+    unitShortCurrAlarmType,
+    unitShortCurrAlarmSourceText,
+    unitShortCurrAlarmSeverity,
+    unitShortCurrAlarmDetails,
+    unitShortCurrAlarmOnTime,
+
+    unitEventObjectId,
+    unitEventSeverity,
+    unitEventAlarmType,
+    unitEventAlarmId,
+    unitEventAlarmName,
+    unitEventRefNumber,
+    unitEventSubId1,
+    unitEventSubId2,
+    unitEventSubId3,
+    unitEventSourceText,
+    unitEventSubId3Label,
+    unitEventDetails,
+    unitEventTime,
+    
+    unitTrapDestIp,
+    unitTrapDestTableRowStatus,   
+    unitTrapDestNextAvailableTableIdx,
+
+    unitVirRelMask
+  }
+  STATUS current
+  DESCRIPTION "This group contains main alarm related objects."
+::= { unitGroups 2 }
+
+
+unitRip2Group OBJECT-GROUP
+  OBJECTS {
+    unitRip2Mode,
+    unitRip2AlarmMetric,
+    unitRip2ClearMetric,
+    unitRip2RouteTag,
+    unitRip2Interval,
+    unitRip2AlarmHoldTime,
+    unitRip2DestIp,
+    unitRip2manualNextHop,
+    unitRip2UseManualNextHop,
+    unitRip2Alarm,
+    unitRip2TxCount,
+    unitRip2Metric,
+    unitRip2NextHop,
+    unitRip2TxTimer,
+    unitRip2HoldTimer
+  }
+  STATUS current
+  DESCRIPTION "This is an optional group containing RIP-2 related config settings.
+               It may be supported by the devices that do transmission of video/audio 
+               over IP networks."
+::= { unitGroups 3 }
+
+
+unitLegacyNotificationGroup NOTIFICATION-GROUP
+  NOTIFICATIONS {
+    unitTrapAlarmCleared,
+    unitTrapAlarmIndeterminate,
+    unitTrapAlarmWarning,
+    unitTrapAlarmMinor,
+    unitTrapAlarmMajor,
+    unitTrapAlarmCritical,
+    unitEventConfigChange
+  }
+  STATUS deprecated
+  DESCRIPTION "This is the group of legacy TRAP messages. Support for these traps may be 
+               removed in future product versions."
+::= { unitGroups 4 }
+
+
+unitNotificationGroup NOTIFICATION-GROUP
+  NOTIFICATIONS {
+    unitAlarmStatusChanged,
+    unitAlarmAsserted,
+    unitAlarmCleared,
+    unitEvent,
+    unitDetailedAlarmAsserted,
+    unitDetailedAlarmCleared,
+    unitDetailedEvent
+  }
+  STATUS current
+  DESCRIPTION "This group contains the updated SNMPv2 NOTIFICATIONS that eventually will be 
+               supported by all products. This group replaces the traps defined in the 
+               unitLegacyNotificationGroup."
+::= { unitGroups 5 }
+
+
+unitDeprecatedGroup OBJECT-GROUP
+  OBJECTS {
+    unitTrapHistorySequence,
+    unitTrapHistoryRefNumber,
+    unitTrapHistoryAlarmId,
+    unitTrapHistorySubId1,
+    unitTrapHistorySubId2,
+    unitTrapHistoryAlarmName,
+    unitTrapHistorySourceText,
+    unitTrapHistorySeverity,
+    unitTrapHistoryDetails,
+    unitTrapHistorySubId3,
+    unitEventConfigChangeIndex,
+    unitEventConfigChangeText
+  }
+
+  STATUS deprecated
+  DESCRIPTION  "The objects in this group are deprecated and may not be supported in 
+                future product versions."
+::= { unitGroups 6 }
+
+
+unitOptionalGroup OBJECT-GROUP
+  OBJECTS {
+    unitActivateConfiguration
+  }
+  STATUS current
+  DESCRIPTION  "Objects in this group may be supported by some devices."
+::= { unitGroups 7 }
+     
+     
+unitVlanGroup OBJECT-GROUP
+  OBJECTS {
+      unitVlanName,
+      unitVlanLabel,
+      unitVlanId,
+      unitVlanInbandEnabled,
+      unitVlanDataEnabled,
+      unitVlanPingEnabled,
+      unitVlanIpAddress,
+      unitVlanGwAddress,
+      unitVlanNetMask,
+      unitVlanMcRouterAddress,
+      unitVlanPri,
+      unitVlanRowStatus,
+      unitVlanEnable           
+  }
+  STATUS current
+  DESCRIPTION  "Objects in this group may be supported by some devices."
+::= { unitGroups 8 }
+
+unitAddressGroup OBJECT-GROUP
+  OBJECTS {
+      unitAddressAddr,
+      unitAddressNetMask,
+      unitAddressGateway
+  }
+  STATUS current
+  DESCRIPTION "Objects in this group may be supported by some devices."
+::= { unitGroups 9 }
+
+vigwUnitMIBCompliance MODULE-COMPLIANCE 
+  STATUS        current
+  DESCRIPTION   "The compliance statement for the vigwUnitMIB module."
+
+  MODULE     -- This module
+
+    MANDATORY-GROUPS { unitMainGroup, unitAlarmGroup, unitNotificationGroup }
+
+    GROUP         unitRip2Group
+    DESCRIPTION   "This optional group may be supported by IP video gateway products."
+
+    GROUP         unitOptionalGroup
+    DESCRIPTION   "Objects in this group may be supported by some devices."
+
+    GROUP         unitVlanGroup
+    DESCRIPTION   "Objects in this group may be supported by some devices."
+
+    GROUP         unitAddressGroup
+    DESCRIPTION   "Objects in this group may be supported by some devices."
+
+  ::= { unitCompliances 1 }
+
+
+END
+
+

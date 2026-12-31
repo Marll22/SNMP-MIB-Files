@@ -1,3 +1,4 @@
+-- LibreNMS: fix syntax error (BITS without named bits)
 -- ZyXEL Communications Corporation
 -- Private Enterprise MIB definition
 
@@ -345,11 +346,10 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
 
     IMPORTS
 
-	enterprises, IpAddress, TimeTicks
+	enterprises
 		FROM RFC1155-SMI
-	OBJECT-TYPE, Counter64, Counter32, Gauge32, Unsigned32, Integer32, NOTIFICATION-TYPE          
-		, MODULE-IDENTITY
-        FROM SNMPv2-SMI
+	OBJECT-TYPE, Counter64, Counter32, Gauge32, Integer32, Unsigned32, IpAddress, NOTIFICATION-TYPE          
+		FROM SNMPv2-SMI
 	DisplayString, PhysAddress, ifIndex
 		FROM RFC1213-MIB
 	RowStatus, TEXTUAL-CONVENTION
@@ -461,9 +461,9 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
 	voip		OBJECT IDENTIFIER ::= { ies5000 16 }
 	ima			OBJECT IDENTIFIER ::= { ies5000 17 }
     
--- ========================================
+----------------------------------------
 -- acl
--- ========================================
+----------------------------------------
 
 	dhcp		OBJECT IDENTIFIER ::= { acl 1 }
 	dot1x		OBJECT IDENTIFIER ::= { acl 2 }
@@ -493,9 +493,10 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
 	arpInspection 	OBJECT IDENTIFIER ::= { acl 17 }
 	macFF 			OBJECT IDENTIFIER ::= { acl 18 }
 	dhcpv6  		OBJECT IDENTIFIER ::= { acl 19 }
--- ====================
+	bpductrl  		OBJECT IDENTIFIER ::= { acl 20 }
+--------------------
 -- DHCP Relay
--- ====================
+--------------------
 
         dhcpRelayEnable OBJECT-TYPE
         SYNTAX  INTEGER {
@@ -538,8 +539,10 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
         		dhcpRelay82RowStatus		RowStatus,
         		dhcpRelay82Suboption2Enable	INTEGER,
         		dhcpRelay82Suboption2Info	DisplayString,
-        		dhcpRelay82Option82Mode		INTEGER
-           	}
+        		dhcpRelay82Option82Mode		INTEGER, 
+        		dhcpRelay82LineCharEnable	INTEGER,
+        		dhcpRelay82LineCharMode	INTEGER
+        	}
            
         dhcpRelay82PrimaryServer OBJECT-TYPE
         SYNTAX IpAddress
@@ -572,8 +575,8 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
 
 	dhcpRelay82Enable OBJECT-TYPE
         SYNTAX  INTEGER {
-			relayEnable-option82Enable(1),
-			relayDisable-option82Enable(2),
+			relayEnable_option82Enable(1),
+			relayDisable_option82Enable(2),
 			disable(3)
 		}
         MAX-ACCESS read-create
@@ -643,8 +646,31 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
         STATUS current
         DESCRIPTION
 		""
-        ::= { dhcpRelay82Entry 10 }
+        ::= { dhcpRelay82Entry 10 } 
         
+    dhcpRelay82LineCharEnable OBJECT-TYPE
+        SYNTAX  INTEGER {
+			enable(1),
+			disable(2)
+		}
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+		"Enable/disable option 82 sub-option line characteristic information."
+        ::= { dhcpRelay82Entry 11 }  
+    
+    dhcpRelay82LineCharMode OBJECT-TYPE
+        SYNTAX  INTEGER {
+			rate(1),
+			full(2)
+		}
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+		"rate: only bitrate information.
+		full: full line characteristic information."
+        ::= { dhcpRelay82Entry 12 }
+          	     
         
 	dhcpRelayInfo OBJECT-TYPE
         SYNTAX DisplayString (SIZE (0..23))
@@ -680,12 +706,49 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
 	STATUS current
 	DESCRIPTION
 		"Enable/disable system to check option82 in DHCP packets from DHCP server."
-	::= { dhcp 6 }
+	::= { dhcp 6 }       
+		
+	-- dhcp realy option82 Port Table
 
+	dhcprelay82PortTable OBJECT-TYPE
+	SYNTAX SEQUENCE OF DhcpRelay82PortEntry
+	MAX-ACCESS not-accessible
+	STATUS current
+	DESCRIPTION
+		"This table includes dhcprelay82 port configuration."
+	::= { dhcp 7 }
+
+	dhcprelay82PortEntry OBJECT-TYPE
+        SYNTAX DhcpRelay82PortEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+		"An entry in dhcprelay82PortTable."
+        INDEX { ifIndex }
+        ::= { dhcprelay82PortTable 1 }
+
+        DhcpRelay82PortEntry ::=
+        	SEQUENCE {
+			option82policy	  	INTEGER
+			}			
+			
+		option82policy OBJECT-TYPE
+        SYNTAX INTEGER {
+        		drop(0),
+        		replace(1),
+        		keep(2)
+         	}
+        MAX-ACCESS read-write
+        STATUS current
+        DESCRIPTION
+		"replace: Replace the original relay information when a DHCP message that already contains one.
+		keep: Keep the original relay information when a DHCP message that already contains one.
+		drop: Drop the packet when a DHCP message that already contains relay information."
+        ::= { dhcprelay82PortEntry 1 }     
 	
--- ====================
+--------------------
 -- 802.1x
--- ====================
+--------------------
 
 	dot1xEnable OBJECT-TYPE
 	SYNTAX 	INTEGER {
@@ -872,9 +935,9 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
                 "The object defines the 802.1x re-authentication period for batch setting."
          ::= { dot1xBatchSet 3 }
                  
--- ====================
+--------------------
 -- MAC Filter
--- ====================
+--------------------
 
 -- MAC Filter Port Table
 
@@ -1264,9 +1327,9 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
 	DESCRIPTION
 		"The row status of the entry."
 	::= { macFilterPerPVCMACEntry 4 }		         
--- ====================
+--------------------
 -- Packet Filter
--- ====================
+--------------------
 
         pktFilterPortTable OBJECT-TYPE
         SYNTAX SEQUENCE OF PktFilterPortEntry
@@ -1402,9 +1465,9 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
                 BIT 9: reject IP"
          ::= { pktFilterPerPVCEntry 3 }
 
--- ====================
+--------------------
 -- DHCP Snoop
--- ====================
+--------------------
 
 -- dhcpSnoopPortTable
 
@@ -1555,9 +1618,9 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
         DESCRIPTION
 		"Enable/disable DHCP server on subscriber port"
         ::= { dhcpSnoopLan2lanEntry 1 }          
--- ====================
+--------------------
 -- aclRule
--- ====================
+--------------------
 
 -- aclSetTable
 
@@ -1653,9 +1716,9 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
         	"Pass or drop the packet."
         ::= { aclNoMatchEntry 1 }
 
--- ====================
+--------------------
 -- PPPoE Agent
--- ====================
+--------------------
 
 -- pppoeAgentTable
 
@@ -1682,7 +1745,9 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
         		pppoeAgentEnable		INTEGER,
         		pppoeAgentInfo			DisplayString,
         		pppoeAgentRowStatus		RowStatus,
-        		pppoeAgentOptionMode		INTEGER
+        		pppoeAgentOptionMode		INTEGER,
+        		pppoeAgentLineCharEnable INTEGER,
+        		pppoeAgentLineCharMode INTEGER
            	}
 
 	pppoeAgentEnable OBJECT-TYPE
@@ -1697,7 +1762,7 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
         ::= { pppoeAgentEntry 1 }
                         
         pppoeAgentInfo OBJECT-TYPE
-        SYNTAX DisplayString (SIZE (0..23))
+        SYNTAX DisplayString (SIZE (0..32))
         MAX-ACCESS read-create
         STATUS current
         DESCRIPTION
@@ -1722,8 +1787,31 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
         STATUS current
         DESCRIPTION
 		""
-        ::= { pppoeAgentEntry 4 }
+        ::= { pppoeAgentEntry 4 }  
         
+  	pppoeAgentLineCharEnable OBJECT-TYPE
+        SYNTAX  INTEGER {
+			enable(1),
+			disable(2)
+		}
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+		"Enable/disable option 82 sub-option line characteristic information."
+        ::= { pppoeAgentEntry 5 }  
+    
+    pppoeAgentLineCharMode OBJECT-TYPE
+        SYNTAX  INTEGER {
+			rate(1),
+			full(2)
+		}
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+		"rate: only bitrate information.
+		full: full line characteristic information."
+        ::= { pppoeAgentEntry 6 }
+      
         
 	maxNumOfPppoeDhcpRelay82Conf OBJECT-TYPE
 	SYNTAX INTEGER
@@ -1741,9 +1829,9 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
 		"To configure the ASCII value of the delimiter character."
 	::= { pppoeAgent 3 }
         
--- ====================
+--------------------
 -- Downstream Broadcast
--- ====================
+--------------------
 
 -- dsBcastTable
 
@@ -1778,9 +1866,9 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
 		"Row status of the table entry."
         ::= { dsBcastEntry 1 }
 
--- ====================
+--------------------
 -- Upstream Broadcast
--- ====================
+--------------------
 
 	usBcastCtrlEnable OBJECT-TYPE
         SYNTAX INTEGER {
@@ -1802,9 +1890,9 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
 		""
         ::= { usBcast 2 }
 
--- ====================
+--------------------
 -- DSCP
--- ====================
+--------------------
 
 -- dscpMappingTable
 
@@ -1882,9 +1970,9 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
 		"Enable/disable DSCP."
 	::= { dscpPortEntry 1 } 
 	
--- ====================
+--------------------
 -- Subnet VLAN
--- ====================
+--------------------
 
         subnetvlanStatus OBJECT-TYPE
         SYNTAX  INTEGER {
@@ -2057,9 +2145,9 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
 		"Row status of the table entry."
         ::= { subnetvlanInetEntry 7 }
 	                
--- ====================
+--------------------
 -- Loopguard
--- ====================
+--------------------
                 
 	loopguardTable OBJECT-TYPE
         SYNTAX SEQUENCE OF LoopguardEntry
@@ -2115,9 +2203,9 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
 		"seconds"
         ::= { loopguardEntry 3 }
 
--- ====================
+--------------------
 -- usStorm
--- ====================
+--------------------
                 
 	usStormTable OBJECT-TYPE
         SYNTAX SEQUENCE OF UsStormEntry
@@ -2167,9 +2255,9 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
 		"0~1488096 pkt/s, -1 means no limit"
         ::= { usStormEntry 3 }   
 
--- ====================
+--------------------
 -- arpInspection 
--- ====================
+--------------------
                 
 	arpInspectionTable OBJECT-TYPE
         SYNTAX SEQUENCE OF ArpInspectionEntry
@@ -2206,9 +2294,9 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
 		"Enable/disable  arp inspection on the specified subscriber port."
         ::= { arpInspectionEntry 1 } 
 
--- ====================
+--------------------
 -- macFF 
--- ====================
+--------------------
 -- macFFStaticTable                
 	macFFStaticTable OBJECT-TYPE
         SYNTAX SEQUENCE OF MacFFStaticEntry
@@ -2403,9 +2491,9 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
         	macFFArpStatusSlotTable(1.3.6.1.4.1.890.1.5.13.5.13.23.2)"
         ::= { macFF 4 }
 
--- ====================
+--------------------
 -- dhcpv6 
--- ====================
+--------------------
 -- dhcpv6RelayTable                
 	dhcpv6RelayTable OBJECT-TYPE
         SYNTAX SEQUENCE OF Dhcpv6RelayEntry
@@ -2520,10 +2608,85 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
 		%blank: blank character
 		"
         ::= { dhcpv6RelayOptionEntry 3 }
+ 
+ -- dhcpv6RelayPortTable
+
+	dhcpv6RelayPortTable OBJECT-TYPE
+	SYNTAX SEQUENCE OF Dhcpv6RelayPortEntry
+	MAX-ACCESS not-accessible
+	STATUS current
+	DESCRIPTION
+		"This table includes dhcpv6relay port configuration."
+	::= { dhcpv6 3 }
+
+	dhcpv6RelayPortEntry OBJECT-TYPE
+        SYNTAX Dhcpv6RelayPortEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+		"An entry in dhcpv6RelayPortTable."
+        INDEX { ifIndex }
+        ::= { dhcpv6RelayPortTable 1 }
+
+        Dhcpv6RelayPortEntry ::=
+        	SEQUENCE {
+			dhcpv6RelayOptLdraPortPolicy	  	INTEGER
+			}			
+			
+		dhcpv6RelayOptLdraPortPolicy OBJECT-TYPE
+        SYNTAX INTEGER {
+        		drop(1),
+        		replace(2),
+        		keep(3),
+        		add(4)
+         	}
+        MAX-ACCESS read-write
+        STATUS current
+        DESCRIPTION
+		"drop: drop the packet when a DHCPv6 message that already contains relay-forward header.
+		replace: replace the original relay information when a DHCPv6 message that already contains one.
+		keep: keep the original relay information.
+		add: add relay information."
+        ::= { dhcpv6RelayPortEntry 1 }  
+--------------------
+-- bpduenable 
+--------------------         
+		bpduenableTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF BpduEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+        	"This table includes bpdu ctrl enable/disable for each port."
+        ::= { bpductrl 1 }    
+        
+        bpduEntry OBJECT-TYPE
+        SYNTAX BpduEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+		"An entry in bpduenableTable."
+        INDEX { ifIndex }
+        ::= { bpduenableTable 1 }         
+        
+        BpduEntry ::=
+       	SEQUENCE {
+			bpductrlenable	INTEGER
+          	}       
+        
+        bpductrlenable OBJECT-TYPE
+        SYNTAX  INTEGER {
+			enable(1),
+			disable(2)
+		}
+        MAX-ACCESS read-write
+        STATUS current
+        DESCRIPTION
+                "Enable/Disable BpduCtrl."
+         ::= { bpduEntry 1 }
                                                                                                                
--- ========================================
+----------------------------------------
 -- alarmconf
--- ========================================
+----------------------------------------
 
         alarmOps OBJECT-TYPE
         SYNTAX INTEGER
@@ -2703,6 +2866,7 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
                  
                  5001:cfmError
                  5003:lldpRemoteChange
+                 5004:macCount
                     
 				 6001: imaAlarmGroupStartupFe
 				 6002: imaAlarmGroupCfgAbort
@@ -2739,7 +2903,7 @@ ZYXEL-IES5000-MIB DEFINITIONS ::= BEGIN
 
         alarmConfFacility OBJECT-TYPE
         SYNTAX  INTEGER {
-        		local1(0),        
+        		local0(0),        
         		local1(1),
         		local2(2),
         		local3(3),
@@ -3188,9 +3352,9 @@ alarmTarget OBJECT-TYPE
                 "The description of the alarm."
         ::= { alarmHisEntry 14 }
                                                                                                            
--- ========================================
+----------------------------------------
 -- Alarm HisFilter 
--- ========================================
+----------------------------------------
 
 	alarmHisFilter 	OBJECT IDENTIFIER ::= { alarmconf 8 }
         
@@ -3205,9 +3369,9 @@ alarmTarget OBJECT-TYPE
     ::= { alarmHisFilter 1 }
         
                                                                                                            
--- ========================================
+----------------------------------------
 -- config
--- ========================================
+----------------------------------------
 
         configOps OBJECT-TYPE
         SYNTAX INTEGER
@@ -3222,9 +3386,9 @@ alarmTarget OBJECT-TYPE
 		"
         ::= { config 1 }
         
--- ========================================
+----------------------------------------
 -- diagnostic
--- ========================================
+----------------------------------------
 
 	loopback 				OBJECT IDENTIFIER ::= { diagnostic 1 }
 	ldm 					OBJECT IDENTIFIER ::= { diagnostic 2 }
@@ -3236,9 +3400,9 @@ alarmTarget OBJECT-TYPE
 	xdsl2ExtStatus			OBJECT IDENTIFIER ::= { diagnostic 8 }
 
 
--- ====================
+--------------------
 -- loopback
--- ====================
+--------------------
 
         loopbackTarget OBJECT-TYPE
         SYNTAX INTEGER
@@ -3285,9 +3449,9 @@ alarmTarget OBJECT-TYPE
 				::= { loopback 5 }
 
                 
--- ====================
+--------------------
 -- ldm
--- ====================
+--------------------
 
 	ldmTarget OBJECT-TYPE
 	SYNTAX INTEGER
@@ -3584,9 +3748,9 @@ alarmTarget OBJECT-TYPE
 		the sub-carrier group."
 	::= { ldm 32 }
 
--- ====================
+--------------------
 -- selt
--- ====================
+--------------------
 
 	seltTarget OBJECT-TYPE
 	SYNTAX INTEGER
@@ -3642,9 +3806,9 @@ alarmTarget OBJECT-TYPE
 		"The estimated loop length that selt result indicates."
 	::= { selt 6 }
 
--- ====================
+--------------------
 -- mlt
--- ====================
+--------------------
 
 	mltTarget OBJECT-TYPE
 	SYNTAX INTEGER
@@ -3698,7 +3862,7 @@ alarmTarget OBJECT-TYPE
         mltForce OBJECT-TYPE
         SYNTAX INTEGER {
         		force(1),
-        		not-force(2)
+        		not_force(2)
         	}
         MAX-ACCESS read-write
         STATUS current
@@ -4005,8 +4169,8 @@ alarmTarget OBJECT-TYPE
 	SYNTAX INTEGER {
 		yes(1),
         no(2),
-		test-failed(3),
-		no-result(4)
+		test_failed(3),
+		no_result(4)
 	}
 	MAX-ACCESS read-only
 	STATUS current
@@ -4055,11 +4219,11 @@ alarmTarget OBJECT-TYPE
 	
 	mltReceiverState OBJECT-TYPE
 	SYNTAX INTEGER{
-		on-hook(1),
-        off-hook(2),
+		on_hook(1),
+        off_hook(2),
         short(3),
         open(4),
-        not-measured(5)
+        not_measured(5)
 	}
 	MAX-ACCESS read-only
 	STATUS current
@@ -4241,12 +4405,12 @@ alarmTarget OBJECT-TYPE
         oamloopbackErrorStatus OBJECT-TYPE
         SYNTAX INTEGER{
         		ok(0),
-			alloc-fail(1),
-			loopback-command-timeout(2),
-			receive-packet-timeout(3),
-			receive-packet-error(4),
-			remote-state-error(5),
-			unknown-result(6)
+			alloc_fail(1),
+			loopback_command_timeout(2),
+			receive_packet_timeout(3),
+			receive_packet_error(4),
+			remote_state_error(5),
+			unknown_result(6)
 		}
 	MAX-ACCESS read-only
         STATUS current
@@ -4741,9 +4905,9 @@ alarmTarget OBJECT-TYPE
 		This object is supported by R5.02 and later versions."
 	::= { vdslldm 48 }
 
--- ====================
+--------------------
 -- imaOamF5Loopback
--- ====================
+--------------------
         
         imaOamF5LoopbackTargetGroupIndex OBJECT-TYPE
         SYNTAX INTEGER
@@ -4771,7 +4935,7 @@ alarmTarget OBJECT-TYPE
         
         imaOamF5LoopbackType OBJECT-TYPE
 		SYNTAX 	INTEGER {
-			end-to-end(1),
+			end_to_end(1),
 			segment(2)
 		}
 		MAX-ACCESS read-write
@@ -4806,9 +4970,9 @@ alarmTarget OBJECT-TYPE
 		::= { imaOamF5Loopback 7 }
  
  
--- ====================
+--------------------
 -- xdsl2ExtSCStatusTable
--- ====================
+--------------------
     xdsl2ExtSCStatusTable  OBJECT-TYPE
     SYNTAX      SEQUENCE  OF  Xdsl2ExtSCStatusEntry
     MAX-ACCESS  not-accessible
@@ -4854,9 +5018,9 @@ alarmTarget OBJECT-TYPE
     DEFVAL       { 2147483647 }
     ::= { xdsl2ExtSCStatusEntry 1 }  
 
--- ====================
+--------------------
 -- xdsl2ExtSCStatusBandTable
--- ====================
+--------------------
     xdsl2ExtSCStatusBandTable  OBJECT-TYPE
     SYNTAX      SEQUENCE  OF  Xdsl2ExtSCStatusBandEntry
     MAX-ACCESS  not-accessible
@@ -4904,12 +5068,12 @@ alarmTarget OBJECT-TYPE
         deleted or a new DELT process is initiated."
     DEFVAL       { 2147483646 }
     ::= { xdsl2ExtSCStatusBandEntry 1 }              	
--- ========================================
+----------------------------------------
 -- ipconf 
--- ========================================
--- ====================
+----------------------------------------
+--------------------
 -- staticRoute
--- ====================
+--------------------
 
 	staticRoute 	OBJECT IDENTIFIER ::= { ipconf 1 }
 
@@ -4998,9 +5162,9 @@ alarmTarget OBJECT-TYPE
         	deactivated by setting it to 'notInService'."
         ::= { staticRouteEntry 6 }
 
--- ====================
+--------------------
 -- staticIp
--- ====================
+--------------------
 
 	staticIp 	OBJECT IDENTIFIER ::= { ipconf 2 }
 
@@ -5065,9 +5229,9 @@ alarmTarget OBJECT-TYPE
 	Set value of staticIpOps to 2 to reload the real setting of IpTable on device now.
 	"
     ::= { staticIp 7 }       			        	
--- ========================================
+----------------------------------------
 -- lcm
--- ========================================
+----------------------------------------
 
 	numOfChassis OBJECT-TYPE
 	SYNTAX INTEGER
@@ -5199,34 +5363,35 @@ alarmTarget OBJECT-TYPE
 	SYNTAX	INTEGER {
 			unknown(1),
 			msc1000G(101),
-			alc1248G-51(102),
-			alc1248G-53(103),
-			slc1248G-22(104),
-			vlc1224G-41(105),
+			alc1248G_51(102),
+			alc1248G_53(103),
+			slc1248G_22(104),
+			vlc1224G_41(105),
 			msc1024G(106),
-			alc1272G-51(107),
-			vop1248G-61-SIP(108),
+			alc1272G_51(107),
+			vop1248G_61_SIP(108),
 			msc1000GA(109),
-			vlc1324G-51(110),
+			vlc1324G_51(110),
 			msc1224G(111),
-			vop1248G-61-H248(112),
-			vlc1348G-51(113),
-			elc1220G-55(114),
+			vop1248G_61_H248(112),
+			vlc1348G_51(113),
+			elc1220G_55(114),
 			msc1024GA(115),
-			vlc1324G-53(116),
-			ima1408G-81(117),
-			vlc1424G-56(118),
-			slc1348G-22(119),
-			vlc1348G-53(120),
-			alc1372G-51(121),
+			vlc1324G_53(116),
+			ima1408G_81(117),
+			vlc1424G_56(118),
+			slc1348G_22(119),
+			vlc1348G_53(120),
+			alc1372G_51(121),
 			msc1024GB(122), 
 			msc1224GB(123),
-			vop1372G-61-H248(124),
+			vop1372G_61_H248(124),
 			msc1024GC(125),
-			glc1320G-55(126),
-			vop1372G-61-SIP(127),
-			alc1348G-51C(128),
-			alc1348G-51C-H248(129)
+			glc1320G_55(126),
+			vop1372G_61_SIP(127),
+			alc1348G_51C(128),
+			alc1348G_51C_H248(129),
+			msc1224gc(130)
 		}
 	MAX-ACCESS read-only
 	STATUS current
@@ -5401,9 +5566,9 @@ alarmTarget OBJECT-TYPE
 		"Type of the MSC port."
 	::= { mscPortEntry 2 }
 
--- ========================================
+----------------------------------------
 -- multicast 
--- ========================================
+----------------------------------------
 
 	staticMulticast		OBJECT IDENTIFIER ::= { multicast 2 }
 	igmpFilter		OBJECT IDENTIFIER ::= { multicast 3 }
@@ -5536,9 +5701,9 @@ alarmTarget OBJECT-TYPE
 		"Enable/disable IGMP/MLD multicast group join/leave history logging."
 	::= { igmpHistoryEntry 1 }
 			
--- ====================
+--------------------
 --  staticMulticast
--- ====================
+--------------------
 
 -- mcastGroupTable
         		
@@ -5733,9 +5898,9 @@ alarmTarget OBJECT-TYPE
 		"The row status of the multicast group entry."
 	::= { mcastInetGroupEntry 5 }
 	
--- ====================
+--------------------
 --  igmpFilter
--- ====================
+--------------------
 
 	maxNumOfIgmpFilters OBJECT-TYPE
 	SYNTAX INTEGER
@@ -5910,9 +6075,9 @@ alarmTarget OBJECT-TYPE
                 "The IGMP filter name."
          ::= { igmpfilterBatchSet 3 }
 
--- ====================
+--------------------
 --  bandwidth
--- ====================
+--------------------
 
 	mcastDefaultBandwidth OBJECT-TYPE
 	SYNTAX INTEGER (1..100000)
@@ -6128,9 +6293,9 @@ alarmTarget OBJECT-TYPE
 		"The row status of the entry."
 	::= { mcastBwInetEntry 6 }
 	
--- ====================
+--------------------
 --  igmpCount
--- ====================
+--------------------
 
 -- igmpCountPortTable
 
@@ -6221,9 +6386,9 @@ alarmTarget OBJECT-TYPE
 		"The maximum allowed IGMP message count for a port."
         ::= { igmpMessageCountPortEntry 2 }
         	
--- ====================
+--------------------
 --  mvlan
--- ====================
+--------------------
 
 	maxNumOfMvlan OBJECT-TYPE
 	SYNTAX INTEGER
@@ -6439,9 +6604,9 @@ alarmTarget OBJECT-TYPE
 	::= { mvlan 5 }
 	
 	
--- ====================
+--------------------
 --  queryVid
--- ====================
+--------------------
 
 	maxNumOfQryVid OBJECT-TYPE
 	SYNTAX INTEGER
@@ -6530,9 +6695,9 @@ alarmTarget OBJECT-TYPE
 	::= { qryVidStatusEntry 1 }
 
 	        							                                	
--- ========================================
+----------------------------------------
 -- port
--- ========================================
+----------------------------------------
 	
 	adslPort		OBJECT IDENTIFIER ::= { port 2 }
 	shdslPort		OBJECT IDENTIFIER ::= { port 3 }
@@ -6603,9 +6768,9 @@ alarmTarget OBJECT-TYPE
         ::= { subrPortEntry 3 }
 
                           
--- ====================
+--------------------
 --  adslPort
--- ====================
+--------------------
 
 -- ADSL Line Table
 
@@ -6794,7 +6959,7 @@ alarmTarget OBJECT-TYPE
         adslLineConfAturInp OBJECT-TYPE
         SYNTAX  INTEGER {
         		zero(1),
-        		zero-point-five(2),
+        		zero_point_five(2),
         		one(3),
         		two(4),
         		four(5),
@@ -6810,7 +6975,7 @@ alarmTarget OBJECT-TYPE
         adslLineConfAtucInp OBJECT-TYPE
         SYNTAX  INTEGER {
         		zero(1),
-        		zero-point-five(2),
+        		zero_point_five(2),
         		one(3),
         		two(4),
         		four(5),
@@ -7031,7 +7196,7 @@ alarmTarget OBJECT-TYPE
         adslAturInpForBatchSet OBJECT-TYPE
         SYNTAX  INTEGER {
         		zero(1),
-        		zero-point-five(2),
+        		zero_point_five(2),
         		one(3),
         		two(4),
         		four(5),
@@ -7047,7 +7212,7 @@ alarmTarget OBJECT-TYPE
         adslAtucInpForBatchSet OBJECT-TYPE
         SYNTAX  INTEGER {
         		zero(1),
-        		zero-point-five(2),
+        		zero_point_five(2),
         		one(3),
         		two(4),
         		four(5),
@@ -7281,9 +7446,9 @@ alarmTarget OBJECT-TYPE
 		"The object specifies the maximum ATU-R PSD."
         ::= { powerMgmtPSDEntry 2 }
                         
--- ====================
+--------------------
 -- shdslPort
--- ====================
+--------------------
 
 -- SHDSL Line Table
 
@@ -7338,9 +7503,9 @@ alarmTarget OBJECT-TYPE
 
         shdslLineConfPboMode OBJECT-TYPE
         SYNTAX 	INTEGER {
-			normal-epl(1),
-			forced-epl(2),
-			forced-no-epl(3)
+			normal_epl(1),
+			forced_epl(2),
+			forced_no_epl(3)
 		}
         MAX-ACCESS read-write
         STATUS current
@@ -7415,9 +7580,9 @@ alarmTarget OBJECT-TYPE
 		BIT  5: set alarm profile
 		BIT  6: set pmms mode to be normal
 		BIT  7: set pmms mode to be forced
-		BIT  8: set pbo mode to be normal-epl
-		BIT  9: set pbo mode to be forced-epl
-		BIT 10: set pbo mode to be forced-no-epl
+		BIT  8: set pbo mode to be normal_epl
+		BIT  9: set pbo mode to be forced_epl
+		BIT 10: set pbo mode to be forced_no_epl
 		BIT 11: set pbo value"
         ::= { shdslPortBatchSet 2 }
 
@@ -7493,9 +7658,9 @@ alarmTarget OBJECT-TYPE
         	"The link-up wire pair of the SHDSL line."
         ::= { shdslLineStatusEntry 1 }
                 
--- ====================
+--------------------
 -- pvc
--- ====================
+--------------------
 
         maxNumOfPvcs OBJECT-TYPE
         SYNTAX INTEGER
@@ -7740,10 +7905,128 @@ alarmTarget OBJECT-TYPE
         DESCRIPTION
                 "Upstream rate limit in Kbps for a PVC."
          ::= { pvcUsRateLimitEntry 2 } 
+
+-- PVC PVLAN Table
+
+        pvcPvlanTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF PvcPvlanEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+        	"This table includes the PVLAN configuration for each PVC."
+        ::= { pvc 5 }
+
+	pvcPvlanEntry OBJECT-TYPE
+        SYNTAX PvcPvlanEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+		"An entry in pvcPvlanTable."
+        INDEX { ifIndex, pvcVpi, pvcVci, pvcPvlanEtype, pvcPvlanVid }
+        ::= { pvcPvlanTable 1 }
+
+        PvcPvlanEntry ::=
+        	SEQUENCE {
+			pvcPvlanEtype		OCTET STRING,
+			pvcPvlanVid			INTEGER,
+			pvcPvlanPriority	INTEGER,
+			pvcPvlanRowStatus	RowStatus
+           	}
+
+        pvcPvlanEtype OBJECT-TYPE
+		SYNTAX 	OCTET STRING
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+                "PVC PVLAN Etype(0600~FFFF)."
+         ::= { pvcPvlanEntry 1 }
+		 
+		pvcPvlanVid OBJECT-TYPE
+		SYNTAX INTEGER
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+                "PVC PVLAN Vid(1~4094)."
+         ::= { pvcPvlanEntry 2 }
          
--- ====================
+        pvcPvlanPriority OBJECT-TYPE
+		SYNTAX INTEGER
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+                "PVC PVLAN Priority(0~7)."
+         ::= { pvcPvlanEntry 3 }
+
+        pvcPvlanRowStatus OBJECT-TYPE
+        SYNTAX RowStatus
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+                "This object is used to create a new row or delete an existing row in this table."
+         ::= { pvcPvlanEntry 4 }
+		 
+-- PVC XVLAN Table
+
+        pvcXvlanTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF PvcXvlanEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+        	"This table includes the XVLAN configuration for each PVC."
+        ::= { pvc 6 }
+
+	pvcXvlanEntry OBJECT-TYPE
+        SYNTAX PvcXvlanEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+		"An entry in pvcXvlanTable."
+        INDEX { ifIndex, pvcVpi, pvcVci, pvcXvlanCvid, pvcXvlanSvid, pvcXvlanCvids }
+        ::= { pvcXvlanTable 1 }
+
+        PvcXvlanEntry ::=
+        	SEQUENCE {
+			pvcXvlanCvid		INTEGER,
+			pvcXvlanSvid		INTEGER,
+			pvcXvlanCvids		INTEGER,
+			pvcXvlanRowStatus	RowStatus
+           	}
+
+        pvcXvlanCvid OBJECT-TYPE
+		SYNTAX 	INTEGER
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+                "PVC XVLAN Cvid(1~4094)."
+         ::= { pvcXvlanEntry 1 }
+		 
+		pvcXvlanSvid OBJECT-TYPE
+		SYNTAX INTEGER
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+                "PVC XVLAN Svid(1~4094)."
+         ::= { pvcXvlanEntry 2 }
+         
+        pvcXvlanCvids OBJECT-TYPE
+		SYNTAX INTEGER
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+                "PVC XVLAN Cvids(1~4094)."
+         ::= { pvcXvlanEntry 3 }
+
+        pvcXvlanRowStatus OBJECT-TYPE
+        SYNTAX RowStatus
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+                "This object is used to create a new row or delete an existing row in this table."
+         ::= { pvcXvlanEntry 4 }
+         
+--------------------
 -- priority pvc
--- ====================
+--------------------
 
         maxNumOfPriorityPvcs OBJECT-TYPE
         SYNTAX INTEGER
@@ -7957,9 +8240,9 @@ alarmTarget OBJECT-TYPE
                 "This object is used to create a new row or delete an existing row in this table."
          ::= { ppvcMemberEntry 5 }
 
--- ====================
+--------------------
 -- portOperation
--- ====================
+--------------------
 
         portTarget OBJECT-TYPE
         SYNTAX OCTET STRING
@@ -7990,9 +8273,9 @@ alarmTarget OBJECT-TYPE
 		BIT 4: default port settings"
         ::= { portOperation 2 }
 
--- ====================
+--------------------
 -- pvcStats
--- ====================
+--------------------
 
         pvcStatsTable OBJECT-TYPE
         SYNTAX SEQUENCE OF PvcStatsEntry
@@ -8193,9 +8476,9 @@ alarmTarget OBJECT-TYPE
                 pvcCounterIfIndex, pvcCounterVpi, and pvcCounterVci."
         ::= { pvcStats 5 }
 
--- ====================
+--------------------
 -- paepvc
--- ====================
+--------------------
 
 -- PPPoAoE PVC Table
 
@@ -8316,9 +8599,9 @@ alarmTarget OBJECT-TYPE
                 "This object is used to create a new row or delete an existing row in this table."
          ::= { paepvcEntry 10 }
  
--- ====================
+--------------------
 -- tlspvc
--- ====================
+--------------------
 
 -- TLS PVC Table
 
@@ -8410,9 +8693,9 @@ alarmTarget OBJECT-TYPE
                 "This object is used to create a new row or delete an existing row in this table."
          ::= { tlspvcEntry 7 }
         
--- ====================
+--------------------
 --  vdslPort
--- ====================
+--------------------
 
 -- VDSL Line Table
 
@@ -8511,8 +8794,8 @@ alarmTarget OBJECT-TYPE
         vdslLineConfSosNToneUs	Unsigned32,
         vdslLineConfSosMaxDs	Unsigned32,
         vdslLineConfSosMaxUs	Unsigned32,
-        vdslLineConfSosMultiStepDs	BITS,
-        vdslLineConfSosMultiStepUs	BITS,
+        vdslLineConfSosMultiStepDs	OCTET STRING,
+        vdslLineConfSosMultiStepUs	OCTET STRING,
         vdslLineConfRocEnableDs	INTEGER,
         vdslLineConfRocEnableUs	INTEGER,
         vdslLineConfRocSnrmDs	Unsigned32,
@@ -8546,13 +8829,13 @@ alarmTarget OBJECT-TYPE
         
         vdslLineConfVdslProfile OBJECT-TYPE
         SYNTAX 	INTEGER {
-			vdsl-8a(1),
-			vdsl-8b(2),
-			vdsl-8c(3),
-			vdsl-8d(4),
-			vdsl-12a(5),
-			vdsl-12b(6),
- 			vdsl-17a(7),
+			vdsl_8a(1),
+			vdsl_8b(2),
+			vdsl_8c(3),
+			vdsl_8d(4),
+			vdsl_12a(5),
+			vdsl_12b(6),
+ 			vdsl_17a(7),
  			auto(8),
  			adsl2plus(9),
  			vdsl2(10)
@@ -8649,57 +8932,57 @@ alarmTarget OBJECT-TYPE
         
         vdslLineConfPsdShape OBJECT-TYPE
         SYNTAX INTEGER {
-			vdsl2-a-nus0(1),                
-			vdsl2-a-eu32(2),              
-			vdsl2-a-eu36(3),                
-			vdsl2-a-eu40(4),              
-			vdsl2-a-eu44(5),                
-			vdsl2-a-eu48(6),              
-			vdsl2-a-eu52(7),                
-			vdsl2-a-eu56(8),              
-			vdsl2-a-eu60(9),                
-			vdsl2-a-eu64(10),              
-			vdsl2-a-eu128(11),               
-			vdsl1-fttex-ansi-m1(12),       
-			vdsl1-fttex-ansi-m2(13),         
-			vdsl1-fttcab-ansi-m1(14),      
-			vdsl1-fttcab-ansi-m2(15),        
-			vdsl1-fttex-ansi-m1-e(16),     
-			vdsl1-fttex-ansi-m2-e(17),       
-			vdsl-fttcab-ansi-m1-e(18),     
-			vdsl-fttcab-ansi-m2-e(19),       
-			vdsl2-a-ct(20),                
-			vdsl2-b8-1(21),                  
-			vdsl2-b8-2(22),                
-			vdsl2-b8-3(23),                  
-			vdsl2-b8-4(24),                
-			vdsl2-b8-5(25),                  
-			vdsl2-b8-6(26),                
-			vdsl2-b8-7(27),                  
-			vdsl2-b8-8(28),                
-			vdsl2-b8-9(29),                  
-			vdsl2-b8-10(30),               
-			vdsl2-b8-11(31),                 
-			vdsl2-b8-12(32),               
-			vdsl2-b8-13(33),                 
-			vdsl2-b8-14(34),               
-			vdsl2-b8-15(35),                 
-			vdsl2-b8-16(36),               
-			vdsl2-b7-1(37),                  
-			vdsl2-b7-2(38),                
-			vdsl2-b7-3(39),                  
-			vdsl2-b7-4(40),                
-			vdsl2-b7-5(41),                  
-			vdsl2-b7-6(42),                
-			vdsl2-b7-7(43),                  
-			vdsl2-b7-8(44),                
-			vdsl2-b7-9(45),                  
-			vdsl2-b7-10(46),               
-			vdsl2-bt-anfp(47),               
-			vdsl2-c-138-b(48),             
-			vdsl2-c-276-b(49),               
-			vdsl2-c-138-co(50),            
-			vdsl2-c-276-co(51)
+			vdsl2_a_nus0(1),                
+			vdsl2_a_eu32(2),              
+			vdsl2_a_eu36(3),                
+			vdsl2_a_eu40(4),              
+			vdsl2_a_eu44(5),                
+			vdsl2_a_eu48(6),              
+			vdsl2_a_eu52(7),                
+			vdsl2_a_eu56(8),              
+			vdsl2_a_eu60(9),                
+			vdsl2_a_eu64(10),              
+			vdsl2_a_eu128(11),               
+			vdsl1_fttex_ansi_m1(12),       
+			vdsl1_fttex_ansi_m2(13),         
+			vdsl1_fttcab_ansi_m1(14),      
+			vdsl1_fttcab_ansi_m2(15),        
+			vdsl1_fttex_ansi_m1_e(16),     
+			vdsl1_fttex_ansi_m2_e(17),       
+			vdsl_fttcab_ansi_m1_e(18),     
+			vdsl_fttcab_ansi_m2_e(19),       
+			vdsl2_a_ct(20),                
+			vdsl2_b8_1(21),                  
+			vdsl2_b8_2(22),                
+			vdsl2_b8_3(23),                  
+			vdsl2_b8_4(24),                
+			vdsl2_b8_5(25),                  
+			vdsl2_b8_6(26),                
+			vdsl2_b8_7(27),                  
+			vdsl2_b8_8(28),                
+			vdsl2_b8_9(29),                  
+			vdsl2_b8_10(30),               
+			vdsl2_b8_11(31),                 
+			vdsl2_b8_12(32),               
+			vdsl2_b8_13(33),                 
+			vdsl2_b8_14(34),               
+			vdsl2_b8_15(35),                 
+			vdsl2_b8_16(36),               
+			vdsl2_b7_1(37),                  
+			vdsl2_b7_2(38),                
+			vdsl2_b7_3(39),                  
+			vdsl2_b7_4(40),                
+			vdsl2_b7_5(41),                  
+			vdsl2_b7_6(42),                
+			vdsl2_b7_7(43),                  
+			vdsl2_b7_8(44),                
+			vdsl2_b7_9(45),                  
+			vdsl2_b7_10(46),               
+			vdsl2_bt_anfp(47),               
+			vdsl2_c_138_b(48),             
+			vdsl2_c_276_b(49),               
+			vdsl2_c_138_co(50),            
+			vdsl2_c_276_co(51)
 		}
         MAX-ACCESS read-write
         STATUS current
@@ -8780,13 +9063,13 @@ alarmTarget OBJECT-TYPE
         
         vdslLineConfDpboParamPsdId OBJECT-TYPE
         SYNTAX INTEGER {
-        		psd-co(1),
-        		psd-flat(2),
-        		psd-cab-ansi(3),
-        		psd-cab-etsi(4),
-        		psd-exch-etsi(5),
-        		psd-exch-ansi(6),
-        		psd-default(100)
+        		psd_co(1),
+        		psd_flat(2),
+        		psd_cab_ansi(3),
+        		psd_cab_etsi(4),
+        		psd_exch_etsi(5),
+        		psd_exch_ansi(6),
+        		psd_default(100)
 		}
         MAX-ACCESS read-write
         STATUS current
@@ -8988,7 +9271,7 @@ alarmTarget OBJECT-TYPE
         STATUS current
         DESCRIPTION
 		"The INM Inmpulse Noise Protection Equivalent Mode. 
-		Configuration parameter INM-INPEQ-MODE defines the way of computation of 
+		Configuration parameter INM_INPEQ_MODE defines the way of computation of 
 		Equivalent INP, as defined in ITU-T G.993.2 Amd2 11.4.2.2.1. This takes a 
 		value in the range from 0 to 3."
         ::= { vdslLineConfEntry 35 }
@@ -8999,7 +9282,7 @@ alarmTarget OBJECT-TYPE
         STATUS current
         DESCRIPTION
 		"The INM Inmpulse Noise Protection Equivalent Mode. 
-		Configuration parameter INM-INPEQ-MODE defines the way of computation of 
+		Configuration parameter INM_INPEQ_MODE defines the way of computation of 
 		Equivalent INP, as defined in ITU-T G.993.2 Amd2 11.4.2.2.1. This takes a 
 		value in the range from 0 to 3."
         ::= { vdslLineConfEntry 36 } 
@@ -9383,7 +9666,7 @@ alarmTarget OBJECT-TYPE
         ::= { vdslLineConfEntry 75 }
         
         vdslLineConfSosMultiStepDs OBJECT-TYPE
-        SYNTAX 	BITS
+        SYNTAX 	OCTET STRING
         MAX-ACCESS read-write
         STATUS current
         DESCRIPTION
@@ -9398,7 +9681,7 @@ alarmTarget OBJECT-TYPE
         ::= { vdslLineConfEntry 76 }
         
         vdslLineConfSosMultiStepUs OBJECT-TYPE
-        SYNTAX 	BITS
+        SYNTAX 	OCTET STRING
         MAX-ACCESS read-write
         STATUS current
         DESCRIPTION
@@ -9534,7 +9817,7 @@ alarmTarget OBJECT-TYPE
         vdslLineConfDpboParamType OBJECT-TYPE
         SYNTAX 	INTEGER{
 			g9971 (1),
-			t-com (2)
+			t_com (2)
 		}
         MAX-ACCESS read-write
         STATUS current
@@ -10115,9 +10398,9 @@ alarmTarget OBJECT-TYPE
 		""
         ::= { vdslLineConfDpboEntry 3 }
                 
--- ====================
+--------------------
 -- ipbpvc
--- ====================
+--------------------
 
 -- Domain Table
 
@@ -10500,8 +10783,8 @@ alarmTarget OBJECT-TYPE
         SYNTAX	INTEGER {
         		llc(1),
         		vc(2),
-        		llc-r(3),
-        		vc-r(4)
+        		llc_r(3),
+        		vc_r(4)
         	}
         MAX-ACCESS read-create
         STATUS current
@@ -10673,9 +10956,9 @@ alarmTarget OBJECT-TYPE
                 This object is supported by R3.00 and later versions."
         ::= { arpproxyFlush 7 }
 
--- ====================
+--------------------
 --  voipPort
--- ====================
+--------------------
 
 -- voipSipLineConfTable
 
@@ -10871,17 +11154,17 @@ alarmTarget OBJECT-TYPE
 
         voipPotsImpedance OBJECT-TYPE
         SYNTAX INTEGER {
-        		impedance-600ohm(0),
-        		impedance-600ohm-1000nf(1),
-        		impedance-220ohm-820ohm-120nf(2),
-			impedance-270ohm-750ohm-150nf(3),
-			impedance-300ohm-1000ohm-220nf(4),
-			impedance-370ohm-620ohm-310nf(5),
-			impedance-220ohm-680ohm-100nf(6),
-			impedance-220ohm-820ohm-115nf(7),
-			impedance-900ohm(8), 
-			impedance-200ohm-680ohm-100nf(9),
-			impedance-900ohm-2160nf(10),
+        		impedance_600ohm(0),
+        		impedance_600ohm_1000nf(1),
+        		impedance_220ohm_820ohm_120nf(2),
+			impedance_270ohm_750ohm_150nf(3),
+			impedance_300ohm_1000ohm_220nf(4),
+			impedance_370ohm_620ohm_310nf(5),
+			impedance_220ohm_680ohm_100nf(6),
+			impedance_220ohm_820ohm_115nf(7),
+			impedance_900ohm(8), 
+			impedance_200ohm_680ohm_100nf(9),
+			impedance_900ohm_2160nf(10),
 			default(255)
 		}
         MAX-ACCESS read-write
@@ -11052,11 +11335,11 @@ alarmTarget OBJECT-TYPE
         voipPotsCidASType OBJECT-TYPE
         SYNTAX INTEGER {
         		defval(0),
-        		cid-during-ring(1),
-        		dtas-cid-before-ring(2),
-        		rpas-cid-before-ring(3),
-        		lr-dtas-cid-before-ring(4),
-        		lr-cid-before-ring(5)
+        		cid_during_ring(1),
+        		dtas_cid_before_ring(2),
+        		rpas_cid_before_ring(3),
+        		lr_dtas_cid_before_ring(4),
+        		lr_cid_before_ring(5)
         	}
         MAX-ACCESS read-write
         STATUS current
@@ -11076,12 +11359,12 @@ alarmTarget OBJECT-TYPE
         		defval(0),
         		mdmf(1),
         		sdmf(2),
-        		etsi-mdmf(3),
-        		etsi-sdmf(4),
+        		etsi_mdmf(3),
+        		etsi_sdmf(4),
         		dtmf(5),
-        		uk-mdmf(6),
-        		uk-sdmf(7),
-        		japanese-mdmf(8)
+        		uk_mdmf(6),
+        		uk_sdmf(7),
+        		japanese_mdmf(8)
         	}
         MAX-ACCESS read-write
         STATUS current
@@ -11151,8 +11434,8 @@ alarmTarget OBJECT-TYPE
 
         voipPotsLineLoop OBJECT-TYPE
         SYNTAX INTEGER {
-        	ohm-2600(0),
-        	ohm-3200(1)
+        	ohm_2600(0),
+        	ohm_3200(1)
         }
         MAX-ACCESS read-write
         STATUS current
@@ -11160,9 +11443,9 @@ alarmTarget OBJECT-TYPE
 		"maximum loop resistance value"
         ::= { voipPotsLineConfEntry 4 }
                 
--- ====================
+--------------------
 --  enetPort
--- ====================
+--------------------
 
 -- enetLineConfTable		
 
@@ -11188,7 +11471,8 @@ alarmTarget OBJECT-TYPE
 			enetLineConfBandWidthIngress		INTEGER,
 			enetLineConfBandWidthEgress   		INTEGER,
 			enetLineConfFlowCtrlEnable		INTEGER,
-			enetLineConfSpeed				INTEGER
+			enetLineConfSpeed				INTEGER,
+			enetLineConfAutoNegoEnable		INTEGER
 		}
 	
 	enetLineConfBandWidthIngress OBJECT-TYPE
@@ -11232,6 +11516,17 @@ alarmTarget OBJECT-TYPE
 		"Port spd/dplx configuration."
 	::= { enetLineConfEntry 4 }
 	
+	enetLineConfAutoNegoEnable OBJECT-TYPE
+	SYNTAX INTEGER {
+			enable(1),
+			disable(2)
+		}
+	MAX-ACCESS read-write
+	STATUS current
+	DESCRIPTION
+		"Enable/disable auto negotiation."
+	::= { enetLineConfEntry 5 }
+	
 -- enetPortConfTable		
 
 	enetPortConfTable OBJECT-TYPE
@@ -11264,7 +11559,10 @@ alarmTarget OBJECT-TYPE
 			enetPortConfDtEnable					INTEGER,
 			enetPortConfDtSvid						VlanIndex,
 			enetPortConfDtSpriority					INTEGER,
-			enetPortConfDtCvid						VlanIndex
+			enetPortConfDtCvid						VlanIndex,
+			enetPortConfTrunkdtEnable				INTEGER,
+			enetPortConfTrunkdtVid					VlanIndex,
+			enetPortConfTrunkdtPriority				INTEGER
 		}
 	
 	enetPortConfPriority OBJECT-TYPE
@@ -11374,6 +11672,33 @@ alarmTarget OBJECT-TYPE
     DESCRIPTION
 		"The system-side customer VID."
     ::= { enetPortConfEntry 12 }
+	
+	enetPortConfTrunkdtEnable OBJECT-TYPE
+    SYNTAX 	INTEGER {
+    		enable(1),
+    		disable(2)
+    	}
+    MAX-ACCESS read-write
+    STATUS current
+    DESCRIPTION
+		"Enable/disable trunkdt service on the specified subscriber port."
+    ::= { enetPortConfEntry 13 }
+    
+    enetPortConfTrunkdtVid OBJECT-TYPE
+    SYNTAX VlanIndex
+    MAX-ACCESS read-write
+    STATUS current
+    DESCRIPTION
+		"The service provider VLAN ID."
+    ::= { enetPortConfEntry 14 }
+    
+    enetPortConfTrunkdtPriority OBJECT-TYPE
+    SYNTAX INTEGER
+    MAX-ACCESS read-write
+    STATUS current
+    DESCRIPTION
+		"The service VLAN priority."
+    ::= { enetPortConfEntry 15 }
     
 -- enetPortVlanTable		
 
@@ -11762,9 +12087,9 @@ alarmTarget OBJECT-TYPE
 		"This object is used to create a new row or delete an existing row in this table."
 	::= { gbondGroupEntry 3 }
 
--- ====================
+--------------------
 -- dtpvc
--- ====================
+--------------------
 
 -- Double Tagging PVC Table
 
@@ -11886,9 +12211,9 @@ alarmTarget OBJECT-TYPE
                 "Enable/disable multicast VLAN function for the DTPVC."
          ::= { dtpvcEntry 10 }   
 
--- ====================
+--------------------
 --  e1Port
--- ====================
+--------------------
         
 -- e1PortConfTable		
 
@@ -11939,8 +12264,8 @@ alarmTarget OBJECT-TYPE
 		
 	e1PortConfImpedance OBJECT-TYPE
 	SYNTAX INTEGER {
-			impedance-75ohm(1),
-			impedance-120ohm(2)
+			impedance_75ohm(1),
+			impedance_120ohm(2)
 		}
 	MAX-ACCESS read-write
 	STATUS current
@@ -11956,9 +12281,9 @@ alarmTarget OBJECT-TYPE
 		"0: local, 1~8 E1 port: the timing source port id"
 	::= { e1PortConfEntry 4 }
 
--- ====================
+--------------------
 --  xvlan
--- ====================
+--------------------
         
 -- xvlanTable 
 	xvlanTable OBJECT-TYPE
@@ -12011,16 +12336,16 @@ alarmTarget OBJECT-TYPE
 	::= { xvlanEntry 3 }   
 	
 	xvlanRowStatus OBJECT-TYPE
-	SYNTAX INTEGER
+	SYNTAX RowStatus
 	MAX-ACCESS read-create
 	STATUS current
 	DESCRIPTION
 		"This object is used to create a new row or delete an existing row in this table."
 	::= { xvlanEntry 4 }		
 	
--- ====================
+--------------------
 --  vdsl2Port
--- ====================
+--------------------
         
 -- vdsl2LineConfTable 
 	vdsl2LineConfTable OBJECT-TYPE
@@ -12154,9 +12479,9 @@ alarmTarget OBJECT-TYPE
 		"This object is used to create a new row or delete an existing row in this table."
 	::= { vdsl2PvcEntry 7 } 
 		
--- ====================
+--------------------
 -- vdsl2QSchedule
--- ====================
+--------------------		
 	vdsl2QSchedule	OBJECT IDENTIFIER ::= { vdsl2Port 3 }
 
 -- Queue Schedule Port Table
@@ -12305,9 +12630,9 @@ alarmTarget OBJECT-TYPE
 	::= { pvcAllEntry 4 }
 
 
- -- ====================
+ --------------------
 -- vdsl2Paepvc
--- ====================
+--------------------
 	vdsl2Paepvc	OBJECT IDENTIFIER ::= { vdsl2Port 4 }
 
 -- PPPoAoE PVC Table
@@ -12420,9 +12745,9 @@ alarmTarget OBJECT-TYPE
                 "This object is used to create a new row or delete an existing row in this table."
          ::= { vdsl2PaepvcEntry 9 }
 
--- ========================================
+----------------------------------------
 -- profile
--- ========================================
+----------------------------------------
 
 	adslProfile		OBJECT IDENTIFIER ::= { profile 1 }
 	shdslProfile		OBJECT IDENTIFIER ::= { profile 2 }
@@ -12438,9 +12763,9 @@ alarmTarget OBJECT-TYPE
     queueRateLimitProfile	OBJECT IDENTIFIER ::= { profile 12 }	
     ipqos2Profile OBJECT IDENTIFIER ::= { profile 13 }	
 
--- ====================
+--------------------
 -- adslProfile
--- ====================
+--------------------
 	
         maxNumOfAdslLineProfiles OBJECT-TYPE
         SYNTAX INTEGER
@@ -12458,9 +12783,9 @@ alarmTarget OBJECT-TYPE
         	"The maximum number of ADSL alarm profiles supported by the system."
         ::= { adslProfile 2 }
         
--- ====================
+--------------------
 -- shdslProfile
--- ====================
+--------------------
 
         maxNumOfShdslLineProfiles OBJECT-TYPE
         SYNTAX INTEGER
@@ -12478,9 +12803,9 @@ alarmTarget OBJECT-TYPE
         	"The maximum number of SHDSL alarm profiles supported by the system."
         ::= { shdslProfile 2 }
         
--- ====================
+--------------------
 -- atmProfile
--- ====================
+--------------------
         
 -- ATM Profile
 
@@ -12541,8 +12866,8 @@ alarmTarget OBJECT-TYPE
         atmProfileClass OBJECT-TYPE
         SYNTAX	INTEGER {
 			cbr(1),
-			rt-vbr(2),
-			nrt-vbr(3),
+			rt_vbr(2),
+			nrt_vbr(3),
 			ubr(4),
 			abr(5)
 		}
@@ -12598,9 +12923,9 @@ alarmTarget OBJECT-TYPE
                 "This object is used to create a new row or delete an existing row in this table."
          ::= { atmProfileEntry 8 }
 
--- ====================
+--------------------
 -- profsvr
--- ====================
+--------------------
 
         profileServerMode OBJECT-TYPE
         SYNTAX  INTEGER {
@@ -13028,9 +13353,9 @@ alarmTarget OBJECT-TYPE
         ::= { aclProfileEntry 32 }
 
                   
--- ====================
+--------------------
 -- vdslProfile
--- ====================
+--------------------
 	
         maxNumOfVdslLineProfiles OBJECT-TYPE
         SYNTAX INTEGER
@@ -13230,9 +13555,9 @@ alarmTarget OBJECT-TYPE
 		""
 	::= { vdslLineAlarmConfProfileExtendedEntry 1 }
 	       
--- ====================
+--------------------
 -- voipProfile
--- ====================
+--------------------
 
 	sipProfile	OBJECT IDENTIFIER ::= { voipProfile 1 }
 	h248Profile	OBJECT IDENTIFIER ::= { voipProfile 4 }
@@ -13348,8 +13673,8 @@ alarmTarget OBJECT-TYPE
         
         sipProfileUriType OBJECT-TYPE
         SYNTAX INTEGER {
-        		use-sip-uri(1),
-        		use-tel-uri(2)
+        		use_sip_uri(1),
+        		use_tel_uri(2)
         	}
         MAX-ACCESS read-create
         STATUS current
@@ -14017,14 +14342,14 @@ alarmTarget OBJECT-TYPE
         h248ProfileSoftswitch OBJECT-TYPE
         SYNTAX INTEGER {
         		defval(1),
-        		zxss10-ss(2),
-        		nortel-cs1500(3),
-        		nortel-cs2000(4),
-        		huawei-soft3000(5),
-        		alu-5020(6),
+        		zxss10_ss(2),
+        		nortel_cs1500(3),
+        		nortel_cs2000(4),
+        		huawei_soft3000(5),
+        		alu_5020(6),
         		nsn(7),
         		iskratel(8),
-        		alu-5060(9)
+        		alu_5060(9)
         	}
         MAX-ACCESS read-create
         STATUS current
@@ -14320,10 +14645,10 @@ alarmTarget OBJECT-TYPE
         
         dspProfileEchoTail OBJECT-TYPE
         SYNTAX INTEGER {
-        		echotail-8(1),
-        		echotail-16(2),
-        		echotail-32(3),
-        		echotail-128(4)
+        		echotail_8(1),
+        		echotail_16(2),
+        		echotail_32(3),
+        		echotail_128(4)
         	}
         MAX-ACCESS read-create
         STATUS current
@@ -14363,10 +14688,10 @@ alarmTarget OBJECT-TYPE
         
         dspProfileg711vpi OBJECT-TYPE
         SYNTAX INTEGER {
-        		interval-10ms(1),
-        		interval-20ms(2),
-        		interval-30ms(3),
-        		interval-40ms(4)
+        		interval_10ms(1),
+        		interval_20ms(2),
+        		interval_30ms(3),
+        		interval_40ms(4)
         	}
         MAX-ACCESS read-create
         STATUS current
@@ -14376,8 +14701,8 @@ alarmTarget OBJECT-TYPE
         
         dspProfileg723vpi OBJECT-TYPE
         SYNTAX INTEGER {
-        		interval-30ms(1),
-        		interval-60ms(2)
+        		interval_30ms(1),
+        		interval_60ms(2)
         	}
         MAX-ACCESS read-create
         STATUS current
@@ -14387,10 +14712,10 @@ alarmTarget OBJECT-TYPE
         
         dspProfileg726vpi OBJECT-TYPE
         SYNTAX INTEGER {
-        		interval-10ms(1),
-        		interval-20ms(2),
-        		interval-30ms(3),
-        		interval-40ms(4)
+        		interval_10ms(1),
+        		interval_20ms(2),
+        		interval_30ms(3),
+        		interval_40ms(4)
         	}
         MAX-ACCESS read-create
         STATUS current
@@ -14400,12 +14725,12 @@ alarmTarget OBJECT-TYPE
         
         dspProfileg729vpi OBJECT-TYPE
         SYNTAX INTEGER {
-        		interval-10ms(1),
-        		interval-20ms(2),
-        		interval-30ms(3),
-        		interval-40ms(4),
-        		interval-50ms(5),
-        		interval-60ms(6)
+        		interval_10ms(1),
+        		interval_20ms(2),
+        		interval_30ms(3),
+        		interval_40ms(4),
+        		interval_50ms(5),
+        		interval_60ms(6)
         	}
         MAX-ACCESS read-create
         STATUS current
@@ -14447,9 +14772,9 @@ alarmTarget OBJECT-TYPE
         ::= { dspProfileEntry 15 }
 
         
--- ====================
+--------------------
 -- ipqosProfile
--- ====================
+--------------------
 
 -- ipqosProfileTable
 
@@ -14599,9 +14924,9 @@ alarmTarget OBJECT-TYPE
                 "Queue weight."
         ::= { ipqosProfileQueueEntry 7 }
 
--- ====================
+--------------------
 -- rateLimitProfile
--- ====================
+--------------------
 
 -- rateLimitProfileTable
 
@@ -14651,7 +14976,7 @@ alarmTarget OBJECT-TYPE
         MAX-ACCESS read-write
         STATUS current
         DESCRIPTION
-                "Ingress rate between 0~100032 in kbps in step of 64, ??0?? means no limiting."
+                "Ingress rate between 0~100032 in kbps in step of 64, '0' means no limiting."
         ::= { rateLimitProfileEntry 2 }
 
         rateLimitProfileEgressRate OBJECT-TYPE
@@ -14659,7 +14984,7 @@ alarmTarget OBJECT-TYPE
         MAX-ACCESS read-write
         STATUS current
         DESCRIPTION
-                "Egress rate between 0~100032 in kbps in step of 64, ??0?? means no limiting."
+                "Egress rate between 0~100032 in kbps in step of 64, '0' means no limiting."
         ::= { rateLimitProfileEntry 3 }
         
         rateLimitProfileRowStatus OBJECT-TYPE
@@ -14670,9 +14995,9 @@ alarmTarget OBJECT-TYPE
                 "This object is used to create a new row or delete an existing row in the table."
         ::= { rateLimitProfileEntry 4 }
 
--- ====================
+--------------------
 -- e1AlarmProfile
--- ====================
+--------------------
 
 -- e1AlarmProfileTable
 
@@ -14778,9 +15103,9 @@ alarmTarget OBJECT-TYPE
         ::= { e1AlarmProfileEntry 8 }
 
 
--- ====================
+--------------------
 -- vdsl2Profile
--- ====================
+--------------------
 	    
 	    maxNumOfVdsl2TemplateProfiles OBJECT-TYPE
         SYNTAX INTEGER
@@ -14872,8 +15197,8 @@ alarmTarget OBJECT-TYPE
 	       	vdsl2LineProfSosNToneUs    Unsigned32,
 	       	vdsl2LineProfSosMaxDs      Unsigned32,
 	       	vdsl2LineProfSosMaxUs      Unsigned32,
-	       	vdsl2LineProfSosMultiStepDs	BITS,
-	       	vdsl2LineProfSosMultiStepUs BITS,
+	       	vdsl2LineProfSosMultiStepDs	OCTET STRING,
+	       	vdsl2LineProfSosMultiStepUs OCTET STRING,
 	       	vdsl2LineProfRocEnableDs   INTEGER,
 	       	vdsl2LineProfRocEnableUs   INTEGER,
 	       	vdsl2LineProfRocSnrmDs     Unsigned32,
@@ -14883,17 +15208,17 @@ alarmTarget OBJECT-TYPE
 	      	vdsl2LineProfDpboType      INTEGER,
 	      	vdsl2LineProfDpboEselMin   INTEGER,
 	      	vdsl2LineProfCompatible    INTEGER,
-	      	vdsl2LineProfTransmissionType	BITS
+	      	vdsl2LineProfTransmissionType	OCTET STRING
            	}
 
         vdsl2LineProfDpboEPsdID OBJECT-TYPE
 		SYNTAX  INTEGER {
-				psd-co(1),
-				psd-flat(2),
-				psd-cab-ansi(3),
-				psd-cab-etsi(4),
-				psd-exch-etsi(5),
-				psd-exch-ansi(6)
+				psd_co(1),
+				psd_flat(2),
+				psd_cab_ansi(3),
+				psd_cab_etsi(4),
+				psd_exch_etsi(5),
+				psd_exch_ansi(6)
 			}
 		MAX-ACCESS read-write
 		STATUS current
@@ -15068,7 +15393,7 @@ alarmTarget OBJECT-TYPE
 	    ::= { vdsl2LineConfProfileExtendedEntry 14 }
 	
 	    vdsl2LineProfSosMultiStepDs OBJECT-TYPE
-	    SYNTAX BITS 
+	    SYNTAX OCTET STRING 
 	    MAX-ACCESS  read-write
 	    STATUS  current
 	    DESCRIPTION
@@ -15083,7 +15408,7 @@ alarmTarget OBJECT-TYPE
 	    ::= { vdsl2LineConfProfileExtendedEntry 15 }
 	
 	    vdsl2LineProfSosMultiStepUs OBJECT-TYPE
-	    SYNTAX BITS 
+	    SYNTAX OCTET STRING 
 	    MAX-ACCESS  read-write
 	    STATUS  current
 	    DESCRIPTION
@@ -15164,7 +15489,7 @@ alarmTarget OBJECT-TYPE
 	    vdsl2LineProfDpboType OBJECT-TYPE
         SYNTAX 	INTEGER{
 			g9971 (1),
-			t-com (2)
+			t_com (2)
 		}
         MAX-ACCESS read-write
         STATUS current
@@ -15194,7 +15519,7 @@ alarmTarget OBJECT-TYPE
 	    ::= { vdsl2LineConfProfileExtendedEntry 25 }
 
 	    vdsl2LineProfTransmissionType OBJECT-TYPE
-        SYNTAX BITS
+        SYNTAX OCTET STRING
         MAX-ACCESS read-write
         STATUS current
         DESCRIPTION
@@ -15509,9 +15834,9 @@ alarmTarget OBJECT-TYPE
 	       the data rate as a multiple of 8 kbit/s."
 	    ::= { vdsl2ChanConfProfileExtendedEntry 27 }
 
--- ====================
+--------------------
 -- vdsl2AlarmProfile 
--- ====================
+--------------------
 -- vdsl2LineAlarmConfProfileExtendedTable
 
         vdsl2LineAlarmConfProfileExtendedTable OBJECT-TYPE
@@ -15590,9 +15915,9 @@ alarmTarget OBJECT-TYPE
 
         ::= { vdsl2LineAlarmConfProfileExtendedEntry 5 }
         
--- ====================
+--------------------
 -- vdsl2LineConfTemp 
--- ====================
+--------------------
 -- vdsl2LineConfTempExtendedTable
 
         vdsl2LineConfTempExtendedTable OBJECT-TYPE
@@ -15644,9 +15969,9 @@ alarmTarget OBJECT-TYPE
 			""
 		::= { vdsl2LineConfTempExtendedEntry 3 } 
 		
--- ====================
+--------------------
 -- vdsl2AlarmConfTemp 
--- ====================
+--------------------
 -- vdsl2AlarmConfTempExtendedTable
 
         vdsl2AlarmConfTempExtendedTable OBJECT-TYPE
@@ -15680,9 +16005,9 @@ alarmTarget OBJECT-TYPE
 			""
 		::= { vdsl2AlarmConfTempExtendedEntry 1 } 
 		
--- ====================
+--------------------
 -- vdsl2ChanAlarmConfProfile 
--- ====================
+--------------------
 -- vdsl2ChanAlarmConfProfileExtendedTable
 
         vdsl2ChanAlarmConfProfileExtendedTable OBJECT-TYPE
@@ -15780,7 +16105,7 @@ alarmTarget OBJECT-TYPE
 	    STATUS  current
 	    DESCRIPTION
 	       "The INM Inmpulse Noise Protection Equivalent Mode. 
-	    Configuration parameter INM-INPEQ-MODE defines the way of 
+	    Configuration parameter INM_INPEQ_MODE defines the way of 
 	    computation of Equivalent INP, as defined in ITU-T G.993.2 Amd2 
 	    11.4.2.2.1
 	       This takes a value in the range from 0 to 3."
@@ -15795,7 +16120,7 @@ alarmTarget OBJECT-TYPE
 	    STATUS  current
 	    DESCRIPTION
 	       "The INM Inmpulse Noise Protection Equivalent Mode. 
-	    Configuration parameter INM-INPEQ-MODE defines the way of 
+	    Configuration parameter INM_INPEQ_MODE defines the way of 
 	    computation of Equivalent INP, as defined in ITU-T G.993.2 Amd2 
 	    11.4.2.2.1
 	       This takes a value in the range from 0 to 3."
@@ -15907,9 +16232,9 @@ alarmTarget OBJECT-TYPE
 	    DEFVAL       { 0 }    
 	    ::= { vdsl2InmConfProfileExtendedEntry 11 }
 	    
--- ====================
+--------------------
 -- queueRateLimitProfile
--- ====================
+--------------------
 
 -- queueRateLimitProfileTable
 
@@ -16103,9 +16428,9 @@ alarmTarget OBJECT-TYPE
                       	"This object is used to create a new row or delete an existing row in the table."
         ::= { queueRateLimitProfileEntry 18 }
 		
--- ====================
+--------------------
 -- ipqos2Profile
--- ====================
+--------------------
 		
 	maxNumOfIpqos2Profiles OBJECT-TYPE
         SYNTAX INTEGER
@@ -16433,9 +16758,9 @@ alarmTarget OBJECT-TYPE
             "This object is used to create a new row or delete an existing row in the table."
         ::= { ipqos2ProfileEntry 30 }
 		    		
--- ========================================
+----------------------------------------
 -- switch
--- ========================================
+----------------------------------------
 
 	enetport	OBJECT IDENTIFIER ::= { switch 3 }
 	bandwidth	OBJECT IDENTIFIER ::= { switch 4 }
@@ -16470,9 +16795,9 @@ alarmTarget OBJECT-TYPE
 		"The maximum number of VLANs supported by the system."
 	::= { switch 2 }
 
--- ====================
+--------------------
 -- enetport
--- ====================
+--------------------
 
 -- enetPortTable		
 
@@ -16506,12 +16831,12 @@ alarmTarget OBJECT-TYPE
 	enetPortSpeed OBJECT-TYPE
 	SYNTAX 	INTEGER {
 			auto(1),
-			e1000M-fullduplex(2),
-			e100M-fullduplex(3),
-			e100M-halfduplex(4),
-			e10M-fullduplex(5),
-			e10M-halfduplex(6),
-			e10G-fullduplex(7)
+			e1000M_fullduplex(2),
+			e100M_fullduplex(3),
+			e100M_halfduplex(4),
+			e10M_fullduplex(5),
+			e10M_halfduplex(6),
+			e10G_fullduplex(7)
 		}
 	MAX-ACCESS read-write
 	STATUS current
@@ -16628,7 +16953,7 @@ alarmTarget OBJECT-TYPE
 	MAX-ACCESS read-write
 	STATUS current
 	DESCRIPTION
-		"voltage low threshold in mV."
+		"voltage low threshold in 0.0001V."
 	::= { enetPortSfpEntry 3 }   
 	
 	sfpVccHigh OBJECT-TYPE
@@ -16636,7 +16961,7 @@ alarmTarget OBJECT-TYPE
 	MAX-ACCESS read-write
 	STATUS current
 	DESCRIPTION
-		"voltage high threshold in mV."
+		"voltage high threshold in 0.0001V."
 	::= { enetPortSfpEntry 4 }
 
     sfpTxBiasLow OBJECT-TYPE
@@ -16687,9 +17012,9 @@ alarmTarget OBJECT-TYPE
 		"tx power high threshold in 0.001 uW."
 	::= { enetPortSfpEntry 10 }
 				
--- ====================
+--------------------
 -- bandwidth
--- ====================
+--------------------		
 
 	bwPortTable OBJECT-TYPE
 	SYNTAX SEQUENCE OF BwPortEntry
@@ -16744,9 +17069,9 @@ alarmTarget OBJECT-TYPE
 		"The egress rate for the ethernet port."
 	::= { bwPortEntry 3 }
 
--- ====================
+--------------------
 -- qschedule
--- ====================
+--------------------		
 
 -- Queue Schedule Port Table
 	
@@ -16815,9 +17140,9 @@ alarmTarget OBJECT-TYPE
 		"Weight for the priority queue."
 	::= { queueWeightEntry 1 }
 	
--- ====================
+--------------------
 -- dot3ad
--- ====================
+--------------------		
 
 -- dot3adTable
 
@@ -17058,9 +17383,9 @@ alarmTarget OBJECT-TYPE
 		""
 	::= { elcPortTrunkingEntry 4 }
 		
--- ====================
+--------------------
 -- stp
--- ====================
+--------------------
 
 	rstpEnable OBJECT-TYPE
 	SYNTAX INTEGER {
@@ -17073,9 +17398,9 @@ alarmTarget OBJECT-TYPE
 		"Enable/disable RSTP protocol."
 	::= { stp 1 }
 		
--- ====================
+--------------------
 -- bcastCtrl
--- ====================
+--------------------
 
 	bctrlPortTable OBJECT-TYPE
 	SYNTAX SEQUENCE OF BctrlPortEntry
@@ -17164,9 +17489,9 @@ alarmTarget OBJECT-TYPE
 		"The threshold of unicast storm control."
 	::= { bctrlPortEntry 6 }
 
--- ====================
+--------------------
 -- portIsolation
--- ====================
+--------------------
 
 	portIsolationEnable OBJECT-TYPE
         SYNTAX 	INTEGER {
@@ -17179,9 +17504,9 @@ alarmTarget OBJECT-TYPE
 		"Enable/disable port isolation."
 	::= { portIsolation 1 }
 
--- ====================
+--------------------
 -- dscp
--- ====================
+--------------------
 
 	dscpMappingPortTable OBJECT-TYPE
 	SYNTAX SEQUENCE OF DscpMappingPortEntry
@@ -17232,9 +17557,9 @@ alarmTarget OBJECT-TYPE
 		"The mapping p bits that will replace the source p bits in the incoming packet."
 	::= { dscpMappingPortEntry 3 }
 
--- ====================
+--------------------
 -- mstp
--- ====================
+--------------------
 
 	mstpEnable OBJECT-TYPE
 	SYNTAX INTEGER {
@@ -17621,9 +17946,9 @@ alarmTarget OBJECT-TYPE
         	root which include this port. 0 menas it is determined by link speed."
         ::= { mstpXstPortEntry 5 }
                                                                                                                                                         
--- ====================
+--------------------
 -- Vlan Isolation
--- ====================
+--------------------
 
 	vlanIsolationTable OBJECT-TYPE
         SYNTAX SEQUENCE OF VlanIsolationEntry
@@ -17656,9 +17981,9 @@ alarmTarget OBJECT-TYPE
         	"Row status of the table used to create/delete an entry."
         ::= { vlanIsolationEntry 1 }
 
--- ====================
+--------------------
 -- MAC Forwarding
--- ====================
+--------------------
 
 	macAgingTime OBJECT-TYPE
         SYNTAX INTEGER
@@ -17669,9 +17994,9 @@ alarmTarget OBJECT-TYPE
         	"The mac aging time in seconds."
         ::= { mac 1 }
 
--- ====================
+--------------------
 -- CFM
--- ====================
+--------------------
 
 -- cfmLoopbackPortTable
 
@@ -17870,9 +18195,9 @@ alarmTarget OBJECT-TYPE
         DESCRIPTION
                       	"Source MAC address returned in the LBR."
         ::= { cfmLbrEntry 3 }
--- ====================
+--------------------
 -- OAM
--- ====================
+--------------------
 
 -- remoteLoopbackTable
 
@@ -17909,9 +18234,9 @@ alarmTarget OBJECT-TYPE
         	"OAM remote loopback enable/disable on the port."
     	::= { remoteLoopbackEntry 1 }    
     	
--- ====================
+--------------------
 -- vlanpriority
--- ====================
+--------------------
 
 -- vlanpriorityEnable
 	vlanpriorityEnable OBJECT-TYPE
@@ -17974,9 +18299,9 @@ alarmTarget OBJECT-TYPE
         	""
     	::= { vlanpriorityEntry 3 }
 
--- ====================
+--------------------
 -- mirror
--- ====================
+--------------------
 
 -- mirrorEnable
 	mirrorEnable OBJECT-TYPE
@@ -18035,9 +18360,9 @@ alarmTarget OBJECT-TYPE
         	'both' to mirror bi-directional traffic, 
         	'none' to disable mirroring in this port"
     	::= { mirrorPortEntry 1 }
--- ====================
+--------------------
 -- LLDP
--- ====================
+--------------------
 
 	lldpEnable OBJECT-TYPE
     SYNTAX  INTEGER {
@@ -18050,10 +18375,10 @@ alarmTarget OBJECT-TYPE
             "set to 'enable' to enable lldp"
         ::= { lldp 1 }
 
--- ====================
--- ========================================
+--------------------
+----------------------------------------
 -- sys
--- ========================================
+----------------------------------------
 	
 	sysState	OBJECT IDENTIFIER ::= { sys 1 }
 	sysOperation	OBJECT IDENTIFIER ::= { sys 2 }
@@ -18065,11 +18390,12 @@ alarmTarget OBJECT-TYPE
 	user		OBJECT IDENTIFIER ::= { sys 8 }
 	aaa			OBJECT IDENTIFIER ::= { sys 9 }
 	session		OBJECT IDENTIFIER ::= { sys 10 }
-	bootimage OBJECT IDENTIFIER ::= {sys 11 }
+	bootimage OBJECT IDENTIFIER ::= {sys 11 }  
+	keepAlive OBJECT IDENTIFIER ::= {sys 12 }
 
--- ====================
+--------------------
 -- System State
--- ====================
+--------------------
 
 -- systemStatus
 	systemStatus OBJECT-TYPE
@@ -18145,9 +18471,9 @@ alarmTarget OBJECT-TYPE
     		Every bit of the variable will be 0 or 1 only, indicate the alarm is clear or set now."
     	::= {sysState 4 } 
     	
--- ====================
+--------------------
 -- System Operation
--- ====================
+--------------------
 
         sysTarget OBJECT-TYPE
         SYNTAX INTEGER
@@ -18174,13 +18500,13 @@ alarmTarget OBJECT-TYPE
         MAX-ACCESS read-write
         STATUS current
         DESCRIPTION
-        	"Write a non-zero value to schedule a reboot. Write ??0?? to cancel it.
+        	"Write a non-zero value to schedule a reboot. Write '0' to cancel it.
         	When read, it returns the remaining time to the schedule reboot."
         ::= { sysOperation 3 }
         
--- ====================
+--------------------
 -- Hardware Monitor
--- ====================
+--------------------
 
 -- Fan Table
 
@@ -18677,10 +19003,24 @@ alarmTarget OBJECT-TYPE
         DESCRIPTION
 		"The description of the memory."
         ::= { memoryUsageEntry 5 }
-                        
--- ====================
+
+-- Fan Airflow
+
+		fanPosition OBJECT-TYPE
+        SYNTAX INTEGER {
+        	none(0),
+        	frontToBack(1),
+        	backToFront(2)
+        }
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+        	"fan airflow is only supported on IES-6100"
+        ::= { hwMonitor 7 }
+
+--------------------
 -- Time Setup
--- ====================
+--------------------
 
         timeServerMode OBJECT-TYPE
         SYNTAX	INTEGER {
@@ -18721,39 +19061,39 @@ alarmTarget OBJECT-TYPE
 	
 	systemTimeZone OBJECT-TYPE
 	SYNTAX INTEGER {
-        		utc-minus-1200(1),
-        		utc-minus-1100(2),
-        		utc-minus-1000(3),
-        		utc-minus-0900(4),
-        		utc-minus-0800(5),
-        		utc-minus-0700(6),
-        		utc-minus-0600(7),
-        		utc-minus-0500(8),
-        		utc-minus-0400(9),
-        		utc-minus-0300(10),
-        		utc-minus-0200(11),
-        		utc-minus-0100(12),
+        		utc_minus_1200(1),
+        		utc_minus_1100(2),
+        		utc_minus_1000(3),
+        		utc_minus_0900(4),
+        		utc_minus_0800(5),
+        		utc_minus_0700(6),
+        		utc_minus_0600(7),
+        		utc_minus_0500(8),
+        		utc_minus_0400(9),
+        		utc_minus_0300(10),
+        		utc_minus_0200(11),
+        		utc_minus_0100(12),
         		utc(13),
-        		utc-plus-0100(14),
-        		utc-plus-0200(15),
-        		utc-plus-0300(16),
-        		utc-plus-0400(17),
-        		utc-plus-0500(18),
-        		utc-plus-0600(19),
-        		utc-plus-0700(20),
-        		utc-plus-0800(21),
-        		utc-plus-0900(22),
-        		utc-plus-1000(23),
-        		utc-plus-1100(24),
-        		utc-plus-1200(25),
-        		utc-minus-0330(26),
-        		utc-plus-0330(27),
-        		utc-plus-0430(28),
-        		utc-plus-0530(29),
-        		utc-plus-0545(30),
-        		utc-plus-0630(31),
-        		utc-plus-0930(32),
-        		utc-plus-1300(33)
+        		utc_plus_0100(14),
+        		utc_plus_0200(15),
+        		utc_plus_0300(16),
+        		utc_plus_0400(17),
+        		utc_plus_0500(18),
+        		utc_plus_0600(19),
+        		utc_plus_0700(20),
+        		utc_plus_0800(21),
+        		utc_plus_0900(22),
+        		utc_plus_1000(23),
+        		utc_plus_1100(24),
+        		utc_plus_1200(25),
+        		utc_minus_0330(26),
+        		utc_plus_0330(27),
+        		utc_plus_0430(28),
+        		utc_plus_0530(29),
+        		utc_plus_0545(30),
+        		utc_plus_0630(31),
+        		utc_plus_0930(32),
+        		utc_plus_1300(33)
 		}
 	MAX-ACCESS read-write
 	STATUS current
@@ -18969,9 +19309,9 @@ alarmTarget OBJECT-TYPE
 	DESCRIPTION
 		"The IP Address of Time Server."
 	::= { timeSetup 9 }
--- ====================
+--------------------	
 -- Access Control
--- ====================
+--------------------
 
 -- Access Control Table
 	
@@ -19203,9 +19543,9 @@ alarmTarget OBJECT-TYPE
 		"Enable/disable the entry."
         ::= { securedClientInetEntry 6 }
                 
--- ====================
+--------------------
 -- syslog
--- ====================
+--------------------
 
         syslogEnable OBJECT-TYPE
         SYNTAX INTEGER {
@@ -19284,9 +19624,9 @@ alarmTarget OBJECT-TYPE
 		"IP address of the syslog server."
         ::= { syslogEntry 4 }
 
--- ====================
+--------------------
 -- SNMP Setup
--- ====================
+--------------------
 
 -- trapDestTable
 	
@@ -19485,10 +19825,22 @@ alarmTarget OBJECT-TYPE
 		"The SNMP version to be used. v3v2c means that the manager 
 		can get/set by SNMPv3 and can get by SNMPv2c."
 	::= { snmp 6 }
+
+	snmpCommunityProtect OBJECT-TYPE
+	SYNTAX 	INTEGER {
+			enable(1),
+			disable(2)
+		}
+	MAX-ACCESS read-write
+	STATUS current
+	DESCRIPTION
+		"Enable the protection of get and trap community in UI and the config file"
+	::= { snmp 7 }
+
 	
--- ====================
+--------------------
 -- User Management
--- ====================
+--------------------
 
 -- userTable
 	
@@ -19549,9 +19901,9 @@ alarmTarget OBJECT-TYPE
 		"The row status used to create or delete a user."
 	::= { userEntry 4 }
 
--- ====================
+--------------------
 -- AAA
--- ====================
+--------------------
 auth			OBJECT IDENTIFIER ::= { aaa 1 }
 acct			OBJECT IDENTIFIER ::= { aaa 2 } 
 radius			OBJECT IDENTIFIER ::= { aaa 3 } 
@@ -19693,8 +20045,8 @@ author			OBJECT IDENTIFIER ::= { aaa 5 }
 
 	execMode OBJECT-TYPE
 		SYNTAX  INTEGER {
-				start-stop(1),
-				stop-only(2)
+				start_stop(1),
+				stop_only(2)
 			}
 		MAX-ACCESS read-write
 		STATUS current
@@ -19758,8 +20110,8 @@ radiusAcct			OBJECT IDENTIFIER ::= { radius 2 }
 	-- radiusAuth
 	radiusAuthRedundantMode OBJECT-TYPE
 		SYNTAX  INTEGER {
-				index-priority(1),
-				round-robin(2)
+				index_priority(1),
+				round_robin(2)
 			}
 		MAX-ACCESS read-write
 		STATUS current
@@ -19900,8 +20252,8 @@ radiusAcct			OBJECT IDENTIFIER ::= { radius 2 }
 	
 	radiusAcctRedundantMode OBJECT-TYPE
 		SYNTAX  INTEGER {
-				index-priority(1),
-				round-robin(2)
+				index_priority(1),
+				round_robin(2)
 			} 
 		MAX-ACCESS read-write
 		STATUS current
@@ -19918,8 +20270,8 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
 	-- tacacsplusAuth
 	tacacsplusAuthRedundantMode OBJECT-TYPE
 		SYNTAX  INTEGER {
-				index-priority(1),
-				round-robin(2)
+				index_priority(1),
+				round_robin(2)
 			}
 		MAX-ACCESS read-write
 		STATUS current
@@ -20060,8 +20412,8 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
 	
 	tacacsplusAcctRedundantMode OBJECT-TYPE
 		SYNTAX  INTEGER {
-				index-priority(1),
-				round-robin(2)
+				index_priority(1),
+				round_robin(2)
 			}
 		MAX-ACCESS read-write
 		STATUS current
@@ -20073,8 +20425,8 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
 	-- tacacsplusAuthor This table is supported by R5.06 and later versions.
 	tacacsplusAuthorRedundantMode OBJECT-TYPE
 		SYNTAX  INTEGER {
-				index-priority(1),
-				round-robin(2)
+				index_priority(1),
+				round_robin(2)
 			}
 		MAX-ACCESS read-write
 		STATUS current
@@ -20178,8 +20530,8 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
 				none(1),
 				local(2),
 				tacacsPlus(3),
-				tacacsPlus-then-none(4),
-				tacacsPlus-then-local(5)
+				tacacsPlus_then_none(4),
+				tacacsPlus_then_local(5)
 			}
 	MAX-ACCESS read-write
 	STATUS current
@@ -20209,9 +20561,9 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
 					(no matter what the Tacacs+ account privilege is)
 				"
 		::= { author 2 } 
--- ====================
+--------------------
 -- session
--- ====================
+--------------------
 
 	sessionTimeOut OBJECT-TYPE
         SYNTAX INTEGER
@@ -20229,9 +20581,9 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
 		"Login message in 128 characters."
 	::= { session 2 }	
 
--- ====================
+--------------------
 -- bootimage
--- ====================
+--------------------
 	sysBootImage OBJECT-TYPE
 	SYNTAX	INTEGER {
 			image1(1),
@@ -20242,10 +20594,32 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
 	DESCRIPTION
 		"Boot from the first image or the second image."
 	::= { bootimage 1 }
+
+--------------------
+-- keep alive
+--------------------
+   keepAliveEnable OBJECT-TYPE
+    SYNTAX  INTEGER {
+    			enable(1),
+    			disable(2)
+    	}
+    MAX-ACCESS  read-write
+    STATUS  current
+    DESCRIPTION
+        "Enable/Diable keep-alive."
+    ::= { keepAlive 1 } 
+    
+    keepAlivePeriod OBJECT-TYPE
+    SYNTAX  INTEGER (60..3600)
+    MAX-ACCESS read-write
+	STATUS current
+	DESCRIPTION
+		"The period for polling the defualt gateway."
+	::= { keepAlive 2 }
 		
--- ========================================
+----------------------------------------
 -- statistics
--- ========================================
+----------------------------------------
 
 	dhcpStats		OBJECT IDENTIFIER ::= { statistics 1 }
 	igmpStats		OBJECT IDENTIFIER ::= { statistics 2 }
@@ -20271,9 +20645,9 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
 	macFFStats 	OBJECT IDENTIFIER ::= { statistics 23 } 
 	imageStats	OBJECT IDENTIFIER ::= { statistics 24 }
 	
--- ====================
+--------------------
 -- DHCP
--- ====================
+--------------------
 
 -- dhcpSnoopIpTable
 
@@ -20535,9 +20909,9 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
         DESCRIPTION
                 "The snooped VLAN ID."
         ::= { dhcpv6SnoopIpEntry 4 }
--- ====================
+--------------------
 --  IGMP
--- ====================
+--------------------
 		
 	igmpQueryCntTotal OBJECT-TYPE
 	SYNTAX Counter32
@@ -21009,9 +21383,9 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
 	DESCRIPTION
 		"The total number of IGMP leave messages dropped."
 	::= { igmpStats 14 }
--- ====================
+--------------------
 --  MAC
--- ====================
+--------------------
 		
 	macDisplayTarget OBJECT-TYPE
 	SYNTAX INTEGER
@@ -21095,9 +21469,9 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
         	"Set the object to 1 to flush mac table."
         ::= { macStats 3 }
                       
--- ====================
+--------------------
 --  ADSL
--- ====================
+--------------------
 
 	adslLineStatsAtucNumOfSubcarriersPerPort OBJECT-TYPE
 	SYNTAX INTEGER
@@ -21504,9 +21878,9 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
 		"Count of the number of Loss of Power failures since link up."
 	::= { adslLinePerfEntry 20 }
 
--- ====================
+--------------------
 --  SHDSL
--- ====================
+--------------------
 
 -- shdslLinePerfTable
 
@@ -21626,9 +22000,9 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
 		"Count of the number of Loss of Power failures since agent reset."
 	::= { shdslPerfCurrEntry 1 }
 
--- ====================
+--------------------
 --  IP
--- ====================
+--------------------
 
 -- ipInterfaceTable
 
@@ -21816,9 +22190,9 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
 		"The number of outbound packets that could not be transmitted because of errors."
 	::= { ipInterfaceEntry 17 }
 
--- ====================
+--------------------
 --  MSTP
--- ====================
+--------------------
 
 	mstpExternalRootId OBJECT-TYPE
         SYNTAX BridgeId
@@ -22199,9 +22573,9 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
         	""
         ::= { mstpXstPortStatsEntry 7 }
 
--- ====================
+--------------------
 --  VDSL
--- ====================
+--------------------
 
 -- vdslLinePerfTable
 
@@ -22999,14 +23373,14 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
 	vdslLineStatsProtocol OBJECT-TYPE
 	SYNTAX INTEGER {
 			none(1),
-			vdsl-8a(2),
-			vdsl-8b(3),
-			vdsl-8c(4),
-			vdsl-8d(5),
-			vdsl-12a(6),
-			vdsl-12b(7),
- 			vdsl-17a(8),
- 			vdsl-30a(9),
+			vdsl_8a(2),
+			vdsl_8b(3),
+			vdsl_8c(4),
+			vdsl_8d(5),
+			vdsl_12a(6),
+			vdsl_12b(7),
+ 			vdsl_17a(8),
+ 			vdsl_30a(9),
  			adsl2plus(10)
 		}
 	MAX-ACCESS read-only
@@ -24384,10 +24758,10 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
     MAX-ACCESS  read-only
     STATUS      current
     DESCRIPTION
-     "RTX-USED operational data parameter.
+     "RTX_USED operational data parameter.
       The possible values are:
         rtxInUse(1)            - RTX in use.
-        rtxForbidden(2)        - RTX not in use because RTX-MODE = FORBIDDEN.
+        rtxForbidden(2)        - RTX not in use because RTX_MODE = FORBIDDEN.
         rtxNotSupportedXtuC(3) - RTX not in use because it is not supported by the XTU-C.
         rtxNotSupportedXtuR(4) - RTX not in use because it is not supported by the XTU-R.
         rtxNotSupportedBoth(5) - RTX not in use because it is not supported by the XTU-C and XTU-R."
@@ -24403,9 +24777,9 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
     ::= { vdslChanStatsEntry 4 }
    
 
--- ====================
+--------------------
 --  PAEPVC
--- ====================
+--------------------
 
 -- paepvcSessionTable
 
@@ -24661,9 +25035,9 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
                 "The number of pppoe generic error received."
         ::= { paepvcCountEntry 15 }
 	        
--- ====================
+--------------------
 --  VLAN MAC
--- ====================
+--------------------
 		
 	vlanMacDisplayTarget OBJECT-TYPE
 	SYNTAX INTEGER
@@ -24751,9 +25125,9 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
         	"The status of this entry."
 	::= { vlanMacEntry 3 }
 
--- ====================
+--------------------
 --  ipbpvc
--- ====================
+--------------------
 
 -- arpproxyTable
 
@@ -25022,9 +25396,9 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
         	""
         ::= { ipbpvcRouteDynamicEntry 6 }
 
--- ====================
+--------------------
 --  VoIP
--- ====================
+--------------------
 
 -- voipLineStatusTable
 
@@ -25054,10 +25428,10 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
 	voipLineStatusFxsStatus OBJECT-TYPE
 	SYNTAX INTEGER {
 			disabled(1),
-			on-hook(2),
-			off-hook(3),
+			on_hook(2),
+			off_hook(3),
 			ringing(4),
-			power-cut-down(5),
+			power_cut_down(5),
 			testing(6),
 			fault(7),
 			bad(8),
@@ -25072,21 +25446,21 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
 	voipLineStatusServiceStatus OBJECT-TYPE
 	SYNTAX INTEGER {
 			disabled(1),
-			out-of-service(2),
+			out_of_service(2),
 			idle(3),
-			waiting-for-dialing(4),
-			dialing-out(5),
+			waiting_for_dialing(4),
+			dialing_out(5),
 			ringing(6),
-			conversation-caller(7),
-			conversation-callee(8),
-			fax-caller(9),
-			fax-callee(10),
-			modem-caller(11),
-			modem-callee(12),
-			waiting-for-on-hook(13),
-			dialing-timeout(14),
-			alerting-off-hook(15),
-			power-cut-down(16)
+			conversation_caller(7),
+			conversation_callee(8),
+			fax_caller(9),
+			fax_callee(10),
+			modem_caller(11),
+			modem_callee(12),
+			waiting_for_on_hook(13),
+			dialing_timeout(14),
+			alerting_off_hook(15),
+			power_cut_down(16)
 		}
 	MAX-ACCESS read-only
 	STATUS current
@@ -25171,10 +25545,10 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
 		2: g711a(8)
 		3: g723(4)
 		4: g729(18)
-		5: g726-16(96)
-		6: g726-24(97)
-		7: g728-32(98)
-		8: g728-40(99)"
+		5: g726_16(96)
+		6: g726_24(97)
+		7: g728_32(98)
+		8: g728_40(99)"
 	::= { voipLineInfoEntry 5 }
 	
 	voipLineInfoRtpRxPt OBJECT-TYPE
@@ -25186,10 +25560,10 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
 		2: g711a(8)
 		3: g723(4)
 		4: g729(18)
-		5: g726-16(96)
-		6: g726-24(97)
-		7: g728-32(98)
-		8: g728-40(99)"
+		5: g726_16(96)
+		6: g726_24(97)
+		7: g728_32(98)
+		8: g728_40(99)"
 	::= { voipLineInfoEntry 6 }
 	
 	voipLineInfoRtpLocalIp OBJECT-TYPE
@@ -25239,25 +25613,25 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
 	voipLineInfoPlaySignalTel OBJECT-TYPE
 	SYNTAX INTEGER {
 			none(0),
-			dial-tone(1),
-			ringback-tone(2),
-			busy-tone(3),
-			congestion-tone(4),
-			special-dial-tone(5),
-			warning-tone(6),
-			beep-tone(7),
-			call-waiting-tone1(8),
-			howler-tone(9),
-			confirmation-tone(10),
-			holding-tone(11),
-			mwi-tone(12),
-			enable-dtmf-detect(13),
-			disable-dtmf-detect(14),
+			dial_tone(1),
+			ringback_tone(2),
+			busy_tone(3),
+			congestion_tone(4),
+			special_dial_tone(5),
+			warning_tone(6),
+			beep_tone(7),
+			call_waiting_tone1(8),
+			howler_tone(9),
+			confirmation_tone(10),
+			holding_tone(11),
+			mwi_tone(12),
+			enable_dtmf_detect(13),
+			disable_dtmf_detect(14),
 			mute(15),
-			call-waiting-tone2(16),
-			dtmf-tone(17),
-			recall-dial-tone(18),
-			stop-ring(19),
+			call_waiting_tone2(16),
+			dtmf_tone(17),
+			recall_dial_tone(18),
+			stop_ring(19),
 			ring(20)
 		}
 	MAX-ACCESS read-only
@@ -25269,25 +25643,25 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
 	voipLineInfoPlaySignalNet OBJECT-TYPE
 	SYNTAX INTEGER {
 			none(0),
-			dial-tone(1),
-			ringback-tone(2),
-			busy-tone(3),
-			congestion-tone(4),
-			special-dial-tone(5),
-			warning-tone(6),
-			beep-tone(7),
-			call-waiting-tone1(8),
-			howler-tone(9),
-			confirmation-tone(10),
-			holding-tone(11),
-			mwi-tone(12),
-			enable-dtmf-detect(13),
-			disable-dtmf-detect(14),
+			dial_tone(1),
+			ringback_tone(2),
+			busy_tone(3),
+			congestion_tone(4),
+			special_dial_tone(5),
+			warning_tone(6),
+			beep_tone(7),
+			call_waiting_tone1(8),
+			howler_tone(9),
+			confirmation_tone(10),
+			holding_tone(11),
+			mwi_tone(12),
+			enable_dtmf_detect(13),
+			disable_dtmf_detect(14),
 			mute(15),
-			call-waiting-tone2(16),
-			dtmf-tone(17),
-			recall-dial-tone(18),
-			stop-ring(19),
+			call_waiting_tone2(16),
+			dtmf_tone(17),
+			recall_dial_tone(18),
+			stop_ring(19),
 			ring(20)
 		}
 	MAX-ACCESS read-only
@@ -25346,10 +25720,10 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
     			registered(3),
     			unregistering(4),
     			unregistered(5),
-    			inactivity-timeout(6),
-    			activity-back(7),
+    			inactivity_timeout(6),
+    			activity_back(7),
     			disconnected(8),
-    			disabled-by-mgc(9),
+    			disabled_by_mgc(9),
     			unknown(10)
 		}
 	MAX-ACCESS read-only
@@ -25365,7 +25739,7 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
         MAX-ACCESS not-accessible
         STATUS current
         DESCRIPTION
-        	"The table displays the status of SIP proxy server while ??local call?? feature is enabled.
+        	"The table displays the status of SIP proxy server while local call feature is enabled.
         	This table is supported by R5.01 and later versions."
         ::= { voipStats 4 }
 
@@ -25476,10 +25850,10 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
 					registered(3),     
 					unregistering(4),
 					unregistered(5),
-					inactivity-timeout(6),
-					activity-back(7),
+					inactivity_timeout(6),
+					activity_back(7),
 					disconnected(8), 
-					disabled-by-MGC(9)
+					disabled_by_MGC(9)
 			}
 			MAX-ACCESS read-only
 			STATUS current
@@ -25529,10 +25903,10 @@ tacacsplusAuthor		OBJECT IDENTIFIER ::= { tacacsplus 3 }
 		
 		voipH248InterfaceStatRedundantState   OBJECT-TYPE
 			SYNTAX INTEGER {
-					out-of-sync(1),
+					out_of_sync(1),
 					authorization(2),
 					synchronizing(3),
-					in-service(4)
+					in_service(4)
 			}
 			MAX-ACCESS read-only
 			STATUS current
@@ -25708,11 +26082,11 @@ voipH248TerminationStatTable OBJECT-TYPE
 	voipH248TerminationStatPhoneState  OBJECT-TYPE
 	SYNTAX INTEGER{
 			disabled(1),
-			on-hook(2),
-			off-hook(3),						
+			on_hook(2),
+			off_hook(3),						
 			ringing(4),					
 			testing(5),
-			power-cut-down(6),
+			power_cut_down(6),
 			fault(7),						
 			bad(8),					
 			uninitialized(9),						
@@ -25727,19 +26101,19 @@ voipH248TerminationStatTable OBJECT-TYPE
 	voipH248TerminationStatCallServiceState   OBJECT-TYPE
 	SYNTAX INTEGER{
 			disabled(1),
-			out-of-service(2),
+			out_of_service(2),
 			idle(3),
-			waiting-for-dialing(4),
-			dialing-out(5),
+			waiting_for_dialing(4),
+			dialing_out(5),
 			ringing(6),
-			conversation-caller(7),
-			conversation-callee(8),
-			fax-modem-caller(9),
-			fax-modem-callee(10),
-			waiting-for-on-hook(13),
-			dialing-timeout(14),
-			alerting-off-hook(15),
-			power-cut-down(16),
+			conversation_caller(7),
+			conversation_callee(8),
+			fax_modem_caller(9),
+			fax_modem_callee(10),
+			waiting_for_on_hook(13),
+			dialing_timeout(14),
+			alerting_off_hook(15),
+			power_cut_down(16),
 			unknown(17)
 	}
 	MAX-ACCESS read-only
@@ -25839,11 +26213,11 @@ voipH248TerminationStatTable OBJECT-TYPE
         voipH248TerminationStatQueryPhoneState OBJECT-TYPE
        	SYNTAX INTEGER{
 					disabled(1),
-					on-hook(2),
-					off-hook(3),						
+					on_hook(2),
+					off_hook(3),						
 					ringing(4),					
 					testing(5),
-					power-cut-down(6),
+					power_cut_down(6),
 					fault(7),						
 					bad(8),					
 					uninitialized(9),						
@@ -25858,18 +26232,18 @@ voipH248TerminationStatTable OBJECT-TYPE
        	voipH248TerminationStatQueryCallServiceState OBJECT-TYPE
         	SYNTAX INTEGER{
 					disabled(1),
-					out-of-service(2),
+					out_of_service(2),
 					idle(3),						
-					waiting-for-dialing(4),					
+					waiting_for_dialing(4),					
 					ringing(5),
-					conversation-caller(6),
-					conversation-callee(7),						
-					fax-modem-caller(8),
-					fax-modem-callee(9),
-					waiting-for-on-hook(12),
-					dialing-timeout(13),					
-					alerting-off-hook(14),
-					power-cut-down(15)
+					conversation_caller(6),
+					conversation_callee(7),						
+					fax_modem_caller(8),
+					fax_modem_callee(9),
+					waiting_for_on_hook(12),
+					dialing_timeout(13),					
+					alerting_off_hook(14),
+					power_cut_down(15)
 			}
 		MAX-ACCESS read-only
         STATUS current
@@ -26494,9 +26868,9 @@ voipH248Statistics	OBJECT IDENTIFIER ::= { voipStats 11 }
 	::= { voipH248Statistics 7 }
 
 						
--- ====================
+--------------------
 --  Ethernet Port
--- ====================
+--------------------
 -- enetPortStatusTable
 	enetPortStatusTable OBJECT-TYPE
         SYNTAX SEQUENCE OF EnetPortStatusEntry
@@ -26531,7 +26905,8 @@ voipH248Statistics	OBJECT IDENTIFIER ::= { voipStats 11 }
 	SYNTAX INTEGER {
 			down(0),
         		copper(1),
-        		fiber(2)
+        		fiber(2),
+				up(3)
         	}
 	MAX-ACCESS read-only
 	STATUS current
@@ -26738,9 +27113,9 @@ voipH248Statistics	OBJECT IDENTIFIER ::= { voipStats 11 }
 	::= { sfpPortStatusEntry 13 }
 
 
--- ====================
+--------------------
 --  Interface Status Table
--- ====================
+--------------------
 
 	ifStatusTable OBJECT-TYPE
         SYNTAX SEQUENCE OF IfStatusEntry
@@ -26772,7 +27147,7 @@ voipH248Statistics	OBJECT IDENTIFIER ::= { voipStats 11 }
 	MAX-ACCESS read-only
 	STATUS current
 	DESCRIPTION
-		""
+		"The real-time receiving data rate in kbps"
 	::= { ifStatusEntry 1 }
 
 	ifOutRate OBJECT-TYPE
@@ -26780,7 +27155,7 @@ voipH248Statistics	OBJECT IDENTIFIER ::= { voipStats 11 }
 	MAX-ACCESS read-only
 	STATUS current
 	DESCRIPTION
-		""
+		"The real-time transmitting data rate in kbps"
 	::= { ifStatusEntry 2 }
 
 	ifCurrentStatus OBJECT-TYPE
@@ -26805,9 +27180,9 @@ voipH248Statistics	OBJECT IDENTIFIER ::= { voipStats 11 }
 		"The time since the line link up."
 	::= { ifStatusEntry 4 }  
 	
--- ====================
+--------------------
 --  IMA Status Table
--- ====================
+--------------------
 
 -- imaPvcStatsTable
 	imaPvcStatsTable OBJECT-TYPE
@@ -27299,8 +27674,8 @@ voipH248Statistics	OBJECT IDENTIFIER ::= { voipStats 11 }
 	
     imaGroupConfReadyState OBJECT-TYPE
     SYNTAX INTEGER {
-        conf-ready(1),
-        conf-forbidden(2)
+        conf_ready(1),
+        conf_forbidden(2)
     }
     MAX-ACCESS read-only
     STATUS current
@@ -27357,9 +27732,9 @@ voipH248Statistics	OBJECT IDENTIFIER ::= { voipStats 11 }
             "Maximum rx data rate in kbps"
     ::= { imaGroupStatusEntry 3 }
 	
--- ====================
+--------------------
 --  E1 Port Status Table
--- ====================
+--------------------
 
 -- e1CurrDayTable
 	e1CurrDayTable OBJECT-TYPE
@@ -27497,9 +27872,9 @@ voipH248Statistics	OBJECT IDENTIFIER ::= { voipStats 11 }
 		"The uplink time."
 	::= { e1StatusEntry 4 } 
 	
--- ====================
+--------------------
 --  Loopguard Stats
--- ====================
+--------------------
 
 	loopguardStatsTable OBJECT-TYPE
         SYNTAX SEQUENCE OF LoopguardStatsEntry
@@ -27539,9 +27914,9 @@ voipH248Statistics	OBJECT IDENTIFIER ::= { voipStats 11 }
 	
 	loopguardStatsPortStatus OBJECT-TYPE
 	SYNTAX INTEGER{
-		link-down(0),
-		link-up(1),
-		blocked-by-loopguard(2)			
+		link_down(0),
+		link_up(1),
+		blocked_by_loopguard(2)			
 	}
 	MAX-ACCESS read-only
 	STATUS current
@@ -27593,9 +27968,9 @@ voipH248Statistics	OBJECT IDENTIFIER ::= { voipStats 11 }
 		"seconds"
 	::= { loopguardStatsEntry 7 } 
 
--- ====================
+--------------------
 --  Stp Stats Table
--- ====================
+--------------------
 -- stpPortStatsTable
 	stpPortStatsTable OBJECT-TYPE
         SYNTAX SEQUENCE OF StpPortStatsEntry
@@ -27670,9 +28045,9 @@ voipH248Statistics	OBJECT IDENTIFIER ::= { voipStats 11 }
 		This MIB object is supported by R5.05 and later versions."
 	::= { stpStatsPortNum 4 } 
 	
--- ====================
+--------------------
 --  G.Bond Stats Table
--- ====================
+--------------------
 -- gbondStatsTable
 	gbondStatsTable OBJECT-TYPE
         SYNTAX SEQUENCE OF GbondStatsEntry
@@ -27802,9 +28177,9 @@ voipH248Statistics	OBJECT IDENTIFIER ::= { voipStats 11 }
 		"The rx packet rate."
 	::= { gbondStatsEntry 11 }     
 
--- ====================
+--------------------
 --  vdsl2 Stats Table
--- ====================
+--------------------
 -- vdslChanExtendedTable
 	vdslChanExtendedTable OBJECT-TYPE
         SYNTAX SEQUENCE OF VdslChanExtendedEntry
@@ -27825,16 +28200,16 @@ voipH248Statistics	OBJECT IDENTIFIER ::= { voipStats 11 }
 
         VdslChanExtendedEntry ::=
         	SEQUENCE {
-            vdslChanPrevTxRate								Gauge32,
-            vdslChanActualRaMode    						Xdsl2StatusActualRaMode,
-       		vdslChanRetransmissionMode    					Xdsl2StatusRtxMode,
-       		vdslChanRetransmissionOverhead    				Unsigned32,
-       		vdslChanGinpFramingType    						Unsigned32,
-       		vdslChanActualInpAgainstREIN    				Unsigned32,
-       		vdslChanReedSolomonCodeWordPerDtu    			Unsigned32
+            vdsl2ChanPrevTxRate								Gauge32,
+            vdsl2ChanActualRaMode    						Xdsl2StatusActualRaMode,
+       		vdsl2ChanRetransmissionMode    					Xdsl2StatusRtxMode,
+       		vdsl2ChanRetransmissionOverhead    				Unsigned32,
+       		vdsl2ChanGinpFramingType    						Unsigned32,
+       		vdsl2ChanActualInpAgainstREIN    				Unsigned32,
+       		vdsl2ChanReedSolomonCodeWordPerDtu    			Unsigned32
            }
               	
-	vdslChanPrevTxRate OBJECT-TYPE
+	vdsl2ChanPrevTxRate OBJECT-TYPE
 	SYNTAX Gauge32
 	MAX-ACCESS read-only
 	STATUS current
@@ -27842,7 +28217,7 @@ voipH248Statistics	OBJECT IDENTIFIER ::= { voipStats 11 }
 		"Units: kbps"
 	::= { vdslChanExtendedEntry 1 } 
 	
-	vdslChanActualRaMode  OBJECT-TYPE
+	vdsl2ChanActualRaMode  OBJECT-TYPE
     SYNTAX      Xdsl2StatusActualRaMode
     UNITS       ""
     MAX-ACCESS  read-only
@@ -27856,22 +28231,22 @@ voipH248Statistics	OBJECT IDENTIFIER ::= { voipStats 11 }
         sosEnabled(4)    - SOS enabled"
     ::= { vdslChanExtendedEntry 2 }
     
-    vdslChanRetransmissionMode  OBJECT-TYPE
+    vdsl2ChanRetransmissionMode  OBJECT-TYPE
     SYNTAX      Xdsl2StatusRtxMode
     UNITS       ""
     MAX-ACCESS  read-only
     STATUS      current
     DESCRIPTION
-     "RTX-USED operational data parameter.
+     "RTX_USED operational data parameter.
       The possible values are:
         rtxInUse(1)            - RTX in use.
-        rtxForbidden(2)        - RTX not in use because RTX-MODE = FORBIDDEN.
+        rtxForbidden(2)        - RTX not in use because RTX_MODE = FORBIDDEN.
         rtxNotSupportedXtuC(3) - RTX not in use because it is not supported by the XTU-C.
         rtxNotSupportedXtuR(4) - RTX not in use because it is not supported by the XTU-R.
         rtxNotSupportedBoth(5) - RTX not in use because it is not supported by the XTU-C and XTU-R."
     ::= { vdslChanExtendedEntry 3 }
     
-    vdslChanRetransmissionOverhead  OBJECT-TYPE
+    vdsl2ChanRetransmissionOverhead  OBJECT-TYPE
     SYNTAX      Unsigned32
     UNITS       "kbps"
     MAX-ACCESS  read-only
@@ -27880,7 +28255,7 @@ voipH248Statistics	OBJECT IDENTIFIER ::= { voipStats 11 }
        "Expected retransmission overhead in G.inp due to REIN and SHINE noise. Unit is kbps."
     ::= { vdslChanExtendedEntry 4 }
     
-    vdslChanGinpFramingType  OBJECT-TYPE
+    vdsl2ChanGinpFramingType  OBJECT-TYPE
     SYNTAX      Unsigned32
     UNITS       ""
     MAX-ACCESS  read-only
@@ -27891,7 +28266,7 @@ voipH248Statistics	OBJECT IDENTIFIER ::= { voipStats 11 }
         the framing type in use (1, 2, 3, or 4)."
     ::= { vdslChanExtendedEntry 5 }
     
-    vdslChanActualInpAgainstREIN  OBJECT-TYPE
+    vdsl2ChanActualInpAgainstREIN  OBJECT-TYPE
     SYNTAX      Unsigned32
     UNITS       "1/2 symbol"
     MAX-ACCESS  read-only
@@ -27900,7 +28275,7 @@ voipH248Statistics	OBJECT IDENTIFIER ::= { voipStats 11 }
        "This parameter reports the actual INP against REIN noise. Unit is 1/2 symbol."
     ::= { vdslChanExtendedEntry 6 }
     
-    vdslChanReedSolomonCodeWordPerDtu  OBJECT-TYPE
+    vdsl2ChanReedSolomonCodeWordPerDtu  OBJECT-TYPE
     SYNTAX      Unsigned32
     UNITS       ""
     MAX-ACCESS  read-only
@@ -28802,7 +29177,7 @@ xdsl2PMChannelEx 			OBJECT IDENTIFIER ::= { xdsl2PMEx 3 }
     MAX-ACCESS  read-only
     STATUS      current
     DESCRIPTION
-       "The number of bits belonging to correct DTUs leaving the Rx PMS-TC ?? 2(?V16) since last link up."
+       "The number of bits belonging to correct DTUs leaving the Rx PMS-TC i??i?? 2(i??V16) since last link up."
    ::= { xdsl2PMChCurrExtendedEntry 18 }
 
     xdsl2PMChCurr15MErrFreeBits  OBJECT-TYPE
@@ -28810,7 +29185,7 @@ xdsl2PMChannelEx 			OBJECT IDENTIFIER ::= { xdsl2PMEx 3 }
     MAX-ACCESS  read-only
     STATUS      current
     DESCRIPTION
-       "The number of bits belonging to correct DTUs leaving the Rx PMS-TC ?? 2(?V16) during this interval."
+       "The number of bits belonging to correct DTUs leaving the Rx PMS-TC i??i?? 2(i??V16) during this interval."
    ::= { xdsl2PMChCurrExtendedEntry 19 }
 
     xdsl2PMChCurr1DayErrFreeBits  OBJECT-TYPE
@@ -28818,7 +29193,7 @@ xdsl2PMChannelEx 			OBJECT IDENTIFIER ::= { xdsl2PMEx 3 }
     MAX-ACCESS  read-only
     STATUS      current
     DESCRIPTION
-       "The number of bits belonging to correct DTUs leaving the Rx PMS-TC ?? 2(?V16) during this interval."
+       "The number of bits belonging to correct DTUs leaving the Rx PMS-TC i??i?? 2(i??V16) during this interval."
    ::= { xdsl2PMChCurrExtendedEntry 20 }
 	
 -- xdsl2PMChHist15MinExtendedTable
@@ -28903,7 +29278,7 @@ xdsl2PMChannelEx 			OBJECT IDENTIFIER ::= { xdsl2PMEx 3 }
     MAX-ACCESS  read-only
     STATUS      current
     DESCRIPTION
-       "The number of bits belonging to correct DTUs leaving the Rx PMS-TC ?? 2(?V16) during this interval."
+       "The number of bits belonging to correct DTUs leaving the Rx PMS-TC i??i?? 2(i??V16) during this interval."
     ::= { xdsl2PMChHist15MinExtendedEntry 7 } 
 	
 -- xdsl2PMChHist1DExtendedTable
@@ -28988,7 +29363,7 @@ xdsl2PMChannelEx 			OBJECT IDENTIFIER ::= { xdsl2PMEx 3 }
     MAX-ACCESS  read-only
     STATUS      current
     DESCRIPTION
-       "The number of bits belonging to correct DTUs leaving the Rx PMS-TC ?? 2(?V16) during this interval."
+       "The number of bits belonging to correct DTUs leaving the Rx PMS-TC i??i?? 2(i??V16) during this interval."
     ::= { xdsl2PMChHist1DExtendedEntry 7 }    
 	
 	-- xdsl2LineBandExtTable
@@ -29031,9 +29406,9 @@ xdsl2PMChannelEx 			OBJECT IDENTIFIER ::= { xdsl2PMEx 3 }
 		"Xdsl line band Rx power (in unit of 0.1 Dbm, -1280 indicates that power is empty)"
 	::= { xdsl2LineBandExtEntry 2 }		
 
--- ====================
+--------------------
 --  MLD Stats Table
--- ====================
+--------------------
 	mldStatsV1QueryInCnt OBJECT-TYPE
 	SYNTAX Counter32
 	MAX-ACCESS read-only
@@ -29592,9 +29967,9 @@ xdsl2PMChannelEx 			OBJECT IDENTIFIER ::= { xdsl2PMEx 3 }
 		""
 	::= { mldVlanStatsuEntry 19 }
 
--- ====================
+--------------------
 --  macFFStats Table
--- ====================
+--------------------
 -- macFFArpStatusUplinkTable                
 	macFFArpStatusUplinkTable OBJECT-TYPE
         SYNTAX SEQUENCE OF MacFFArpStatusUplinkEntry
@@ -29854,9 +30229,9 @@ xdsl2PMChannelEx 			OBJECT IDENTIFIER ::= { xdsl2PMEx 3 }
 		"macFF reply rx drop counter from subscrib port"
         ::= { macFFArpCntPortEntry 6 }                     	
 
--- ====================
+--------------------
 --  imageStats
--- ====================
+--------------------
 	sysBootUpFwIndex OBJECT-TYPE
 		SYNTAX INTEGER
 		MAX-ACCESS read-only
@@ -29867,7 +30242,7 @@ xdsl2PMChannelEx 			OBJECT IDENTIFIER ::= { xdsl2PMEx 3 }
 
     sysBootUpFwVersion OBJECT-TYPE
         SYNTAX  DisplayString
-        ACCESS  read-only
+        MAX-ACCESS  read-only
         STATUS  current
         DESCRIPTION
         	""
@@ -29911,9 +30286,9 @@ xdsl2PMChannelEx 			OBJECT IDENTIFIER ::= { xdsl2PMEx 3 }
     		""
     	::= { sysFlashFwInfoEntry 2 }        
   
--- ========================================
+----------------------------------------
 -- clear
--- ========================================
+----------------------------------------
 
 imaClear		OBJECT IDENTIFIER ::= { clear 5 }
 voipClear		OBJECT IDENTIFIER ::= { clear 6 }
@@ -30059,9 +30434,9 @@ voipClear		OBJECT IDENTIFIER ::= { clear 6 }
                 "Interface Id"
         ::= { voipClear 2 }
 		       
--- ========================================
+----------------------------------------
 -- cluster
--- ========================================
+----------------------------------------
 
 	clusterEnable OBJECT-TYPE
         SYNTAX	INTEGER {
@@ -30169,10 +30544,10 @@ voipClear		OBJECT IDENTIFIER ::= { clear 6 }
         		ies5000(2),
         		ies5005(3),
         		ies6000(4),
-        		ies1248-71(101),
-        		ies1248-73(102),
-        		ies1248-51(103),
-        		ies1248-53(104)
+        		ies1248_71(101),
+        		ies1248_73(102),
+        		ies1248_51(103),
+        		ies1248_53(104)
         	}
         MAX-ACCESS read-only
         STATUS current
@@ -30306,10 +30681,10 @@ voipClear		OBJECT IDENTIFIER ::= { clear 6 }
         		ies5000(2),
         		ies5005(3),
         		ies6000(4),
-        		ies1248-71(101),
-        		ies1248-73(102),
-        		ies1248-51(103),
-        		ies1248-53(104)
+        		ies1248_71(101),
+        		ies1248_73(102),
+        		ies1248_51(103),
+        		ies1248_53(104)
         	}
         MAX-ACCESS read-only
         STATUS current
@@ -30334,9 +30709,9 @@ voipClear		OBJECT IDENTIFIER ::= { clear 6 }
         ::= { clusterMemberStatusEntry 7 }
 
 
--- ========================================
+----------------------------------------
 -- voip
--- ========================================
+----------------------------------------
 
 	voipArp			OBJECT IDENTIFIER ::= { voip 1 }
 	voipSip			OBJECT IDENTIFIER ::= { voip 2 }
@@ -30986,7 +31361,7 @@ voipClear		OBJECT IDENTIFIER ::= { clear 6 }
         		czech(16),
         		italy(17),
         		japan(18),
-        		new-zealand(19),
+        		new_zealand(19),
         		russia(20),
         		china(21),
         		vietnam(22),
@@ -31008,8 +31383,8 @@ voipClear		OBJECT IDENTIFIER ::= { clear 6 }
 			israle(38),
 			uae(39),
 			ukraine(40),
-			south-africa(41),
-			south-korea(42),
+			south_africa(41),
+			south_korea(42),
 			philippines(43),
 			india(44),
 			turkey(45),
@@ -31575,8 +31950,8 @@ voipClear		OBJECT IDENTIFIER ::= { clear 6 }
         
         cidType OBJECT-TYPE
         SYNTAX INTEGER {
-        		during-ring(0),
-        		prior-ring(1)
+        		during_ring(0),
+        		prior_ring(1)
         	}
         MAX-ACCESS read-only
         STATUS current
@@ -32195,10 +32570,10 @@ voipClear		OBJECT IDENTIFIER ::= { clear 6 }
 					registered(3),     
 					unregistering(4),
 					unregistered(5),
-					inactivity-timeout(6),
-					activity-back(7),
+					inactivity_timeout(6),
+					activity_back(7),
 					disconnected(8), 
-					disabled-by-MGC(9)
+					disabled_by_MGC(9)
 			}
 			MAX-ACCESS read-only
 			STATUS current
@@ -32232,10 +32607,10 @@ voipClear		OBJECT IDENTIFIER ::= { clear 6 }
 		
         voipExtH248InterfaceStatRedundantState   OBJECT-TYPE
 			SYNTAX INTEGER {
-					out-of-sync(1),
+					out_of_sync(1),
 					authorization(2),
 					synchronizing(3),
-					in-service(4)
+					in_service(4)
 			}
 			MAX-ACCESS read-only
 			STATUS current
@@ -32383,11 +32758,11 @@ voipExtH248TerminationStatTable OBJECT-TYPE
 	voipExtH248TerminationStatPhoneState  OBJECT-TYPE
 	SYNTAX INTEGER{
 			disabled(1),
-			on-hook(2),
-			off-hook(3),						
+			on_hook(2),
+			off_hook(3),						
 			ringing(4),					
 			testing(5),
-			power-cut-down(6),
+			power_cut_down(6),
 			fault(7),						
 			bad(8),					
 			uninitialized(9),						
@@ -32402,19 +32777,19 @@ voipExtH248TerminationStatTable OBJECT-TYPE
 	voipExtH248TerminationStatCallServiceState   OBJECT-TYPE
 	SYNTAX INTEGER{
 			disabled(1),
-			out-of-service(2),
+			out_of_service(2),
 			idle(3),
-			waiting-for-dialing(4),
-			dialing-out(5),
+			waiting_for_dialing(4),
+			dialing_out(5),
 			ringing(6),
-			conversation-caller(7),
-			conversation-callee(8),
-			fax-modem-caller(9),
-			fax-modem-callee(10),
-			waiting-for-on-hook(13),
-			dialing-timeout(14),
-			alerting-off-hook(15),
-			power-cut-down(16),
+			conversation_caller(7),
+			conversation_callee(8),
+			fax_modem_caller(9),
+			fax_modem_callee(10),
+			waiting_for_on_hook(13),
+			dialing_timeout(14),
+			alerting_off_hook(15),
+			power_cut_down(16),
 			unknown(17)
 	}
 	MAX-ACCESS read-only
@@ -32453,11 +32828,11 @@ voipExtH248TerminationStatTable OBJECT-TYPE
       voipExtH248TerminationStatQueryPhoneState OBJECT-TYPE
        	SYNTAX INTEGER{
 					disabled(1),
-					on-hook(2),
-					off-hook(3),						
+					on_hook(2),
+					off_hook(3),						
 					ringing(4),					
 					testing(5),
-					power-cut-down(6),
+					power_cut_down(6),
 					fault(7),						
 					bad(8),					
 					uninitialized(9),						
@@ -32472,18 +32847,18 @@ voipExtH248TerminationStatTable OBJECT-TYPE
       voipExtH248TerminationStatQueryCallServiceState OBJECT-TYPE
         SYNTAX INTEGER{
 					disabled(1),
-					out-of-service(2),
+					out_of_service(2),
 					idle(3),						
-					waiting-for-dialing(4),					
+					waiting_for_dialing(4),					
 					ringing(5),
-					conversation-caller(6),
-					conversation-callee(7),						
-					fax-modem-caller(8),
-					fax-modem-callee(9),
-					waiting-for-on-hook(12),
-					dialing-timeout(13),					
-					alerting-off-hook(14),
-					power-cut-down(15)
+					conversation_caller(6),
+					conversation_callee(7),						
+					fax_modem_caller(8),
+					fax_modem_callee(9),
+					waiting_for_on_hook(12),
+					dialing_timeout(13),					
+					alerting_off_hook(14),
+					power_cut_down(15)
 			  }
 		    MAX-ACCESS read-only
         STATUS current
@@ -32650,8 +33025,8 @@ voipExtH248TerminationStatTable OBJECT-TYPE
         voipExtSipProfileSwitchType OBJECT-TYPE
         SYNTAX INTEGER {
         	default(0),
-        	nsn(1),
-        	alu(2)
+        	NSN(1),
+        	ALU(2)
         }
         MAX-ACCESS read-create
         STATUS current
@@ -33435,13 +33810,13 @@ voipExtH248TerminationStatTable OBJECT-TYPE
 
 		voipExtSipLineConfTax OBJECT-TYPE
         SYNTAX INTEGER{
-					mode-disable(0),
-					mode-12K(1),
-					mode-16K(2),
-					mode-reversal-12K(3),
-					mode-reversal-16K(4),
-					mode-reversal-steady(5),
-					mode-reversal-pulse(6)
+					mode_disable(0),
+					mode_12K(1),
+					mode_16K(2),
+					mode_reversal_12K(3),
+					mode_reversal_16K(4),
+					mode_reversal_steady(5),
+					mode_reversal_pulse(6)
 		}
         MAX-ACCESS read-write
         STATUS current
@@ -33478,10 +33853,10 @@ voipExtH248TerminationStatTable OBJECT-TYPE
 	voipExtSipLineStatusFxsStatus OBJECT-TYPE
 	SYNTAX INTEGER {
 			disabled(1),
-			on-hook(2),
-			off-hook(3),
+			on_hook(2),
+			off_hook(3),
 			ringing(4),
-			power-cut-down(5),
+			power_cut_down(5),
 			testing(6),
 			fault(7),
 			bad(8),
@@ -33496,21 +33871,21 @@ voipExtH248TerminationStatTable OBJECT-TYPE
 	voipExtSipLineStatusServiceStatus OBJECT-TYPE
 	SYNTAX INTEGER {
 			disabled(1),
-			out-of-service(2),
+			out_of_service(2),
 			idle(3),
-			waiting-for-dialing(4),
-			dialing-out(5),
+			waiting_for_dialing(4),
+			dialing_out(5),
 			ringing(6),
-			conversation-caller(7),
-			conversation-callee(8),
-			fax-modem-caller(9),
-			fax-modem-callee(10),
-			fax-modem-caller(11),
-			fax-modem-callee(12),
-			waiting-for-on-hook(13),
-			dialing-timeout(14),
-			alerting-off-hook(15),
-			power-cut-down(16)
+			conversation_caller(7),
+			conversation_callee(8),
+			fax_modem_caller_1(9),
+			fax_modem_callee_1(10),
+			fax_modem_caller_2(11),
+			fax_modem_callee_2(12),
+			waiting_for_on_hook(13),
+			dialing_timeout(14),
+			alerting_off_hook(15),
+			power_cut_down(16)
 		}
 	MAX-ACCESS read-only
 	STATUS current
@@ -33530,9 +33905,9 @@ voipExtH248TerminationStatTable OBJECT-TYPE
 	::= { voipExtSipLineStatusEntry 3 }
 
                
--- ========================================
+----------------------------------------
 -- ima
--- ========================================
+----------------------------------------
   
 --  	imaGroupTable				OBJECT IDENTIFIER ::= { ima 1 }
 	imaGroupChan				OBJECT IDENTIFIER ::= { ima 2 } 
@@ -33572,8 +33947,8 @@ voipExtH248TerminationStatTable OBJECT-TYPE
          
     imaGroupClkMode OBJECT-TYPE
         SYNTAX INTEGER {
-        		ctc-loop(1),
-        		ctc-local(2),
+        		ctc_loop(1),
+        		ctc_local(2),
         		itc(3)
         	}
         MAX-ACCESS read-create
@@ -33584,8 +33959,8 @@ voipExtH248TerminationStatTable OBJECT-TYPE
          
     imaGroupVersion OBJECT-TYPE
         SYNTAX INTEGER {
-        		version-1-0(1),
-        		version-1-1(2)
+        		version_1_0(1),
+        		version_1_1(2)
         	}
         MAX-ACCESS read-create
         STATUS current
@@ -34006,9 +34381,9 @@ voipExtH248TerminationStatTable OBJECT-TYPE
          ::= { imaMgmtPvcEntry 10 }
 
                                                                                            	
--- ========================================
+----------------------------------------
 -- trap
--- ========================================
+----------------------------------------
 
 	object			OBJECT IDENTIFIER ::= { trap 1 }
 	dsl			OBJECT IDENTIFIER ::= { trap 2 }
@@ -34019,9 +34394,9 @@ voipExtH248TerminationStatTable OBJECT-TYPE
 	tdm				OBJECT IDENTIFIER ::= { trap 7 }   
 	voiptrap			OBJECT IDENTIFIER ::= { trap 8 }
 	
--- ====================
+--------------------
 -- object
--- ====================
+--------------------
 
 	eqpt48VPowerIndex OBJECT-TYPE
 	SYNTAX INTEGER
@@ -34197,11 +34572,11 @@ voipExtH248TerminationStatTable OBJECT-TYPE
 	vopTermPhoneState OBJECT-TYPE
 	SYNTAX INTEGER {
 			disabled(0),
-			on-hook(1),
-			off-hook(2),
+			on_hook(1),
+			off_hook(2),
 			ringing(3),
 			testing(4),
-			power-cut-down(5),
+			power_cut_down(5),
 			fault(6),
 			bad(7),
 			uninitialized(8),
@@ -34235,10 +34610,10 @@ voipExtH248TerminationStatTable OBJECT-TYPE
 			g711a(0),
 			g711mu(1),
 			g723(2),
-			g726-16(3),
-			g726-24(4),
-			g726-32(5),
-			g726-40(6),
+			g726_16(3),
+			g726_24(4),
+			g726_32(5),
+			g726_40(6),
 			g729ab(7),
 			unused(255)			
 		}
@@ -34266,8 +34641,8 @@ voipExtH248TerminationStatTable OBJECT-TYPE
 	
 	vopDropCallType OBJECT-TYPE
 	SYNTAX INTEGER {
-			long-term(0),
-			short-term(1)			
+			long_term(0),
+			short_term(1)			
 		}
 	MAX-ACCESS read-only
 	STATUS current
@@ -34388,9 +34763,9 @@ voipExtH248TerminationStatTable OBJECT-TYPE
 	::= { object 37 }
 
 		
--- ====================
+--------------------
 -- dsl
--- ====================
+--------------------
 	
 	dslLineEnable NOTIFICATION-TYPE
 	OBJECTS { ifIndex }
@@ -34504,9 +34879,9 @@ voipExtH248TerminationStatTable OBJECT-TYPE
 		"CPE is down."
 	::= { dsl 16 }
 	
--- ====================
+--------------------
 -- equipment
--- ====================
+--------------------
 
 	eqpt48VPowerFailure NOTIFICATION-TYPE
 	OBJECTS { 
@@ -34932,9 +35307,9 @@ voipExtH248TerminationStatTable OBJECT-TYPE
 	::= { equipment 39 }
 
 								
--- ====================
+--------------------
 -- systrap
--- ====================
+--------------------
 
 	sysReboot NOTIFICATION-TYPE
 	OBJECTS {
@@ -35172,9 +35547,9 @@ voipExtH248TerminationStatTable OBJECT-TYPE
 	::= { systrap 23 }
 
 	
--- ====================
+--------------------
 -- enet
--- ====================
+--------------------
 
 	enetEnable NOTIFICATION-TYPE
 	OBJECTS {
@@ -35239,9 +35614,9 @@ voipExtH248TerminationStatTable OBJECT-TYPE
 		"SFP TX power is disabled."
 	::= { enet 7 }
 
--- ====================
+--------------------
 -- interface
--- ====================
+--------------------
 
 	cfmCcmError NOTIFICATION-TYPE
 	OBJECTS {
@@ -35253,11 +35628,22 @@ voipExtH248TerminationStatTable OBJECT-TYPE
 	STATUS current
 	DESCRIPTION
 		""
-	::= { interface 1 }
+	::= { interface 1 } 
+	
+	macCount NOTIFICATION-TYPE
+	OBJECTS {
+			ifIndex,
+			macFilterPortMacCount
+		}
+	STATUS current
+	DESCRIPTION
+		""
+	::= { interface 2 }
 
--- ====================
+
+--------------------
 -- tdm
--- ====================
+--------------------
 
 	e1AlarmLinkLOS NOTIFICATION-TYPE
 	OBJECTS {
@@ -35405,9 +35791,9 @@ voipExtH248TerminationStatTable OBJECT-TYPE
 		""
 	::= { tdm 14 }
 
--- ====================
+--------------------
 -- voiptrap
--- ====================
+--------------------
 
 	vopTempError NOTIFICATION-TYPE
 	OBJECTS {

@@ -1,4 +1,5 @@
 QUTS-MIB DEFINITIONS ::= BEGIN
+
    IMPORTS
       enterprises, TimeTicks
          FROM SNMPv2-SMI
@@ -8,12 +9,24 @@ QUTS-MIB DEFINITIONS ::= BEGIN
          FROM SNMPv2-SMI;
 
 qnap MODULE-IDENTITY
-     LAST-UPDATED "202002200000Z"
+     LAST-UPDATED "202611120000Z"
      ORGANIZATION "www.qnap.com"
      CONTACT-INFO
           "support@qnap.com"
      DESCRIPTION
          "NAS mib"
+     REVISION     "202611120000Z"
+     DESCRIPTION
+         "Added sharedFolderIOPSRead, sharedFolderIOPSWrite and
+         sharedFolderLatency (columns 14-16 of sharedFolderTable): read
+         and write IOPS and latency of each shared folder."
+     REVISION     "202611110000Z"
+     DESCRIPTION
+         "eventInformMsg, eventWarningMsg and eventErrorMsg are
+         accessible-for-notify: they are only sent in the eventInform,
+         eventWarning and eventError notifications. SYNTAX of cacheStatus
+         and sysUPSStatus is OCTET STRING and of upsStatus Integer32,
+         which is what the agent returns."
      REVISION     "202002200000Z"
      DESCRIPTION
          "NAS mib ver 2.0" 
@@ -390,7 +403,10 @@ SharedFolderTableEntryDef ::=
         sharedFolderSpaceAllocation      OCTET STRING,
         sharedFolderEncryptionEnabled    INTEGER,
         sharedFolderssdCacheEnabled      INTEGER,
-        sharedFolderSyncIOType           INTEGER
+        sharedFolderSyncIOType           INTEGER,
+        sharedFolderIOPSRead             Integer32,
+        sharedFolderIOPSWrite            Integer32,
+        sharedFolderLatency              Integer32
     }
 sharedFolderIndex OBJECT-TYPE
     SYNTAX  INTEGER (0..4096)
@@ -509,6 +525,47 @@ sharedFolderSyncIOType OBJECT-TYPE
     DESCRIPTION "Sync IO type of shared folder."
     ::= { sharedFolderTableEntry 13 }
 
+sharedFolderIOPSRead OBJECT-TYPE
+    SYNTAX  Integer32 (0..2147483647)
+    UNITS   "io/s"
+    MAX-ACCESS  read-only
+    STATUS  current
+    DESCRIPTION
+            "Read IOPS of shared folder, from a short sample of the ZFS
+            dataset statistics (the last 0.1-second interval reported by
+            zfs iostat), the same source as Resource Monitor; it may not
+            match block-layer IOPS. Samples are taken in the background
+            after a shared folder is queried; one zfs iostat run samples
+            all shared folders queried recently. A query therefore
+            returns the sample triggered by an earlier query, and the
+            value lags by up to one polling interval. The value is 0
+            until the first sample, while the shared folder is locked,
+            and after a failed sample when the last successful sample is
+            90 seconds or older."
+    ::= { sharedFolderTableEntry 14 }
+
+sharedFolderIOPSWrite OBJECT-TYPE
+    SYNTAX  Integer32 (0..2147483647)
+    UNITS   "io/s"
+    MAX-ACCESS  read-only
+    STATUS  current
+    DESCRIPTION
+            "Write IOPS of shared folder. Sampled and refreshed in the
+            same way as sharedFolderIOPSRead."
+    ::= { sharedFolderTableEntry 15 }
+
+sharedFolderLatency OBJECT-TYPE
+    SYNTAX  Integer32 (0..2147483647)
+    UNITS   "milliseconds"
+    MAX-ACCESS  read-only
+    STATUS  current
+    DESCRIPTION
+            "Latency of shared folder: read latency plus write latency of
+            the sample, each truncated to whole milliseconds; latency
+            below 1 ms is reported as 0. Sampled and refreshed in the
+            same way as sharedFolderIOPSRead."
+    ::= { sharedFolderTableEntry 16 }
+
 --cache
 cacheAccelerationServiceEnabled OBJECT-TYPE
     SYNTAX  INTEGER {
@@ -546,11 +603,13 @@ cacheWriteHitRate OBJECT-TYPE
     ::= { storage 13 } 
 
 cacheStatus OBJECT-TYPE
-    SYNTAX  Integer32 
+    SYNTAX  OCTET STRING
     MAX-ACCESS  read-only
     STATUS  current
     DESCRIPTION
-            "Status of cache."
+            "Status of the cache acceleration volume as text: the volume
+             status, Rebuilding RAID... while its RAID group rebuilds,
+             or -- when there is no cache volume."
     ::= { storage 14 } 
 
 cacheType OBJECT-TYPE
@@ -1191,7 +1250,7 @@ DiskSMARTInfoTableEntryDef ::=
         diskSMARTInfoAttributeCurrent Integer32 , 
         diskSMARTInfoAttributeWorst Integer32 , 
         diskSMARTInfoAttributeThreshold Integer32 ,             
-        diskSMARTInfoAttributeRAW Integer32 , 
+        diskSMARTInfoAttributeRAW Counter64 , 
         diskSMARTInfoAttributeStatus OCTET STRING       
     } 
 diskSMARTInfoIndex OBJECT-TYPE
@@ -1244,7 +1303,7 @@ diskSMARTInfoAttributeThreshold OBJECT-TYPE
     ::= { diskSMARTInfoTableEntry 7}
 
 diskSMARTInfoAttributeRAW OBJECT-TYPE
-    SYNTAX  Integer32 
+    SYNTAX  Counter64
     MAX-ACCESS  read-only
     STATUS  current
     DESCRIPTION "diskSMARTInfoAttributeCurrent."
@@ -1949,7 +2008,7 @@ systemEventMsg        OBJECT IDENTIFIER ::= { system 1 }
  -- system event
   eventInformMsg OBJECT-TYPE
        SYNTAX  OCTET STRING
-       MAX-ACCESS  read-only
+       MAX-ACCESS  accessible-for-notify
        STATUS  current
        DESCRIPTION
             "Information event of NAS system."
@@ -1957,7 +2016,7 @@ systemEventMsg        OBJECT IDENTIFIER ::= { system 1 }
 
   eventWarningMsg OBJECT-TYPE
       SYNTAX  OCTET STRING
-      MAX-ACCESS  read-only
+      MAX-ACCESS  accessible-for-notify
       STATUS  current
       DESCRIPTION
            "Warning event of NAS system."
@@ -1965,7 +2024,7 @@ systemEventMsg        OBJECT IDENTIFIER ::= { system 1 }
 
   eventErrorMsg OBJECT-TYPE
       SYNTAX  OCTET STRING
-      MAX-ACCESS  read-only
+      MAX-ACCESS  accessible-for-notify
       STATUS  current
       DESCRIPTION
            "Error event of NAS system."
@@ -1978,21 +2037,21 @@ systemTraps OBJECT IDENTIFIER ::= { system  2 }
       STATUS current
       DESCRIPTION
            "Info: %s"
-      ::=  { systemTraps 1 }
+      ::=  { systemTraps 0 1 }
 
   eventWarning NOTIFICATION-TYPE  
       OBJECTS  { eventWarningMsg }
       STATUS current
       DESCRIPTION 
           "Warn: %s"
-      ::=  { systemTraps 2 }
+      ::=  { systemTraps 0 2 }
 
   eventError NOTIFICATION-TYPE
       OBJECTS  { eventErrorMsg }
       STATUS current
       DESCRIPTION 
            "Error: %s"
-      ::=  { systemTraps 4 }
+      ::=  { systemTraps 0 4 }
 
 systemModel OBJECT-TYPE
     SYNTAX OCTET STRING
@@ -2150,7 +2209,13 @@ systemAvailableMem OBJECT-TYPE
     MAX-ACCESS read-only
     STATUS     current
     DESCRIPTION
-        "System available memory"
+        "Memory available for starting new applications without
+        swapping, in bytes: MemAvailable in /proc/meminfo, the same
+        value as the available column of free. The ZFS ARC is not
+        counted; Resource Monitor shows it separately. Page cache that
+        cannot be dropped (such as tmpfs) and memory reserved by the
+        kernel are not counted either, so systemTotalMem is not equal
+        to systemUsedMemory plus systemAvailableMem."
     ::= { system 15 }
     
 systemUsedMemory OBJECT-TYPE
@@ -2158,7 +2223,9 @@ systemUsedMemory OBJECT-TYPE
     MAX-ACCESS read-only
     STATUS     current
     DESCRIPTION
-        "System used memory"
+        "Memory used by the system, in bytes: MemTotal minus MemFree,
+        Buffers and Cached in /proc/meminfo and minus the ZFS ARC. This
+        is the used memory shown by Resource Monitor."
     ::= { system 16 }
 
 systemCacheMemory OBJECT-TYPE
@@ -2189,11 +2256,11 @@ sysPowerStatus OBJECT-TYPE
     ::= { system 19 }
 
 sysUPSStatus OBJECT-TYPE
-    SYNTAX  Integer32 
+    SYNTAX  OCTET STRING
     MAX-ACCESS  read-only
     STATUS  current
     DESCRIPTION
-         "System UPS status."
+         "System UPS status as text: ok, failed or unknown."
     ::= { system 20 }
 
 sysUptime OBJECT-TYPE
@@ -2212,11 +2279,12 @@ sysUptime OBJECT-TYPE
     external            OBJECT IDENTIFIER ::= { qutshero 13 }
 
 upsStatus OBJECT-TYPE
-    SYNTAX OCTET STRING
+    SYNTAX Integer32
     MAX-ACCESS read-only
     STATUS     current
     DESCRIPTION
-            "ups status"
+            "UPS power status: 1 = on line power (OL),
+             0 = on battery (OB), -1 = no UPS or another state."
     ::= { external 1 }
 
 upsModel OBJECT-TYPE

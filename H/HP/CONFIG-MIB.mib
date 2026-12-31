@@ -1,4 +1,20 @@
--- HP Enterprise Switch Configuration MIB 
+--**MOD+***********************************************************************
+-- * Module:    hpSwitchConfig.mib
+-- *
+-- * Copyright (C) 2018, 2020-2021 Hewlett Packard Enterprise Development LP
+-- * All Rights Reserved.
+-- *
+-- * The contents of this software are proprietary and confidential
+-- * to the Hewlett-Packard Enterprise Development LP.  No part of this
+-- * program may be photocopied, reproduced, or translated into another
+-- * programming language without prior written consent of the
+-- * Hewlett-Packard Enterprise Development LP.
+-- *
+-- * Purpose:   Contains MIB Objects for switch configuration.
+-- *
+-- **MOD-***********************************************************************/
+
+-- HP Enterprise Switch Configuration MIB
 
 
 CONFIG-MIB DEFINITIONS ::= BEGIN
@@ -15,7 +31,9 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
             FROM BRIDGE-MIB -- RFC-1493
         DisplayString, RowStatus, MacAddress, TimeStamp, TruthValue
             FROM SNMPv2-TC
-        HpSwitchPortType, ConfigStatus
+        HpSwitchPortType, ConfigStatus, HpSwitchIfMauTypeListBits,
+        HpSwitchIfMauAutoNegCapabilityBits, HpSwitchIfMauAutoNegCapAdvertisedBits,
+        HpSwitchIfMauAutoNegCapReceivedBits
             FROM HP-ICF-TC
         hpSwitch
             FROM HP-ICF-OID
@@ -23,21 +41,42 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
             FROM INET-ADDRESS-MIB
         PortList
             FROM Q-BRIDGE-MIB
-        Dscp    
-            FROM DIFFSERV-DSCP-TC;
+        Dscp
+            FROM DIFFSERV-DSCP-TC
+        HpPartnerDeviceType, HpPartnerDeviceTypeList
+	    FROM HP-ICF-DEV-CONF-MIB;
+
+    -- Icf Switch Specific
+
+    hpConfig OBJECT IDENTIFIER ::= { hpSwitch 7 }
 
     -- type.
 
--- ============================================================-
+-- -------------------------------------------------------------
 -- Textual Conventions
--- ============================================================-
-
-    -- Icf Switch Specific 
-    hpConfig      OBJECT IDENTIFIER ::= { hpSwitch 7 }
+-- -------------------------------------------------------------
 
     VlanID ::= Integer32(1..65535)
 
     Timeout ::= INTEGER
+
+   HpicfUsrProfilePortSpeed ::= TEXTUAL-CONVENTION
+   STATUS      current
+   DESCRIPTION "An enumerated value for the Port Speed"
+   SYNTAX  INTEGER {
+            speed10HDX(1),
+            speed100HDX(2),
+            speed10FDx(3),
+            speed100FDx(4),
+            speedAuto(5),
+            speed1000FDx(6),
+            speedAuto10Mbits(7),
+            speedAuto100Mbits(8),
+            speedAuto1000Mbits(9),
+            speedAuto-10Gbits(10),
+            speedAuto10or100Mbits(11)
+          }
+
 
     -- ###########################################################
     -- the hpConfig Group
@@ -52,18 +91,18 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
     hpSwitchAutoReboot OBJECT-TYPE
         SYNTAX      INTEGER {
                         yes(1),
-                        no(2)
+                        no(2),
+                        useHw(3)
                     }
         ACCESS      read-write
         STATUS      mandatory
-        DESCRIPTION "If the value of this variable was set to yes(1),
-                    booting will conditionally enable all application
-                    modules-the spanning tree, IP and IPX etc.. Otherwise
-                    every application module must be manually enabled
-                    through Network Control Language Interpreter's ENABLE
-                    command."
+        DESCRIPTION "When set to yes(1), the switch will automatically
+                     reboot on crash. When set to no(2), the switch will halt
+                     on crash and wait until power cycled. When set to
+                     useHw(3), physical jumper is used to determine the
+                     behavior of the switch. The default value is useHw(3)."
         ::= { hpSwitchSystemConfig 1 }
-          
+
     hpSwitchTimeZone OBJECT-TYPE
         SYNTAX      INTEGER (-720..840)
         ACCESS      read-write
@@ -72,7 +111,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                     Time(GMT). For a location west of GMT, use a negative
                     integer."
         ::= { hpSwitchSystemConfig 2 }
-          
+
     hpSwitchDaylightTimeRule OBJECT-TYPE
         SYNTAX      INTEGER {
                         none(1),
@@ -120,7 +159,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         DESCRIPTION "The day of the month that daylight saving time emds
                     if DaylightTimeRule is set to userDefined."
         ::= { hpSwitchSystemConfig 7 }
-          
+
     hpSwitchSystemConfigStatus OBJECT-TYPE
         SYNTAX      ConfigStatus
         ACCESS      read-only
@@ -197,7 +236,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                     previous versions of software. This configuration does
                     not take a reboot to take effect."
         ::= { hpSwitchSystemConfig 13 }
-    
+
     hpSwitchAllowV1Modules OBJECT-TYPE
         SYNTAX      INTEGER {
                         enable(1),
@@ -205,14 +244,136 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                     }
         ACCESS      read-write
         STATUS      mandatory
-        DESCRIPTION "enable : both V1 and V2 modules can inter-operate.
-	             disable: only V2 modules will be up and V1 modules will be
-		     powered down. 
-		     By enabling this mib object,the config will be erased and 
-		     system will reboot.The default mode is enable."   
+        DESCRIPTION "This object enables or disables V1 module
+                     compatibility. When set to 'enable', V1 modules
+                     are enabled and V2 modules operate in
+                     V1-compatibility mode. When set to 'disable', V1
+                     modules are disabled and V2 modules have full
+                     functionality. Changing the value of this object
+                     to 'enable' erases the current configuration of
+                     the device and reboots it."
         ::= { hpSwitchSystemConfig 14 }
-    
-              
+
+    hpSwitchAllowV2Modules OBJECT-TYPE
+        SYNTAX      INTEGER {
+                        enable(1),
+                        disable(2),
+                    erase(3)
+                    }
+        ACCESS      read-write
+        STATUS      mandatory
+        DESCRIPTION "This object enables or disables V2 interface module support.
+                     When enabled, the ports of V2 modules operate normally and
+                     any V3 modules in the system operate in V2-compatibility
+                     mode. When disabled, V3 modules have full functionality and
+                     any V2 modules in the system are completely disabled.
+                     Changing the value of this object results in an immediate
+                     reboot of the system to apply the new mode.
+                     The special value 'erase' enables V2 module support such as
+                     'enable', but also erases the switch configuration. It can
+                     be used to clear all configuration settings when changing
+                     the mode from 'disable' to 'enable'. Normally, V2 module
+                     support cannot be enabled if there are any configuration
+                     settings that are specific to V3 modules.
+                     This object returns a value of 'enable' after being set to
+                     'erase' and reboots the device."
+        DEFVAL       { enable }
+        ::= { hpSwitchSystemConfig 15 }
+
+   hpicfPrivateVlanPromiscuousPorts OBJECT-TYPE
+        SYNTAX       PortList
+        MAX-ACCESS   read-write
+        STATUS       optional
+        DESCRIPTION  "This object refers to the list of Promiscuous ports. By
+                      default all the ports on the switch are promiscuous ports.
+                      The promiscuous characteristics will be applied when port
+                      becomes a member of  private primary VLAN."
+        ::= { hpSwitchSystemConfig 16 }
+
+    hpSwitchPreviewMode OBJECT-TYPE
+        SYNTAX      INTEGER {
+                        enable(1),
+                        disable(2)
+                    }
+        ACCESS      read-write
+        STATUS      mandatory
+        DESCRIPTION "This object enables or disables preview mode support.
+                     When set to 'enable', preview mdoe is enabled and
+                     the user can configure the features available in the
+                     preview mode. When set to 'disable', preview mode is
+                     disabled and the user cannot configure any feature
+                     available in preview mode. Changing the value of this
+                     object from 'enable' to 'disable' reboots the device.
+                     The default value is disable."
+        DEFVAL       { disable }
+        ::= { hpSwitchSystemConfig 17 }
+
+    hpSwitchHibernate OBJECT-TYPE
+        SYNTAX      INTEGER (0..2147483647)
+        ACCESS      read-write
+        STATUS      mandatory
+        DESCRIPTION "When set to a non-zero value, this object puts the
+                     system into hibernation mode for the specified
+                     period. During hibernation, the system does not
+                     respond to any network traffic and the console is
+                     inaccessible. When hibernation ends, the system
+                     will reboot. The only way to reboot the switch
+                     before the hibernation period ends is to press the
+                     Mode button on the front panel or cycle power.
+
+                     Hibernation is only available on switch models that
+                     have the necessary hardware support and is not
+                     available when stacking is enabled.
+
+                     When read, this object always returns zero."
+        DEFVAL       { 0 }
+        ::= { hpSwitchSystemConfig 18 }
+
+    hpSwitchMacDelimiter OBJECT-TYPE
+        SYNTAX      INTEGER {
+                        default(1),
+                        colon(2),
+                        hyphen(3),
+                        ouinic(4),
+                        none(5)
+                    }
+        ACCESS      read-write
+        STATUS      mandatory
+        DESCRIPTION "This object configures MAC delimiter type to be used
+                     globally. The 'default' is the legacy behaviour.
+                     The 'colon' type means MAC address should be in
+                     xx:xx:xx:xx:xx:xx format. The 'hyphen'type means MAC
+                     address should be in xx-xx-xx-xx-xx-xx format.
+                     The 'ouinic' type means MAC address should be in
+                     xxxxxx-xxxxxx format. The 'none' type means MAC
+                     address should be in xxxxxxxxxxxx format."
+
+        DEFVAL       { default }
+        ::= { hpSwitchSystemConfig 19 }
+
+    hpicfSwitchCLIOptimization OBJECT-TYPE
+        SYNTAX      INTEGER {
+                        enable(1),
+                        disable(2)
+                       }
+        ACCESS         read-write
+        STATUS         mandatory
+        DESCRIPTION    "Enable optimization for CLI show commands."
+
+        ::= { hpSwitchSystemConfig 20 }
+
+    hpicfSwitchRMONLogThreshold OBJECT-TYPE
+        SYNTAX         Unsigned32 (1..100)
+        ACCESS         read-write
+        STATUS         mandatory
+        DESCRIPTION    "This object configures the threshold limit as a
+                        percentage of RMON log memory, between 1 and 100
+                        (inclusive of both). When the threshold is reached
+                        an RMON event will be logged indicating the buffer usage."
+
+        DEFVAL       { 80 }
+        ::= { hpSwitchSystemConfig 21 }
+
     hpSwitchConsoleConfig OBJECT IDENTIFIER ::= { hpSwitchConfig 2 }
 
     hpSwitchTelnetAdminStatus OBJECT-TYPE
@@ -251,7 +412,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         DESCRIPTION "The rate, in second per cycle, at which the display
                     of various switch measurements."
         ::= { hpSwitchConsoleConfig 3 }
-          
+
     hpSwitchDisplayedEvent OBJECT-TYPE
         SYNTAX      INTEGER {
                         none(1),
@@ -262,8 +423,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                     }
         ACCESS      read-write
         STATUS      mandatory
-        DESCRIPTION "The type of event messages are automatically
-                    displayed on the console."
+        DESCRIPTION "The type of event messages to display on the console."
         ::= { hpSwitchConsoleConfig 4 }
 
     hpSwitchConsoleConfigStatus OBJECT-TYPE
@@ -287,9 +447,56 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                     logout confirmation prompt will not be shown."
         DEFVAL      { true }
         ::= { hpSwitchConsoleConfig 6 }
- 
 
-         
+    hpSwitchUsbConsoleAdminStatus OBJECT-TYPE
+        SYNTAX      INTEGER {
+                        enable(1),
+                        disable(2)
+                    }
+        ACCESS      read-write
+        STATUS      optional
+        DESCRIPTION "The status of the USB console port."
+        ::= { hpSwitchConsoleConfig 7 }
+
+    hpSwitchSessionGlobalIdleTimeout OBJECT-TYPE
+        SYNTAX      INTEGER (0..7200)
+        ACCESS      read-write
+        STATUS      mandatory
+        DESCRIPTION "The number of seconds to wait after no character was
+                    input to log out of a session. Valid values are 0 (no
+                    timeout) through 7200 (two hours)."
+        DEFVAL      { 0 }
+        ::= { hpSwitchConsoleConfig 8 }
+
+    hpSwitchSessionConsoleIdleTimeout OBJECT-TYPE
+        SYNTAX      INTEGER (-1..7200)
+        ACCESS      read-write
+        STATUS      mandatory
+        DESCRIPTION "The number of seconds to wait after no character was
+                    input to log out of a serial or USB console session.
+                    This value takes precedence over
+                    hpSwitchSessionGlobalIdleTimeout for the serial or USB
+                    console. Valid values are -1 (no override), or 0 (no
+                    timeout) through 7200 (two hours)."
+        DEFVAL      { -1 }
+        ::= { hpSwitchConsoleConfig 9 }
+
+    hpSwitchMaxSessions OBJECT-TYPE
+        SYNTAX      INTEGER (1..14)
+        ACCESS      read-write
+        STATUS      mandatory
+        DESCRIPTION "Specifies the maximum number of concurrent sessions
+                    supported by the device."
+        ::= { hpSwitchConsoleConfig 10 }
+
+    hpSwitchMaxUserSessions OBJECT-TYPE
+        SYNTAX      INTEGER (1..14)
+        ACCESS      read-write
+        STATUS      mandatory
+        DESCRIPTION "Specifies the maximum number of concurrent sessions
+                    allowed per user."
+        ::= { hpSwitchConsoleConfig 11 }
+
     hpSwitchPortConfig    OBJECT IDENTIFIER ::= { hpSwitchConfig 3 }
 
     hpSwitchPortTable OBJECT-TYPE
@@ -308,7 +515,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                     device."
         INDEX       { hpSwitchPortIndex }
         ::= { hpSwitchPortTable 1 }
-       
+
     HpSwitchPortEntry ::=
         SEQUENCE {
             hpSwitchPortIndex                  INTEGER,
@@ -328,13 +535,26 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
             hpSwitchPortMDIXStatus             INTEGER,
             hpSwitchPortAutoMDIX               INTEGER,
             hpSwitchPortLACPKey                INTEGER,
+            hpSwitchPortTrafficTemplateName    OCTET STRING (SIZE(0..255)),
             hpSwitchPortEEEAdminStatus         INTEGER,
             hpSwitchPortEEEOperStatus          INTEGER,
             hpSwitchPortEEECurrentTwSysTx      INTEGER,
             hpSwitchPortEEEMinTwSysTx          INTEGER,
-            hpSwitchPortEEEMaxTwSysTx          INTEGER
-        }
-       
+            hpSwitchPortEEEMaxTwSysTx          INTEGER,
+            hpSwitchPortPvid                   INTEGER,
+            hpSwitchPortTaggedVlanMap1k        OCTET STRING,
+            hpSwitchPortTaggedVlanMap2k        OCTET STRING,
+            hpSwitchPortTaggedVlanMap3k        OCTET STRING,
+            hpSwitchPortTaggedVlanMap4k        OCTET STRING,
+            hpSwitchPortEEECurrentTwSysTx1     INTEGER,
+            hpSwitchPortEEEMinTwSysTx1         INTEGER,
+            hpSwitchPortEEEMaxTwSysTx1         INTEGER,
+            hpSwitchPortPtpAdminStatus         INTEGER,
+            hpSwitchPortPtpOperStatus          INTEGER,
+            hpSwitchPortPtpRxCount             INTEGER,
+            hpSwitchPortPtpTxCount             INTEGER
+       }
+
     hpSwitchPortIndex OBJECT-TYPE
         SYNTAX      INTEGER (1..65535)
         ACCESS      read-only
@@ -349,7 +569,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         STATUS      mandatory
         DESCRIPTION "The type of port."
         ::= { hpSwitchPortEntry 2 }
-          
+
     hpSwitchPortDescr OBJECT-TYPE
         SYNTAX      DisplayString (SIZE (0..255))
         ACCESS      read-only
@@ -385,7 +605,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
 
     hpSwitchPortVgMode OBJECT-TYPE
         SYNTAX      INTEGER {
-                        master(1),
+                        main(1),
                         endNode(2),
                         autoDetect(3)
                     }
@@ -404,14 +624,14 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         STATUS      mandatory
         DESCRIPTION "The linkbeat status of this port."
         ::= { hpSwitchPortEntry 7 }
-         
+
     hpSwitchPortTrunkGroup OBJECT-TYPE
         SYNTAX      INTEGER (0..65535)
         ACCESS      read-write
         STATUS      mandatory
         DESCRIPTION "The trunk group this port belong to."
         ::= { hpSwitchPortEntry 8 }
-          
+
     hpSwitchPortBcastLimit OBJECT-TYPE
         SYNTAX      INTEGER (0..99)
         ACCESS      read-write
@@ -433,13 +653,27 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                         auto-100Mbits(8),
                         auto-1000Mbits(9),
                         auto-10Gbits(10),
-                        auto-10-100Mbits(11)
+                        auto-10-100Mbits(11),
+                        auto-40Gbits(12),
+                        auto-2500Mbits(13),
+                        auto-5000Mbits(14),
+                        auto-2500-5000Mbits(15),
+			auto-1000-2500Mbits(16),
+			auto-1000-2500-5000Mbits(17)
                     }
         ACCESS      read-write
         STATUS      mandatory
-        DESCRIPTION "The type of transmission on this port. This variable
-                    is valid only if the hpSwitchPortType was Fast
-                    Ethernet."
+        DESCRIPTION "This object provides the mode of data transfer operation on a port.
+                    The port can transfer the data either in full-duplex or in half-duplex mode.
+                    In full-duplex mode, the port can send and receive the data simultaneously.
+                    In half-duplex mode, the port can either send or receive data at any given time.
+                    In auto mode, the port negotiates the duplex mode with the port at the other end of the link.
+                    When configured in auto mode at both ends of the link, the port conforms to the following duplex modes for different Ethernet types:
+                    Ethernet (10 Mbps)             - Half-duplex
+                    Fast Ethernet (100 Mbps)       - Half-duplex
+                    Gigabit Ethernet (1 Gbps)      - Full-duplex
+                    10 Gigabit Ethernet (10 Gbps)  - Full-duplex
+                    40 Gigabit Ethernet (40 Gbps)  - Full-duplex ."
         ::= { hpSwitchPortEntry 10 }
 
     hpSwitchPortFlowControl OBJECT-TYPE
@@ -452,10 +686,10 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         DESCRIPTION "The Flow Control of this port."
         ::= { hpSwitchPortEntry 11}
 
-    
+
 
  -- hpSwitchPortBcastPktLimit OBJECT-TYPE
- --     SYNTAX      INTEGER (0..1500000) 
+ --     SYNTAX      INTEGER (0..1500000)
  --     ACCESS      read-write
  --     STATUS      mandatory
  --     DESCRIPTION "Network bandwidth in packets per second consumed
@@ -463,10 +697,10 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
  --                 of this variable is 0, there will be no broadcast
  --                 limit."
  --     ::= { hpSwitchPortEntry 12 }
-         
+
     hpSwitchPortTrunkType OBJECT-TYPE
         SYNTAX      INTEGER {
-                        trunk(1), 
+                        trunk(1),
                         fecAuto(2),
                         saTrunk(3),
                         lacpTrk(4),
@@ -485,7 +719,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
 
     hpSwitchPortTrunkLACPStatus OBJECT-TYPE
         SYNTAX      INTEGER {
-                        disabled(1), 
+                        disabled(1),
                         active(2),
                         passive(3)
                     }
@@ -502,21 +736,21 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                         mdi(2),
                         mdix(3),
                         automdix(4)
-                    }			
+                    }
         ACCESS      read-only
         STATUS      mandatory
         DESCRIPTION "Shows the MDI/MDIX setting for an RJ-45 port.
                      Returns a value of 'not-applicable' for all
                      ports except RJ-45 ports."
         ::= { hpSwitchPortEntry 15 }
-	
+
     hpSwitchPortAutoMDIX OBJECT-TYPE
         SYNTAX       INTEGER {
                         not-applicable(1),
                         mdi(2),
                         mdix(3),
                         automdix(4)
-                    }			
+                    }
         ACCESS      read-write
         STATUS      mandatory
         DESCRIPTION "Sets the MDI/MDIX value for an RJ-45 port.
@@ -525,7 +759,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                      configuration is set to any auto-negotiation mode,
                      for example 'auto' or 'auto-100', or to any of the
                      fixed-configuration modes, for example '100-full'.
-                     The MDI/MDIX value is maintained across port 
+                     The MDI/MDIX value is maintained across port
                      configuration mode changes."
         ::= { hpSwitchPortEntry 16 }
 
@@ -541,11 +775,19 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                      will be created only when the LACP is enabled on the port."
         ::= {hpSwitchPortEntry 17}
 
+    hpSwitchPortTrafficTemplateName OBJECT-TYPE
+        SYNTAX      OCTET STRING (SIZE(0..255))
+        ACCESS      read-only
+        STATUS      mandatory
+        DESCRIPTION "The name of Traffic template that is applied to this
+                     port defining the priority to queue mapping."
+        ::= { hpSwitchPortEntry 18 }
+
     hpSwitchPortEEEAdminStatus OBJECT-TYPE
         SYNTAX       INTEGER {
                         enable(1),
                         disable(2)
-                     }         
+                     }
         ACCESS       read-write
         STATUS       mandatory
         DESCRIPTION  "This indicates the Admin status of the port EEE. This
@@ -561,44 +803,195 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                      }
         ACCESS       read-only
         STATUS       mandatory
-        DESCRIPTION  "This indicates the current operational status of the port 
-                      EEE. 
+        DESCRIPTION  "This indicates the current operational status of the port
+                      EEE.
                       NotSupported indicates that the local PHY do not
                       have EEE capability.
                       Active indicates that the port is operating in EEE mode.
                       Inactive indicates that EEE is disabled on the port
                       or EEE is disabled on the remote end port."
-    ::= {hpSwitchPortEntry 20}
+        ::= {hpSwitchPortEntry 20}
 
     hpSwitchPortEEECurrentTwSysTx OBJECT-TYPE
         SYNTAX       INTEGER (1..65535)
         UNITS        "microseconds"
         ACCESS       read-only
-        STATUS       mandatory
-        DESCRIPTION  "This indicates the current period of time the 
+        STATUS       deprecated
+        DESCRIPTION  "This indicates the current period of time the
                       system has to wait between a request to transmit
                       and its readiness to transmit."
-    ::= {hpSwitchPortEntry 21}
+        ::= {hpSwitchPortEntry 21}
 
     hpSwitchPortEEEMinTwSysTx OBJECT-TYPE
         SYNTAX       INTEGER (1..65535)
         UNITS        "microseconds"
         ACCESS       read-only
-        STATUS       mandatory
-        DESCRIPTION  "This indicates the minimum period of time the 
+        STATUS       deprecated
+        DESCRIPTION  "This indicates the minimum period of time the
                       system has to wait between a request to transmit
                       and its readiness to transmit."
-    ::= {hpSwitchPortEntry 22}
+        ::= {hpSwitchPortEntry 22}
 
     hpSwitchPortEEEMaxTwSysTx OBJECT-TYPE
         SYNTAX       INTEGER (1..65535)
         UNITS        "microseconds"
         ACCESS       read-only
-        STATUS       mandatory
-        DESCRIPTION  "This indicates the maximum period of time the 
+        STATUS       deprecated
+        DESCRIPTION  "This indicates the maximum period of time the
                       system has to wait between a request to transmit
                       and its readiness to transmit."
-    ::= {hpSwitchPortEntry 23}
+        ::= {hpSwitchPortEntry 23}
+
+   hpSwitchPortPvid OBJECT-TYPE
+        SYNTAX       INTEGER (1..4096)
+        ACCESS       read-only
+        STATUS       mandatory
+        DESCRIPTION  "This indicates the vlan in which the given port
+                      is untagged in."
+       ::= {hpSwitchPortEntry 25}
+
+   hpSwitchPortTaggedVlanMap1k OBJECT-TYPE
+        SYNTAX      OCTET STRING (SIZE (0..128))
+        ACCESS       read-only
+        STATUS       mandatory
+        DESCRIPTION  "A string of octets containing one bit per VLAN ID in
+                     the range 1 through 1024. The first octet corresponds
+                     to VLAN IDs 1 through 8, the second octet to VLAN IDs
+                     9 through 16, etc. Within each octet, the most
+                     significant bit represents the lowest numbered VLAN ID,
+                     and the least significant bit represents the highest
+                     numbered VLAN ID. If a bit is set to 1, then the given
+                     port is tagged in the corresponding VLAN ."
+        ::= {hpSwitchPortEntry 26}
+
+   hpSwitchPortTaggedVlanMap2k OBJECT-TYPE
+        SYNTAX      OCTET STRING (SIZE (0..128))
+        ACCESS       read-only
+        STATUS       mandatory
+        DESCRIPTION  "A string of octets containing one bit per VLAN ID in
+                     the range 1025 through 2048. The first octet corresponds
+                     to VLAN IDs 1025 through 1032, the second octet to VLAN
+                     IDs 1033 through 1040, etc. Within each octet, the most
+                     significant bit represents the lowest numbered VLAN ID,
+                     and the least significant bit represents the highest
+                     numbered VLAN ID.If a bit is set to 1, then the given
+                     port is tagged in the corresponding VLAN ."
+        ::= {hpSwitchPortEntry 27}
+
+   hpSwitchPortTaggedVlanMap3k OBJECT-TYPE
+        SYNTAX      OCTET STRING (SIZE (0..128))
+        ACCESS       read-only
+        STATUS       mandatory
+        DESCRIPTION  "A string of octets containing one bit per VLAN ID in
+                     the range 2049 through 3072. The first octet corresponds
+                     to VLAN IDs 2049 through 2056, the second octet to VLAN
+                     IDs 2057 through 2064, etc. Within each octet, the most
+                     significant bit represents the lowest numbered VLAN ID,
+                     and the least significant bit represents the highest
+                     numbered VLAN ID.If a bit is set to 1, then the given
+                     port is tagged in the corresponding VLAN ."
+        ::= {hpSwitchPortEntry 28}
+
+   hpSwitchPortTaggedVlanMap4k OBJECT-TYPE
+        SYNTAX      OCTET STRING (SIZE (0..128))
+        ACCESS       read-only
+        STATUS       mandatory
+        DESCRIPTION  "A string of octets containing one bit per VLAN ID in
+                     the range 3073 through 4096. The first octet corresponds
+                     to VLAN IDs 3073 through 3080, the second octet to VLAN
+                     IDs 3081 through 3088, etc. Within each octet, the most
+                     significant bit represents the lowest numbered VLAN ID,
+                     and the least significant bit represents the highest
+                     numbered VLAN ID. If a bit is set to 1, then the given
+                     port is tagged in the corresponding VLAN ."
+        ::= {hpSwitchPortEntry 29}
+
+    hpSwitchPortEEECurrentTwSysTx1 OBJECT-TYPE
+        SYNTAX       INTEGER (0..65535)
+        UNITS        "microseconds"
+        ACCESS       read-only
+        STATUS       mandatory
+        DESCRIPTION  "This indicates the current period of time the
+                      system has to wait between a request to transmit
+                      and its readiness to transmit."
+        ::= {hpSwitchPortEntry 30}
+
+    hpSwitchPortEEEMinTwSysTx1 OBJECT-TYPE
+        SYNTAX       INTEGER (0..65535)
+        UNITS        "microseconds"
+        ACCESS       read-only
+        STATUS       mandatory
+        DESCRIPTION  "This indicates the minimum period of time the
+                      system has to wait between a request to transmit
+                      and its readiness to transmit."
+        ::= {hpSwitchPortEntry 31}
+
+    hpSwitchPortEEEMaxTwSysTx1 OBJECT-TYPE
+        SYNTAX       INTEGER (0..65535)
+        UNITS        "microseconds"
+        ACCESS       read-only
+        STATUS       mandatory
+        DESCRIPTION  "This indicates the maximum period of time the
+                      system has to wait between a request to transmit
+                      and its readiness to transmit."
+        ::= {hpSwitchPortEntry 32}
+
+    hpSwitchPortPtpAdminStatus OBJECT-TYPE
+        SYNTAX      INTEGER {
+                        enable(1),
+                        disable(2)
+                    }
+        ACCESS      read-write
+        STATUS      mandatory
+        DESCRIPTION "The administrative status of IEEE 1588 transparent
+                     mode on this port. When enabled, the port will
+                     operate in IEEE 1588 end-to-end transparent mode
+                     where the correction field of PTP packets egressing
+                     this port will be updated with the elapsed time
+                     since the packet entered the switch. This object
+                     can only be enabled on ports that support IEEE 1588
+                     and cannot be enabled when stacking is enabled."
+        ::= { hpSwitchPortEntry 35 }
+
+    hpSwitchPortPtpOperStatus OBJECT-TYPE
+        SYNTAX       INTEGER {
+                        notSupported(1),
+                        active(2),
+                        inactive(3)
+                     }
+        ACCESS       read-only
+        STATUS       mandatory
+        DESCRIPTION  "The operational status of IEEE 1588 transparent
+                      mode on this port.
+
+                      notSupported(1) - indicates the port is not
+                          capable of supporting IEEE 1588
+
+                      active(2) - indicates IEEE 1588 is enabled on
+                          the port
+
+                      inactive(3) - indicates the port is capable of
+                          supporting IEEE 1588, but it is
+                          administratively disabled."
+        ::= { hpSwitchPortEntry 36 }
+
+    hpSwitchPortPtpRxCount OBJECT-TYPE
+        SYNTAX      Counter32
+        ACCESS      read-only
+        STATUS      mandatory
+        DESCRIPTION "The number of IEEE 1588 PTP Sync and Delay Request
+                     packets received by this port. Packets are counted
+                     even when PTP is administratively disabled on the port."
+        ::= { hpSwitchPortEntry 37 }
+
+    hpSwitchPortPtpTxCount OBJECT-TYPE
+        SYNTAX      Counter32
+        ACCESS      read-only
+        STATUS      mandatory
+        DESCRIPTION "The number of IEEE 1588 PTP Sync and Delay Request
+                     packets sent by this port. Packets are counted even
+                     when PTP is administratively disabled on the port."
+        ::= { hpSwitchPortEntry 38 }
 
     hpSwitchPortConfigStatus OBJECT-TYPE
         SYNTAX      ConfigStatus
@@ -621,6 +1014,39 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         DESCRIPTION "Used to either enable/disable the Link Up/Link Down traps for all the ports."
         ::= { hpSwitchPortConfig 3 }
 
+    hpSwitchPortDevTypeTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF HpSwitchPortDevTypeEntry
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION "A table that contains information about the type of a
+                     device being connected to a port."
+        ::= { hpSwitchPortConfig 4 }
+
+    hpSwitchPortDevTypeEntry OBJECT-TYPE
+        SYNTAX      HpSwitchPortDevTypeEntry
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION "Information about the type of a device being connected
+                     to a port."
+        INDEX       { hpSwitchPortIndex }
+        ::= { hpSwitchPortDevTypeTable 1 }
+
+    HpSwitchPortDevTypeEntry ::=
+        SEQUENCE {
+             hpSwitchPortDevTypeNetworkDevice          INTEGER
+             }
+
+        hpSwitchPortDevTypeNetworkDevice OBJECT-TYPE
+        SYNTAX      INTEGER {
+                        enable(1),
+                        disable(2)
+                    }
+        ACCESS      read-write
+        STATUS      mandatory
+        DESCRIPTION "This object marks a port being connected with a network
+                     infra device (switch / AP / router)."
+        ::= { hpSwitchPortDevTypeEntry 2}
+
     hpSwitchIpxConfig OBJECT IDENTIFIER ::= { hpSwitchConfig 4 }
 
     hpSwitchIpxConfigStatus OBJECT-TYPE
@@ -641,24 +1067,24 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                     }
         ACCESS      read-write
         STATUS      mandatory
-        DESCRIPTION "The operational status of the Time protocol." 
+        DESCRIPTION "The operational status of the Time protocol."
         ::= { hpSwitchIpConfig 1 }
-       
+
     hpSwitchIpTimepServerAddr OBJECT-TYPE
         SYNTAX      IpAddress
         ACCESS      read-write
         STATUS      deprecated
-        DESCRIPTION "### deprecated ### The IP address of the Time server." 
+        DESCRIPTION "### deprecated ### The IP address of the Time server."
         ::= { hpSwitchIpConfig 2 }
-       
+
     hpSwitchIpTimepPollInterval OBJECT-TYPE
         SYNTAX      INTEGER (1..65535)
         ACCESS      read-write
         STATUS      mandatory
         DESCRIPTION "The client poll interval of the Time server in
-                    minutes." 
+                    minutes."
         ::= { hpSwitchIpConfig 3 }
-   
+
     hpSwitchIpConfigStatus OBJECT-TYPE
         SYNTAX      ConfigStatus
         ACCESS      read-only
@@ -673,15 +1099,17 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                         unsecure(2)
                     }
         ACCESS      read-write
-        STATUS      mandatory
-        DESCRIPTION "The operational mode of the Tftp protocol." 
+        STATUS      obsolete
+        DESCRIPTION "The operational mode of the Tftp protocol.
+                     This object is obsoleted by
+                     hpicfDownloadTftpServerConfig."
         ::= { hpSwitchIpConfig 6 }
 
     hpSwitchIpTimepInetServerAddrType OBJECT-TYPE
         SYNTAX      InetAddressType
         ACCESS      read-write
         STATUS      mandatory
-        DESCRIPTION "The IP address type of the Time server." 
+        DESCRIPTION "The IP address type of the Time server."
         ::= { hpSwitchIpConfig 7 }
 
     hpSwitchIpTimepInetServerAddr OBJECT-TYPE
@@ -690,7 +1118,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         STATUS      mandatory
         DESCRIPTION "The IP address (of the Time server)to which this entry's
                     addressing information pertains.
-                    hpSwitchIpTimepInetServerAddr is always interpreted within 
+                    hpSwitchIpTimepInetServerAddr is always interpreted within
                     the context of hpSwitchIpTimepInetServerAddrType."
         ::= { hpSwitchIpConfig 8 }
 
@@ -742,7 +1170,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
     hpSwitchSLinkConnInactTime OBJECT-TYPE
         SYNTAX      INTEGER (0..120)
         ACCESS      read-write
-        STATUS      mandatory
+        STATUS      deprecated
         DESCRIPTION "The number of minutes to wait after no character was
                     input to log out the console. Valid values are 0 (not
                     to log out of the console for inactivity) through 120
@@ -843,7 +1271,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         SYNTAX      SEQUENCE OF HpSwitchFilterConfigEntry
         ACCESS      not-accessible
         STATUS      mandatory
-        DESCRIPTION "A table that contains information about the 
+        DESCRIPTION "A table that contains information about the
                     traffic filter configuration in this device."
         ::= { hpSwitchFilterConfig 1 }
 
@@ -851,11 +1279,11 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         SYNTAX      HpSwitchFilterConfigEntry
         ACCESS      not-accessible
         STATUS      mandatory
-        DESCRIPTION "Information about a traffic filter configuration 
+        DESCRIPTION "Information about a traffic filter configuration
                     in this device."
         INDEX       { hpSwitchFilterIndex }
         ::= { hpSwitchFilterConfigTable 1 }
-       
+
     HpSwitchFilterConfigEntry ::=
         SEQUENCE {
             hpSwitchFilterIndex              INTEGER,
@@ -867,7 +1295,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
             hpSwitchFilterEntryStatus        RowStatus,
             hpSwitchFilterName               DisplayString
         }
-       
+
     hpSwitchFilterIndex OBJECT-TYPE
         SYNTAX      INTEGER (1..65535)
         ACCESS      read-only
@@ -875,7 +1303,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         DESCRIPTION "An index that uniquely identifies a traffic filter
                     for which this entry contains information."
         ::= { hpSwitchFilterConfigEntry 1 }
-          
+
     hpSwitchFilterType OBJECT-TYPE
         SYNTAX      INTEGER {
                         multicast(1),
@@ -887,7 +1315,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         STATUS      mandatory
         DESCRIPTION "The type of filter."
         ::= { hpSwitchFilterConfigEntry 2 }
-          
+
     hpSwitchFilterSrcPort OBJECT-TYPE
         SYNTAX      INTEGER (1..65535)
         ACCESS      read-write
@@ -896,7 +1324,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                     unicast filter was configured. It will be ignored
                     otherwise."
         ::= { hpSwitchFilterConfigEntry 3 }
-         
+
     hpSwitchFilterMacAddr OBJECT-TYPE
         SYNTAX      MacAddress
         ACCESS      read-write
@@ -905,7 +1333,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                     multicast filter was defined. It will be ignored
                     otherwise."
         ::= { hpSwitchFilterConfigEntry 4 }
-         
+
     hpSwitchFilterProtocolType OBJECT-TYPE
         SYNTAX      INTEGER (1..65535)
         ACCESS      read-write
@@ -916,9 +1344,9 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                     Ethernet) or SAP(IEEE 802) value of the level-3
                     protocol."
         ::= { hpSwitchFilterConfigEntry 5 }
-         
+
     hpSwitchFilterPortMask OBJECT-TYPE
-        SYNTAX      OCTET STRING 
+        SYNTAX      OCTET STRING
         ACCESS      read-write
         STATUS      mandatory
         DESCRIPTION "This variable specifies a group of ports whose
@@ -941,19 +1369,19 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         ::= { hpSwitchFilterConfigEntry 7 }
 
     hpSwitchFilterName OBJECT-TYPE
-        SYNTAX      DisplayString 
+        SYNTAX      DisplayString
         ACCESS      read-write
         STATUS      mandatory
-        DESCRIPTION "This variable applies only when 'hpSwitchFilterType' is 
+        DESCRIPTION "This variable applies only when 'hpSwitchFilterType' is
                      port. This variable specifies the filter name and can
-                     only be specified for named filters. 
-                     Filter name can be upto 20 characters long and cannot 
-                     contain tilde (~). 
-                     when a entry is created without specifying this variable, 
-                     port-name will be assumed as filter-name (unnamed-filter). 
+                     only be specified for named filters.
+                     Filter name can be upto 20 characters long and cannot
+                     contain tilde (~).
+                     when a entry is created without specifying this variable,
+                     port-name will be assumed as filter-name (unnamed-filter).
                      Filter-name for named filter should be present in
-                     'hpicfBridgeFilterName' before a port can be mapped to it."         ::= { hpSwitchFilterConfigEntry 8 } 
-         
+                     'hpicfBridgeFilterName' before a port can be mapped to it."         ::= { hpSwitchFilterConfigEntry 8 }
+
     hpSwitchProbeConfig OBJECT IDENTIFIER ::= { hpSwitchConfig 9 }
 
     hpSwitchProbeType OBJECT-TYPE
@@ -1011,27 +1439,27 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                     the value of this object."
         ::= { hpSwitchProbeConfig  5 }
 
-        
+
     -- The FDDI IP Fragmention Configuration group
 
     hpSwitchFddiIpFragConfig OBJECT IDENTIFIER ::= { hpSwitchConfig 11 }
-        
+
     -- The FDDI IP Fragmention Configuration Table
-        
-    hpSwitchFddiIpFragConfigTable OBJECT-TYPE 
-        SYNTAX      SEQUENCE OF HpSwitchFddiIpFragConfigEntry 
-        ACCESS      not-accessible 
+
+    hpSwitchFddiIpFragConfigTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF HpSwitchFddiIpFragConfigEntry
+        ACCESS      not-accessible
         STATUS      mandatory
-        DESCRIPTION "A list of IP fragmentation configuration 
-                    parameters for the FDDI cards in the switch." 
-        ::= { hpSwitchFddiIpFragConfig 1 } 
+        DESCRIPTION "A list of IP fragmentation configuration
+                    parameters for the FDDI cards in the switch."
+        ::= { hpSwitchFddiIpFragConfig 1 }
 
     hpSwitchFddiIpFragConfigEntry OBJECT-TYPE
         SYNTAX      HpSwitchFddiIpFragConfigEntry
         ACCESS      not-accessible
         STATUS      mandatory
-        DESCRIPTION "An Fddi IP fragmentation entry which is 
-                    containing configurable options for the FDDI 
+        DESCRIPTION "An Fddi IP fragmentation entry which is
+                    containing configurable options for the FDDI
                     cards in the switch."
         INDEX       { hpSwitchFddiIpFragConfigIndex }
         ::= { hpSwitchFddiIpFragConfigTable 1 }
@@ -1041,16 +1469,16 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
             hpSwitchFddiIpFragConfigIndex          INTEGER,
             hpSwitchFddiIpFragConfigStatus         INTEGER
         }
-          
+
     hpSwitchFddiIpFragConfigIndex OBJECT-TYPE
         SYNTAX      INTEGER (1..65535)
         ACCESS      read-only
         STATUS      mandatory
-        DESCRIPTION "A unique value for each FDDI Card.  
-                    The value for each FDDI card must remain constant 
-                    at least from one re-initialization of the entity's 
-                    network management system to the next 
-                    re-initialization." 
+        DESCRIPTION "A unique value for each FDDI Card.
+                    The value for each FDDI card must remain constant
+                    at least from one re-initialization of the entity's
+                    network management system to the next
+                    re-initialization."
         ::= { hpSwitchFddiIpFragConfigEntry 1 }
 
     hpSwitchFddiIpFragConfigStatus OBJECT-TYPE
@@ -1061,12 +1489,12 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         ACCESS      read-write
         STATUS      mandatory
         DESCRIPTION "The operational status of FDDI IP fragmentation
-                    for each FDDI card. 
+                    for each FDDI card.
                     enable(1): FDDI card will fragment all packets which
-                            are bigger than the Ethernet packet size 
+                            are bigger than the Ethernet packet size
                             limitation, 1518 Bytes.
                     disable(2): FDDI card will drop all packets which
-                            are bigger than the Ethernet packet size 
+                            are bigger than the Ethernet packet size
                             limitation, 1518 Bytes."
         ::= { hpSwitchFddiIpFragConfigEntry 2 }
 
@@ -1119,7 +1547,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                     }
         ACCESS      read-write
         STATUS      mandatory
-        DESCRIPTION "ABC control is either IP&IPX or IP or IPX or disabled 
+        DESCRIPTION "ABC control is either IP&IPX or IP or IPX or disabled
                     for each VLAN on the switch."
         ::= { hpSwitchABCConfigEntry 2 }
 
@@ -1390,7 +1818,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                     }
         ACCESS      read-write
         STATUS      mandatory
-        DESCRIPTION "If the value of this variable is set to fast(2), the 
+        DESCRIPTION "If the value of this variable is set to fast(2), the
                     port will go directly into the Forwarding State when a
                     device is connected to it. Use this feature only on
                     ports that are connected to an individual PC or
@@ -1404,27 +1832,27 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         ::= { hpSwitchStpPortEntry 6 }
 
     hpSwitchStpPortBpduFilter OBJECT-TYPE
-        SYNTAX      INTEGER { 
-                        true(1), 
-                        false(2) 
+        SYNTAX      INTEGER {
+                        true(1),
+                        false(2)
                     }
         ACCESS      read-write
         STATUS      optional
         DESCRIPTION "Setting True will cause port to ignore ingress BPDUs
-                    and not generate egress BPDUs, as the result the port 
+                    and not generate egress BPDUs, as the result the port
                     will stay in forwarding state. Default is False."
         DEFVAL      { false }
         ::= { hpSwitchStpPortEntry 7 }
 
     hpSwitchStpPortBpduProtection OBJECT-TYPE
-        SYNTAX      INTEGER { 
-                        true(1), 
-                        false(2) 
+        SYNTAX      INTEGER {
+                        true(1),
+                        false(2)
                     }
         ACCESS      read-write
         STATUS      optional
-        DESCRIPTION "Setting True indicates that no BPDUs are expected to 
-                    be received on this port. At the reception of BPDUs 
+        DESCRIPTION "Setting True indicates that no BPDUs are expected to
+                    be received on this port. At the reception of BPDUs
                     the BPDU protection mechanism will disable this port
                     and port will transition into bpduError state.
                     Default is False."
@@ -1435,11 +1863,11 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         SYNTAX      Counter32
         ACCESS      read-only
         STATUS      optional
-        DESCRIPTION "Counts the number of BPDUs that were not expected 
-                    to be received on this port. This counter gets 
+        DESCRIPTION "Counts the number of BPDUs that were not expected
+                    to be received on this port. This counter gets
                     incremented only if hpSwitchStpPortBpduProtection,
                     hpSwitchStpPortBpduFilter, hpSwitchStpPortPvstFilter,
-                    or hpSwitchStpPvstProtection is True for the port, 
+                    or hpSwitchStpPvstProtection is True for the port,
                     otherwise it is cleared to zero."
         ::= { hpSwitchStpPortEntry 9 }
 
@@ -1468,7 +1896,10 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
 
     hpSwitchStpTrapCntl OBJECT-TYPE
         SYNTAX       BITS {
-                         errantBpdu(0)
+                         errantBpdu(0),
+                         newRoot(1),
+                         rootGuard(2),
+                         loopGuard(3)
                      }
         ACCESS       read-write
         STATUS       optional
@@ -1477,9 +1908,29 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                      The set bit means 'enabled'.
 
                       - errantBpdu(0)
-                        The state of this bit specifies whether the 
-                        notification trap allowed to be send when 
-                        unexpected (errant) BPDU is received on a port."
+                        The state of this bit specifies whether the
+                        notification trap allowed to be send when
+                        unexpected (errant) BPDU is received on a port.
+
+                       - newRoot(1):
+                        The state of this bit specifies whether the
+                        trap is allowed to be send when
+                        sending agent has become the new root.
+                        Currently, it is only supported in RPVST mode.
+
+                      - rootGuard(2):
+                        The state of this bit specifies whether  the
+                        trap is allowed to be send when Root-Guard
+                        enabled port receives superior BPDUs
+                        on its interface.
+                        Currently, it is only supported in RPVST mode.
+
+                      - loopGuard(3):
+                        The state of this bit specifies whether the trap
+                        is allowed to be send when a Loop Guard
+                        enabled port stops receiving BPDUs from its
+                        designated port.
+                        Currently, it is only supported in RPVST mode."
 
         ::= { hpSwitchStpConfig 3 }
 
@@ -1488,10 +1939,36 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         ACCESS       read-write
         STATUS       optional
         DESCRIPTION  "The duration of time in seconds when a protected port
-                     affected by receiving of an unauthorized BPDU will 
+                     affected by receiving of an unauthorized BPDU will
                      remain in down state. The zero value means infinity."
         DEFVAL      { 0 }
         ::= { hpSwitchStpConfig 4 }
+
+        hpSwitchSTPAdminStatus OBJECT-TYPE
+            SYNTAX          INTEGER {
+                                 enabled(1),
+                                 disabled(2)
+                             }
+            ACCESS      read-write
+            STATUS          mandatory
+            DESCRIPTION
+                "The administrative status of STP in the switch.
+                 The value 'enabled' denotes that the
+                 STP is active; 'disabled' disables it.
+                "
+            ::= { hpSwitchStpConfig 5 }
+
+      hpicfSwitchSTPVersion    OBJECT-TYPE
+            SYNTAX      INTEGER {
+                                 mstp(3),
+                                 rapidPvst(4)
+                             }
+            ACCESS      read-write
+            STATUS      mandatory
+            DESCRIPTION
+                "The version of Spanning Tree Protocol the bridge is
+                 currently running.  "
+            ::= { hpSwitchStpConfig 6 }
 
     hpSwitchIgmpConfig OBJECT IDENTIFIER ::= { hpSwitchConfig 15 }
 
@@ -1513,7 +1990,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         INDEX       { hpSwitchIgmpVlanIndex }
         ::= { hpSwitchIgmpConfigTable 1 }
 
-    HpSwitchIgmpConfigEntry ::= 
+    HpSwitchIgmpConfigEntry ::=
         SEQUENCE {
             hpSwitchIgmpVlanIndex             VlanID,
             hpSwitchIgmpState                 INTEGER,
@@ -1562,8 +2039,8 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         ACCESS      read-write
         STATUS      deprecated
         DESCRIPTION "The operational status of the IGMP Forward with High
-                    Priority mode for  this virtual LAN. This feature is now 
-                    deprecated since the functionality is not supported by 
+                    Priority mode for  this virtual LAN. This feature is now
+                    deprecated since the functionality is not supported by
                     IGMP."
         ::= { hpSwitchIgmpConfigEntry 4 }
 
@@ -1580,7 +2057,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         ACCESS      read-write
         STATUS      mandatory
         DESCRIPTION "Denotes the IGMP proxy domains that are associated with
-                     this VLAN. Only IGMP proxy domains that already exist 
+                     this VLAN. Only IGMP proxy domains that already exist
                      can be associated."
         ::= { hpSwitchIgmpConfigEntry 6 }
 
@@ -1601,7 +2078,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         INDEX       { hpSwitchIgmpPortIndex }
         ::= { hpSwitchIgmpPortConfigTable 1 }
 
-    HpSwitchIgmpPortConfigEntry ::=        
+    HpSwitchIgmpPortConfigEntry ::=
         SEQUENCE {
             hpSwitchIgmpPortIndex             INTEGER,
             hpSwitchIgmpPortType              HpSwitchPortType,
@@ -1659,7 +2136,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         INDEX       { hpSwitchIgmpPortVlanIndex2, hpSwitchIgmpPortIndex2 }
         ::= { hpSwitchIgmpPortConfigTable2 1 }
 
-    HpSwitchIgmpPortConfigEntry2 ::=        
+    HpSwitchIgmpPortConfigEntry2 ::=
         SEQUENCE {
             hpSwitchIgmpPortVlanIndex2          INTEGER,
             hpSwitchIgmpPortIndex2              INTEGER,
@@ -1722,7 +2199,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                     hpSwitchIgmpForcedLeaveInterval if no new IGMP V2
                     Reports are received for that group. Normal behavior
                     is for a group issuing a Leave to be deleted after
-                    the Querier's Maximum Response time if no IGMP V2 
+                    the Querier's Maximum Response time if no IGMP V2
                     Report is received."
         ::= { hpSwitchIgmpPortConfigEntry2 5 }
 
@@ -1737,9 +2214,9 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                     port or trunk indicates whether any IGMP V2 Leaves
                     received for an IP Multicast group will cause the
                     group to be deleted immediately on single-
-		    connection ports. Normal behavior is for a group 
-		    issuing a Leave to be deleted after the Querier's 
-		    Maximum Response time if no IGMP V2 Report is 
+		    connection ports. Normal behavior is for a group
+		    issuing a Leave to be deleted after the Querier's
+		    Maximum Response time if no IGMP V2 Report is
                     received."
         ::= { hpSwitchIgmpPortConfigEntry2 6 }
 
@@ -1774,15 +2251,17 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         INDEX       { hpSwitchCosPortIndex }
         ::= { hpSwitchCosPortConfigTable 1 }
 
-    HpSwitchCosPortConfigEntry ::=        
+    HpSwitchCosPortConfigEntry ::=
         SEQUENCE {
-            hpSwitchCosPortIndex              INTEGER,
-            hpSwitchCosPortType               HpSwitchPortType,
-            hpSwitchCosPortPriority           INTEGER,
-            hpSwitchCosPortDSCPPolicy         INTEGER,
-            hpSwitchCosPortResolvedPriority   INTEGER,
-            hpSwitchCosPortApplyPolicy        INTEGER,
-            hpSwitchCosPortTrustMode          INTEGER
+            hpSwitchCosPortIndex               INTEGER,
+            hpSwitchCosPortType                HpSwitchPortType,
+            hpSwitchCosPortPriority            INTEGER,
+            hpSwitchCosPortDSCPPolicy          INTEGER,
+            hpSwitchCosPortResolvedPriority    INTEGER,
+            hpSwitchCosPortApplyPolicy         INTEGER,
+            hpSwitchCosPortTrustMode           INTEGER,
+	    hpSwitchCosPortPartnerDevice       BITS,
+	    hpSwitchCosPortTrustedPartnerState INTEGER
         }
 
     hpSwitchCosPortIndex OBJECT-TYPE
@@ -1820,7 +2299,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                     hpSwitchCosDSCPPolicy table, or the value 255
 		    indicating no DSCP Policy exists.  This policy is
                     associated with an 802.1p priority value, which will
-                    be inserted in the 802.1Q tag and will cause the 
+                    be inserted in the 802.1Q tag and will cause the
                     packet to be placed in the appropriate outbound port
                     queue. When the packet is IP protocol type, the DSCP
                     policy value (a Differentiated Services codepoint)
@@ -1848,7 +2327,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         ACCESS      read-write
         STATUS      mandatory
         DESCRIPTION "This object determines which configuration policy,
-                    noPolicyOverride, hpSwitchCosPortPriority or 
+                    noPolicyOverride, hpSwitchCosPortPriority or
                     hpSwitchCosPortDSCPPolicy, applies for the given
                     Port CoS entry.  These configuration policies are
                     mutually exclusive of one another."
@@ -1860,23 +2339,44 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                         trust8021pCos(2),
                         trustTosIpPrecedence(3),
                         trustTosDiffserv(4),
-                        trustAll(5) 
+                        trustAll(5),
+			trustPartnerDevice(6)
                     }
         ACCESS      read-write
         STATUS      mandatory
         DESCRIPTION "This object determines which trust mode,
-                    trustNone, trust802.1pCos, trustTosIpPrecedence, 
-                    trustTosDffserv, or trustAll, applies for the given 
-                    Port CoS entry.  When the trust-mode is anything other 
-                    than trustNone, the inbound QoS values for the trusted 
-                    fields will be preserved and any associated inbound 
-                    queuing will occur.  For all configurations, any 
-                    inbound values NOT specifically included in the 
+                    trustNone, trust802.1pCos, trustTosIpPrecedence,
+                    trustTosDffserv, trustAll or trustPartnerDevice
+            applies for the given Port CoS entry.
+		    When the trust-mode is anything other
+                    than trustNone, the inbound QoS values for the trusted
+                    fields will be preserved and any associated inbound
+                    queuing will occur.  For all configurations, any
+                    inbound values NOT specifically included in the
                     trust-mode will be cleared.  The default setting is
-                    trustAll. These configuration modes are mutually 
+                    trustAll. These configuration modes are mutually
                     exclusive of one another."
         ::= { hpSwitchCosPortConfigEntry 7 }
 
+    hpSwitchCosPortPartnerDevice OBJECT-TYPE
+        SYNTAX      HpPartnerDeviceTypeList
+        ACCESS      read-write
+        STATUS      mandatory
+        DESCRIPTION "This object lists the device-types for which DSCP
+                     priority is trusted when hpSwitchCosPortTrustMode is set
+                     to trustPartnerDevice."
+        ::= { hpSwitchCosPortConfigEntry 8 }
+
+    hpSwitchCosPortTrustedPartnerState OBJECT-TYPE
+        SYNTAX      INTEGER {
+                        untrusted(1),
+                        trusted(2)
+                    }
+        ACCESS      read-only
+        STATUS      mandatory
+        DESCRIPTION "This object is set to 'trusted' when an approved device
+                     is detected. The default value is 'untrusted'."
+        ::= { hpSwitchCosPortConfigEntry 9 }
 
     hpSwitchCosVlanConfigTable OBJECT-TYPE
         SYNTAX      SEQUENCE OF HpSwitchCosVlanConfigEntry
@@ -1895,7 +2395,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         INDEX       { hpSwitchCosVlanIndex }
         ::= { hpSwitchCosVlanConfigTable 1 }
 
-    HpSwitchCosVlanConfigEntry ::=        
+    HpSwitchCosVlanConfigEntry ::=
         SEQUENCE {
             hpSwitchCosVlanIndex              VlanID,
             hpSwitchCosVlanPriority           INTEGER,
@@ -1962,7 +2462,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         ACCESS      read-write
         STATUS      mandatory
         DESCRIPTION "This object determines which configuration policy,
-                    noPolicyOverride, hpSwitchCosVlanPriority or 
+                    noPolicyOverride, hpSwitchCosVlanPriority or
                     hpSwitchCosDSCPPolicy, applies for this given Vlan
                     CoS entry. These configuration policies are mutually
                     exclusive of one another."
@@ -1986,7 +2486,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         INDEX       { hpSwitchCosProtocolType }
         ::= { hpSwitchCosProtocolConfigTable 1 }
 
-    HpSwitchCosProtocolConfigEntry ::=        
+    HpSwitchCosProtocolConfigEntry ::=
         SEQUENCE {
             hpSwitchCosProtocolType             INTEGER,
             hpSwitchCosProtocolPriority         INTEGER
@@ -2037,7 +2537,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         INDEX       { hpSwitchCosAddressIndex }
         ::= { hpSwitchCosAddressConfigTable 1 }
 
-    HpSwitchCosAddressConfigEntry ::=        
+    HpSwitchCosAddressConfigEntry ::=
         SEQUENCE {
             hpSwitchCosAddressIndex            INTEGER,
             hpSwitchCosAddressType             INTEGER,
@@ -2068,9 +2568,9 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                     }
         ACCESS      read-write
         STATUS      mandatory
-        DESCRIPTION "The type of address to configure. Default is ip 
+        DESCRIPTION "The type of address to configure. Default is ip
                     (IPv4).  This field indicates which of the other
-                    address fields must be configured for this table 
+                    address fields must be configured for this table
                     entry. "
         ::= { hpSwitchCosAddressConfigEntry 2 }
 
@@ -2148,12 +2648,12 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         ACCESS      read-write
         STATUS      mandatory
         DESCRIPTION "This value is applied as a direct IPv4-address mask
-                    when an IPv4 CoS configuration is defined for this 
-                    table entry.  It will be ignored otherwise.  The 
-                    default mask value is 255.255.255.255, which 
-                    specifies the exact IPv4 address defined in 
+                    when an IPv4 CoS configuration is defined for this
+                    table entry.  It will be ignored otherwise.  The
+                    default mask value is 255.255.255.255, which
+                    specifies the exact IPv4 address defined in
                     hpSwitchCosAddressIp (i.e., no subnet-masking is
-                    performed)." 
+                    performed)."
         ::= { hpSwitchCosAddressConfigEntry 9 }
 
     hpSwitchCosAddressIpv6 OBJECT-TYPE
@@ -2170,16 +2670,16 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         SYNTAX      InetAddressPrefixLength
         ACCESS      read-write
         STATUS      mandatory
-        DESCRIPTION "The prefix length associated with the 
-                    hpSwitchCosAddressIpv6 object, if an IPv6 CoS 
+        DESCRIPTION "The prefix length associated with the
+                    hpSwitchCosAddressIpv6 object, if an IPv6 CoS
                     configuration is valid and hpSwitchCosAddressType is
                     type ipv6.  This variable will otherwise be ignored.
-                    The prefix length for an IPv6 entry functions in the 
-                    same way as an address mask for an IPv4 entry. The 
+                    The prefix length for an IPv6 entry functions in the
+                    same way as an address mask for an IPv4 entry. The
                     default value of this object is 128, which specifies
-                    the exact IPv6 address defined in 
+                    the exact IPv6 address defined in
                     hpSwitchCosAddressIpv6 (i.e., no subnet-masking is
-                    performed)."  
+                    performed)."
         ::= { hpSwitchCosAddressConfigEntry 11 }
 
 
@@ -2216,7 +2716,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         INDEX       { hpSwitchCosTosIndex }
         ::= { hpSwitchCosTosConfigTable 1 }
 
-    HpSwitchCosTosConfigEntry ::=        
+    HpSwitchCosTosConfigEntry ::=
         SEQUENCE {
             hpSwitchCosTosIndex             INTEGER,
             hpSwitchCosTosPriority          INTEGER,
@@ -2243,7 +2743,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                     received for the specified TOS.  This value will be
                     inserted in the 802.1Q tag and the packet will be
                     placed in the appropriate outbound port queue.  The
-                    value of 255 is used to indicate No Override."  
+                    value of 255 is used to indicate No Override."
         ::= { hpSwitchCosTosConfigEntry 2 }
 
     hpSwitchCosTosDSCPPolicy OBJECT-TYPE
@@ -2252,7 +2752,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         STATUS      mandatory
         DESCRIPTION "The DSCP Policy to assign to packets received for
                     the specified ToS codepoint.  This is an index
-                    into the hpSwitchCosDSCPPolicy table, or the value 
+                    into the hpSwitchCosDSCPPolicy table, or the value
 		    255 indicating no DSCP Policy exists.  The DSCP
                     policy is associated with an 802.1p priority value,
                     which will be inserted in the 802.1Q tag and will
@@ -2288,7 +2788,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                     }
         ACCESS      read-write
         STATUS      mandatory
-        DESCRIPTION "This object determines which configuration policy, 
+        DESCRIPTION "This object determines which configuration policy,
                     applyInheritedPriority or hpSwitchCosTosDSCPPolicy,
                     applies for the given Tos CoS entry."
         DEFVAL      { applyInheritedPriority }
@@ -2306,7 +2806,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
 
     hpSwitchCosDSCPPolicyConfigEntry OBJECT-TYPE
         SYNTAX      HpSwitchCosDSCPPolicyConfigEntry
-        ACCESS      not-accessible     
+        ACCESS      not-accessible
         STATUS      mandatory
         DESCRIPTION "A list of objects describing a DiffServe Codepoint
                     (DSCP), and the 802.1p priority to apply for that
@@ -2319,16 +2819,16 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
             hpSwitchCosDSCPPolicyIndex        INTEGER,
             hpSwitchCosDSCPPolicyPriority     INTEGER,
             hpSwitchCosDSCPPolicyName         OCTET STRING
-          }    
-        
+          }
+
     hpSwitchCosDSCPPolicyIndex OBJECT-TYPE
         SYNTAX      INTEGER (1..64)
         ACCESS      not-accessible
         STATUS      mandatory
-        DESCRIPTION "An index to uniquely identify each row in the 
-                    hpSwitchCosDSCPPolicyConfigTable." 
+        DESCRIPTION "An index to uniquely identify each row in the
+                    hpSwitchCosDSCPPolicyConfigTable."
         ::= { hpSwitchCosDSCPPolicyConfigEntry 1 }
-      
+
     hpSwitchCosDSCPPolicyPriority OBJECT-TYPE
         SYNTAX      INTEGER (0..7 | 255)
         ACCESS      read-write
@@ -2340,7 +2840,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                     is used to indicate no override of the incoming
                     priority."
         ::= { hpSwitchCosDSCPPolicyConfigEntry 2 }
- 
+
     hpSwitchCosDSCPPolicyName OBJECT-TYPE
         SYNTAX      OCTET STRING (SIZE(0..32))
         ACCESS      read-write
@@ -2368,7 +2868,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                     hpSwitchCosAppTypeConfigEntry Table."
         INDEX      { hpSwitchCosAppTypeConfigIndex }
         ::= { hpSwitchCosAppTypeConfigTable 1 }
-        
+
     HpSwitchCosAppTypeConfigEntry ::=
         SEQUENCE {
             hpSwitchCosAppTypeConfigIndex        INTEGER,
@@ -2383,7 +2883,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
             hpSwitchCosAppTypeMaxSrcPort         INTEGER,
             hpSwitchCosAppTypeMaxDestPort        INTEGER,
             hpSwitchCosAppTypeIpPacketType       INTEGER
-        } 
+        }
 
     hpSwitchCosAppTypeConfigIndex OBJECT-TYPE
         SYNTAX      INTEGER (1..65535)
@@ -2392,7 +2892,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         DESCRIPTION "An index to uniquely identify this
                     hpSwitchCosAppType row."
         ::= { hpSwitchCosAppTypeConfigEntry 1 }
-       
+
     hpSwitchCosAppTypeConfigType OBJECT-TYPE
         SYNTAX      INTEGER {
                         udpSrcPortConfig(1),
@@ -2405,9 +2905,9 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         ACCESS      read-write
         STATUS      mandatory
         DESCRIPTION "This signifies which network port number to apply
-                    to the given CoS Application policy."  
+                    to the given CoS Application policy."
         ::= { hpSwitchCosAppTypeConfigEntry 2 }
-        
+
     hpSwitchCosAppTypeSrcPort OBJECT-TYPE
         SYNTAX      INTEGER (1..65535)
         ACCESS      read-write
@@ -2415,7 +2915,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         DESCRIPTION "This object represents the source network port
                     that this policy applies to."
         ::= { hpSwitchCosAppTypeConfigEntry 3 }
-   
+
     hpSwitchCosAppTypeDestPort OBJECT-TYPE
         SYNTAX      INTEGER (1..65535)
         ACCESS      read-write
@@ -2483,7 +2983,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         SYNTAX      RowStatus
         ACCESS      read-write
         STATUS      mandatory
-        DESCRIPTION "This object is used to create and delete in the 
+        DESCRIPTION "This object is used to create and delete in the
                     hpSwitchCosAppType table."
         ::= { hpSwitchCosAppTypeConfigEntry 9 }
 
@@ -2492,18 +2992,18 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         ACCESS      read-write
         STATUS      mandatory
         DESCRIPTION "This object represents the maximum source network
-                    port that this policy applies to. If a single, 
+                    port that this policy applies to. If a single,
                     specific port is being used and not a range, then
                     value of this object is zero."
         ::= { hpSwitchCosAppTypeConfigEntry 10 }
-   
+
     hpSwitchCosAppTypeMaxDestPort OBJECT-TYPE
         SYNTAX      INTEGER (0..65535)
         ACCESS      read-write
         STATUS      mandatory
-        DESCRIPTION "This object represents the maximum destination 
-                    network port that this policy applies to. If a 
-                    single, specific port is being used and not a range, 
+        DESCRIPTION "This object represents the maximum destination
+                    network port that this policy applies to. If a
+                    single, specific port is being used and not a range,
                     then value of this object is zero."
         ::= { hpSwitchCosAppTypeConfigEntry 11 }
 
@@ -2516,8 +3016,8 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         ACCESS      read-write
         STATUS      mandatory
         DESCRIPTION "This object represents the type of IP packet for which
-                    this TCP and/or UDP application QoS will apply. The 
-                    default is IPv4." 
+                    this TCP and/or UDP application QoS will apply. The
+                    default is IPv4."
         ::= { hpSwitchCosAppTypeConfigEntry 12 }
 
 
@@ -2526,10 +3026,10 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         ACCESS      read-only
         STATUS      mandatory
         DESCRIPTION "The value of the agent's sysUptime when the last
-                    time this device experienced a change in the 
+                    time this device experienced a change in the
                     Class of Service configuration."
         ::= { hpSwitchCosConfig 8 }
-	
+
     hpSwitchConfigCosLastConfigError OBJECT-TYPE
         SYNTAX      INTEGER {
                          aclQosNoError(1),
@@ -2537,12 +3037,12 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                          aclQosTooManyMasksError(3),
                          aclQosTooManyRangesError(4),
                          aclQosTooManyMetersError(5),
-                         aclQosTooManyLookupsError(6) 
+                         aclQosTooManyLookupsError(6)
                     }
         ACCESS      read-only
         STATUS      mandatory
-        DESCRIPTION "The type of the last QoS 
-                     configuration result or error. 
+        DESCRIPTION "The type of the last QoS
+                     configuration result or error.
                      This object is updated for each
                      new QoS configuration. It is
                      reset upon reboot."
@@ -2587,7 +3087,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
            ACCESS     read-write
            STATUS     mandatory
            DESCRIPTION
-                   "If configured for outbound, egress queues for the 
+                   "If configured for outbound, egress queues for the
                    corresponding port will be monitored for drops."
            ::= { hpSwitchQueueWatchEntry 2 }
 
@@ -2614,9 +3114,9 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                         enable(1),
                         disable(2)
                     }
-        ACCESS      read-write
+        ACCESS  read-write
         STATUS      mandatory
-	DESCRIPTION "Due to some hardware differences, the Series
+	     DESCRIPTION "Due to some hardware differences, the Series
                      1600/24xx/4000/8000 switches cannot be used
                      directly in a mesh environment with Series 5300XL
                      switches.  Series 5300XL switches need to emulate
@@ -2719,7 +3219,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                         local(4),
                         group1(5),
                         group2(6)
-                    } 
+                    }
         ACCESS      read-write
         STATUS      mandatory
         DESCRIPTION "Defines the operational mode of a port when Port
@@ -2746,11 +3246,11 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                     }
         ACCESS      read-write
         STATUS      mandatory
-        DESCRIPTION "The version of the SSH protocol to run. 
+        DESCRIPTION "The version of the SSH protocol to run.
                      'version1' will accept connections from
-                     v1.3 or v1.5 clients. 'version2' will accept 
+                     v1.3 or v1.5 clients. 'version2' will accept
                      connections only from v2.0 clients.
-                     The default is 'version1_or_2' which will accept  any 
+                     The default is 'version1_or_2' which will accept  any
                      connection which can be successfully negotiated."
         DEFVAL { 1 }
         ::= { hpSwitchSshConfig 2 }
@@ -2759,8 +3259,8 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         SYNTAX      Timeout (5..120)
         ACCESS      read-write
         STATUS      mandatory
-        DESCRIPTION "The maximum length of time (in seconds) between the wakeup 
-                     of SSH task and successful protocol negotiation and 
+        DESCRIPTION "The maximum length of time (in seconds) between the wakeup
+                     of SSH task and successful protocol negotiation and
                      authentication. The default is 120 seconds."
         DEFVAL { 120 }
         ::= { hpSwitchSshConfig 3 }
@@ -2804,16 +3304,98 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                         ipv4or6(3)
                     }
         ACCESS      read-write
-        STATUS      deprecated 
+        STATUS      deprecated
         DESCRIPTION "#### THIS OBJECT IS DEPRECATED ####
-                     The types of IP connections SSH will support. 
+                     The types of IP connections SSH will support.
                      'ipv4' will accept connections from
-                     Ipv4 clients. 'ipv6' will accept 
+                     Ipv4 clients. 'ipv6' will accept
                      connections only from ipv6 clients.
-                     The default is 'ipv4or6' which will accept 
+                     The default is 'ipv4or6' which will accept
                      Connections from both ipv4 and ipv6 clients."
         DEFVAL { 3 }
         ::= { hpSwitchSshConfig 7 }
+
+    hpSwitchSshReKeyStatus OBJECT-TYPE
+        SYNTAX      TruthValue
+        ACCESS      read-write
+        STATUS      mandatory
+        DESCRIPTION "Specifies whether or not the SSH session key
+                     re-exchange is enabled. By default,
+                     SSH session key re-exchange is disabled.
+                     When this MIB is set, the switch will initiate
+                     SSH key re-exchange if the number of encrypted packets
+                     reaches 268435456. This is to comply with RFC 4251."
+        DEFVAL { false }
+        ::= { hpSwitchSshConfig 8 }
+
+    hpSwitchSshReKeyTime OBJECT-TYPE
+        SYNTAX      INTEGER (10..60)
+        ACCESS      read-write
+        STATUS      mandatory
+        DESCRIPTION "Specifies the session duration after which SSH session
+                     key re-exchange will be initiated. The default value of
+                     this object is 60 minutes."
+        DEFVAL { 60 }
+        ::= { hpSwitchSshConfig 9 }
+
+    hpSwitchSshReKeyVolume OBJECT-TYPE
+        SYNTAX      INTEGER (100..1048576)
+        ACCESS      read-write
+        STATUS      mandatory
+        DESCRIPTION "Specifies the volume of data exchanged after which SSH
+                     session key re-exchange will be initiated. The default
+                     value of this object is 1048576 KB (1GB)."
+        DEFVAL { 1048576 }
+        ::= { hpSwitchSshConfig 10 }
+
+    hpSwitchSshCipher OBJECT-TYPE
+        SYNTAX      BITS {
+                        aes128-cbc(0),
+                        three-des-cbc(1),
+                        aes192-cbc(2),
+                        aes256-cbc(3),
+                        rijndael-cbc(4),
+                        aes128-ctr(5),
+                        aes192-ctr(6),
+                        aes256-ctr(7)
+                    }
+        ACCESS      read-write
+        STATUS      mandatory
+        DESCRIPTION "Enables/disables a specific Cipher. By default,
+                     all ciphers are enabled."
+        DEFVAL      { 1023 }
+        ::= { hpSwitchSshConfig 11 }
+
+    hpSwitchSshMAC OBJECT-TYPE
+         SYNTAX       BITS {
+                        hmac-md5(0),
+                        hmac-sha1(1),
+                        hmac-sha1-96(2),
+                        hmac-md5-96(3),
+                        hmac-sha2-256(4)
+                     }
+        ACCESS      read-write
+        STATUS      mandatory
+        DESCRIPTION "Enables/disables a specific MAC algorithm.
+                     By default, all supported MAC algorithms are enabled."
+        DEFVAL      { 63 }
+        ::= { hpSwitchSshConfig 12 }
+
+    hpSwitchSshKex OBJECT-TYPE
+         SYNTAX       BITS {
+                        ecdh-sha2-nistp256(0),
+                        ecdh-sha2-nistp384(1),
+                        ecdh-sha2-nistp521(2),
+                        diffie-hellman-group-exchange-sha256(3),
+                        diffie-hellman-group14-sha1(4)
+                     }
+        ACCESS      read-write
+        STATUS      mandatory
+        DESCRIPTION "Enables/disables a specific key exchange algorithm.
+                     By default, all supported key exchange algorithms
+                     are enabled."
+        DEFVAL      { 16777215 }
+        ::= { hpSwitchSshConfig 13 }
 
     hpSwitchPendingConfig OBJECT IDENTIFIER ::= { hpSwitchConfig 21 }
 
@@ -2826,20 +3408,20 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         ACCESS  read-write
         STATUS      mandatory
         DESCRIPTION "The object controls switch pending configuration.
-                     If set to the 'applyMstp' value the object applies 
-                     pending Multiple Spanning Tree Protocol (MSTP) 
-                     configuration. The 'resetMstp' value, if set, triggers 
-                     copying of the active MSTP configuration to the 
+                     If set to the 'applyMstp' value the object applies
+                     pending Multiple Spanning Tree Protocol (MSTP)
+                     configuration. The 'resetMstp' value, if set, triggers
+                     copying of the active MSTP configuration to the
                      pending one. Before the pending configuration is applied
-                     its consistency is verified and the request fails if 
-                     errors are detected. 
+                     its consistency is verified and the request fails if
+                     errors are detected.
                      The value the object returns is undefined."
         ::= { hpSwitchPendingConfig 1 }
 
     hpSwitchBWMinConfig OBJECT IDENTIFIER ::= { hpSwitchConfig 22 }
 
     hpSwitchBWMinEgressPortConfigTable OBJECT-TYPE
-        SYNTAX      SEQUENCE OF HpSwitchBWMinEgressPortConfigEntry 
+        SYNTAX      SEQUENCE OF HpSwitchBWMinEgressPortConfigEntry
         ACCESS      not-accessible
         STATUS      deprecated
         DESCRIPTION "New definitions under HP-ICF-RATE-LIMIT-MIB.
@@ -2858,7 +3440,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         INDEX       { hpSwitchBWMinEgressPortIndex }
         ::= { hpSwitchBWMinEgressPortConfigTable 1 }
 
-    HpSwitchBWMinEgressPortConfigEntry ::=        
+    HpSwitchBWMinEgressPortConfigEntry ::=
         SEQUENCE {
             hpSwitchBWMinEgressPortIndex  		INTEGER,
             hpSwitchBWMinEgressPortPrctLowPriority 	INTEGER,
@@ -2872,7 +3454,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         ACCESS      read-only
         STATUS      deprecated
         DESCRIPTION "New definitions under HP-ICF-RATE-LIMIT-MIB.
-                The ifIndex value which uniquely identifies a row
+                    The ifIndex value which uniquely identifies a row
                     in the Interfaces Table."
         ::= { hpSwitchBWMinEgressPortConfigEntry 1 }
 
@@ -2882,9 +3464,9 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         STATUS      deprecated
         DESCRIPTION "New definitions under HP-ICF-RATE-LIMIT-MIB.
           The percentage of Guaranteed Minimum bandwidth to
-		    be assigned to the egress Low-Priority queue for 
+		    be assigned to the egress Low-Priority queue for
 		    this port. Total values for all four queues must not
- 		    exceed 100 percent."
+            exceed 100 percent."
         ::= { hpSwitchBWMinEgressPortConfigEntry 2 }
 
     hpSwitchBWMinEgressPortPrctNormalPriority OBJECT-TYPE
@@ -2893,9 +3475,9 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         STATUS      deprecated
         DESCRIPTION "New definitions under HP-ICF-RATE-LIMIT-MIB.
           The percentage of Guaranteed Minimum bandwidth to
-		    be assigned to the egress Normal-Priority queue for 
+		    be assigned to the egress Normal-Priority queue for
 		    this port. Total values for all four queues must not
- 		    exceed 100 percent."
+            exceed 100 percent."
         ::= { hpSwitchBWMinEgressPortConfigEntry 3 }
 
     hpSwitchBWMinEgressPortPrctMedPriority OBJECT-TYPE
@@ -2904,9 +3486,9 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         STATUS      deprecated
         DESCRIPTION "New definitions under HP-ICF-RATE-LIMIT-MIB.
           The percentage of Guaranteed Minimum bandwidth to
-		    be assigned to the egress Medium-Priority queue for 
+		    be assigned to the egress Medium-Priority queue for
 		    this port. Total values for all four queues must not
- 		    exceed 100 percent."
+            exceed 100 percent."
         ::= { hpSwitchBWMinEgressPortConfigEntry 4 }
 
     hpSwitchBWMinEgressPortPrctHighPriority OBJECT-TYPE
@@ -2915,9 +3497,9 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         STATUS      deprecated
         DESCRIPTION "New definitions under HP-ICF-RATE-LIMIT-MIB.
           The percentage of Guaranteed Minimum bandwidth to
-		    be assigned to the egress High-Priority queue for 
+		    be assigned to the egress High-Priority queue for
 		    this port. Total values for all four queues must not
- 		    exceed 100 percent."
+            exceed 100 percent."
         ::= { hpSwitchBWMinEgressPortConfigEntry 5 }
 
     hpSwitchRateLimitPortConfig OBJECT IDENTIFIER ::= { hpSwitchConfig 23 }
@@ -3054,14 +3636,14 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                     }
         ACCESS  read-write
         STATUS      mandatory
-        DESCRIPTION "Specify the queue configuration mode for the switch. 
-                     While changing the queue configuration mode this feature 
-                     momentarily require to bring down the logical port and 
-                     after the initialization of the queues the ports are 
+        DESCRIPTION "Specify the queue configuration mode for the switch.
+                     While changing the queue configuration mode this feature
+                     momentarily require to bring down the logical port and
+                     after the initialization of the queues the ports are
                      brought up."
-        
+
         ::= { hpSwitchQosPassThroughMode 1 }
-    
+
     hpSwitchReboot OBJECT IDENTIFIER ::= { hpSwitchConfig 25 }
 
     hpSwitchRebootConfig OBJECT-TYPE
@@ -3073,8 +3655,8 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         STATUS      mandatory
         DESCRIPTION "This tells the status of the switch whether it requires
                      reboot for some variable to get effective.
-                     The value of this variable can be 
-                     
+                     The value of this variable can be
+
                      yes (1) reboot is required.
                      no (2)  reboot is not required."
         ::= { hpSwitchReboot 1 }
@@ -3115,14 +3697,14 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
 
      hpSwitchLACPAllPortsStatus OBJECT-TYPE
         SYNTAX      INTEGER {
-                        disabled(1), 
+                        disabled(1),
                         active(2),
                         passive(3)
                     }
       ACCESS      read-write
       STATUS      mandatory
       DESCRIPTION "Used to set administrative status of LACP on all the ports.
-                   A Port can have one of the three administrative status of 
+                   A Port can have one of the three administrative status of
 		   LACP. Active/Passive/Disabled are the three states. "
       ::= { hpSwitchLACPConfig 1 }
 
@@ -3132,17 +3714,15 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         SYNTAX      SEQUENCE OF HpSwitchDSCPRateLimitConfigEntry
         ACCESS      not-accessible
         STATUS      mandatory
-        DESCRIPTION "A table that contains information about the 
-	             DSCP code point Rate-Limiting value, and port map
-		     of ports that are being DSCP rate limited "
+        DESCRIPTION "A table containing information about DSCP-based
+                     rate limits and ports on which they are applied."
         ::= { hpSwitchDSCPRateLimitConfig 1 }
 
     hpSwitchDSCPRateLimitConfigEntry OBJECT-TYPE
         SYNTAX      HpSwitchDSCPRateLimitConfigEntry
         ACCESS      not-accessible
         STATUS      mandatory
-        DESCRIPTION "The information associated with each DSCP
-                     code point rate-limited "
+        DESCRIPTION "Information about a single DSCP-based rate limit."
         INDEX       { hpSwitchDSCPRateLimitIndex }
         ::= { hpSwitchDSCPRateLimitConfigTable 1 }
 
@@ -3157,38 +3737,151 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
         SYNTAX      Dscp
         ACCESS      not-accessible
         STATUS      mandatory
-        DESCRIPTION "The ifIndex value which uniquely identifies a row
-                    in the Interfaces Table."
+        DESCRIPTION "An index into the DSCP rate limit table.  The value is
+                     a DSCP codepoint."
         ::= { hpSwitchDSCPRateLimitConfigEntry 1 }
 
     hpSwitchDSCPRateLimitKbps  OBJECT-TYPE
         SYNTAX      INTEGER (-1..10000000)
         ACCESS      read-write
         STATUS      mandatory
-        DESCRIPTION "The value in kbps that the given dscp code point
-                    cannot exceed in ingress any ports represented in the
-                    hpSwitchDSCPRateLimitKbps.  A value of -1 indicates no
-                    limit. If this is -1, hpSwitchDSCPRateLimitPorts cannot
-                    be set. Default is -1."
+        DESCRIPTION "The rate limit in kilobits per second for a row of the
+                     DSCP rate limit table.  Incoming traffic with the DSCP
+                     field of the IP header matching the index of the row
+                     will be limited to this rate and excess traffic will be
+                     dropped.  On some devices, the actual traffic rate
+                     allowed may be slightly higher or lower due to hardware
+                     limitations.  A value of -1 indicates no limit and is
+                     the default.  Setting a value of -1 will clear all rate
+                     limits for the codepoint.  The rate limit is only applied
+                     on the ports set in the hpSwitchDSCPRateLimitPorts column
+                     of the row."
         ::= { hpSwitchDSCPRateLimitConfigEntry 2 }
 
     hpSwitchDSCPRateLimitPorts OBJECT-TYPE
         SYNTAX      PortList
         ACCESS      read-write
         STATUS      mandatory
-        DESCRIPTION "This variable specifies individual ports that are DSCP
-                    rate-limited to the given value (kbps) specified in the
-                    hpSwitchDSCPRateLimitKbps, associated with the DSCP code
-                    point specified in hpSwitchDSCPRateLimitIndex. 
-                    the value of this object. This is not allowed to be set
-                    if the hpSwitchDSCPRateLimitKbps value is -1. If this
-                    is cleared (all ports set to zero) 
-                    hpSwitchDSCPRateLimitKbps will be set to -1 to prevent
-                    unintentionally adding a port again without first setting
-                    a rate limit."
+        DESCRIPTION "The applied ports for a row of the DSCP rate limit table.
+                     The rate limit from the hpSwitchDSCPRateLimitKbps column
+                     of the row will be applied on the logical ports specified.
+                     A rate limit may not be applied to individual ports that
+                     are members of a trunk, but must be applied to the entire
+                     trunk instead.  It is an error to apply a DSCP rate limit
+                     to any ports before setting hpSwitchDSCPRateLimitKbps to
+                     a value other than -1.  When the port list for a row is
+                     cleared, the hpSwitchDSCPRateLimitKbps column is set to
+                     the default of -1."
+        ::= { hpSwitchDSCPRateLimitConfigEntry 3 }
 
-    ::= { hpSwitchDSCPRateLimitConfigEntry 3 }		     
-	       
+    hpSwitchTcpPushPreserve OBJECT IDENTIFIER ::= { hpSwitchConfig 33 }
+
+    hpSwitchTcpPushPreserveConfig OBJECT-TYPE
+        SYNTAX  INTEGER {
+                        enable (1),
+                        disable(2)
+                    }
+        ACCESS  read-write
+        STATUS  mandatory
+        DESCRIPTION "This object is used to enable the TCP Push Preserve functionality on the device.
+                     The TCP Push Preserve functionality determines the flow of the TCP packets with
+                     the push flag set. When this feature is enabled and the egress queue is full, the
+                     TCP packets with the push flag set are lined up at the head of the ingress queue
+                     for egress queue space.  This might delay the subsequent incoming packets in the
+                     same queue. When this feature is disabled and the egress queue is full, the TCP
+                     packets with the push flag set placed in the ingress queue are dropped from the
+                     head of the ingress queue.
+                     By default, the TCP Push Preserve functionality is disabled on the device."
+        DEFVAL      { disable }
+        ::= { hpSwitchTcpPushPreserve 1 }
+
+    hpSwitchIfMau OBJECT IDENTIFIER ::= {hpSwitchConfig 34 }
+
+    hpSwitchIfMauTypeListBits OBJECT-TYPE
+        SYNTAX  HpSwitchIfMauTypeListBits
+        ACCESS  read-only
+        STATUS  mandatory
+        DESCRIPTION  "This object is used to generate the MauType values for 2.5G and 5G port speed."
+         ::= { hpSwitchIfMau 1 }
+
+    hpSwitchIfMauAutoNegCapabilityBits OBJECT-TYPE
+       SYNTAX HpSwitchIfMauAutoNegCapabilityBits
+       ACCESS  read-only
+       STATUS  mandatory
+       DESCRIPTION  "This object is used to generate the MauAutoNegCapBits values for 2.5G and 5G port speed."
+         ::= { hpSwitchIfMau 2 }
+
+    hpSwitchIfMauAutoNegCapAdvertisedBits OBJECT-TYPE
+       SYNTAX HpSwitchIfMauAutoNegCapAdvertisedBits
+       ACCESS  read-only
+       STATUS  mandatory
+       DESCRIPTION  "This object is used to generate the MauAutoNegCapBits values for 2.5G and 5G port speed."
+         ::= { hpSwitchIfMau 3 }
+
+    hpSwitchIfMauAutoNegCapReceivedBits OBJECT-TYPE
+       SYNTAX HpSwitchIfMauAutoNegCapReceivedBits
+       ACCESS  read-only
+       STATUS  mandatory
+       DESCRIPTION  "This object is used to generate the MauAutoNegCapBits values for 2.5G and 5G port speed."
+         ::= { hpSwitchIfMau 4 }
+
+    hpSwitchTrunkConfig OBJECT IDENTIFIER ::= {hpSwitchConfig 35 }
+
+    hpSwitchTrunkTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF HpSwitchTrunkEntry
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION "A table that contains information about the trunks
+                    in this device."
+        ::= { hpSwitchTrunkConfig 1 }
+
+    hpSwitchTrunkEntry OBJECT-TYPE
+        SYNTAX      HpSwitchTrunkEntry
+        ACCESS      not-accessible
+        STATUS      mandatory
+        DESCRIPTION "Information about a specific trunk in this device."
+        INDEX       { hpSwitchTrunkIndex }
+        ::= { hpSwitchTrunkTable 1 }
+
+    HpSwitchTrunkEntry ::=
+        SEQUENCE {
+            hpSwitchTrunkIndex              INTEGER,
+            hpSwitchTrunkMinActiveLinks     INTEGER,
+            hpSwitchTrunkLacpEnableTimer    INTEGER
+       }
+    hpSwitchTrunkIndex OBJECT-TYPE
+        SYNTAX      INTEGER (1..65535)
+        ACCESS      read-only
+        STATUS      mandatory
+        DESCRIPTION "The trunk index value which uniquely identifies a row in
+                    the Trunk Table."
+        ::= { hpSwitchTrunkEntry 1 }
+
+     hpSwitchTrunkMinActiveLinks OBJECT-TYPE
+         SYNTAX      INTEGER (0..8)
+         ACCESS      read-write
+         STATUS      optional
+         DESCRIPTION "When the trunk is an LACP trunk, this variable
+                      defines the threshold for the minimum active links in the
+                      trunk. When the number of active links in the trunk reaches
+                      below the threshold, the trunk will be shut down.
+                      Configuring a value of 0 will disable the requirement
+                      for minimum active links in an LACP trunk."
+         DEFVAL      { 0 }
+         ::= { hpSwitchTrunkEntry 2 }
+
+     hpSwitchTrunkLacpEnableTimer OBJECT-TYPE
+         SYNTAX      INTEGER (0..604800)
+         ACCESS      read-write
+         STATUS      optional
+         DESCRIPTION "When the trunk is an LACP trunk, this variable
+                      defines the time in seconds to wait before re-enabling the
+                      trunk disabled by LACP threshold for active minimum links.
+                      This timer is disabled by default. Configuring a value of
+                      0 will disable the re-enable timer in an LACP trunk."
+         DEFVAL      { 0 }
+         ::= { hpSwitchTrunkEntry 3 }
+
     -- **********************************************************
     -- Trap Definitions
     -- **********************************************************
@@ -3198,7 +3891,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
     hpSwitchTrapsObjects
                    OBJECT IDENTIFIER ::= { hpSwitchTraps 1 }
 
-    hpSwitchStpErrantBpduDetector OBJECT-TYPE 
+    hpSwitchStpErrantBpduDetector OBJECT-TYPE
         SYNTAX       INTEGER {
                          bpduFilter (1),
                          bpduProtection (2),
@@ -3207,7 +3900,7 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
                      }
         ACCESS       accessible-for-notify
         STATUS       optional
-        DESCRIPTION  "The identifier of the feature generating Errant 
+        DESCRIPTION  "The identifier of the feature generating Errant
                      BPDU trap."
         ::= { hpSwitchTrapsObjects 1 }
 
@@ -3221,17 +3914,17 @@ CONFIG-MIB DEFINITIONS ::= BEGIN
 
     hpSwitchStpErrantBpduReceived     TRAP-TYPE
         ENTERPRISE  hpSwitchTraps
-        VARIABLES   { hpSwitchStpPort,  
+        VARIABLES   { hpSwitchStpPort,
                       hpSwitchStpPortErrantBpduCounter,
                       dot1dStpPortState,
                       dot1dStpPortDesignatedBridge,
                       dot1dStpPortDesignatedPort,
                       hpSwitchStpErrantBpduSrcMac,
                       hpSwitchStpErrantBpduDetector }
-        DESCRIPTION "This trap indicates that unexpected (errant) STP BPDU  
-                    has been received on a port (e.g. on a port that is 
-                    connected to non-STP device). This notification trap 
-                    is controlled by the state of 'hpSwitchStpTrapCntl' 
+        DESCRIPTION "This trap indicates that unexpected (errant) STP BPDU
+                    has been received on a port (e.g. on a port that is
+                    connected to non-STP device). This notification trap
+                    is controlled by the state of 'hpSwitchStpTrapCntl'
                     object. Implementation of this trap is optional."
         ::= 1
 END

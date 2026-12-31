@@ -1,0 +1,507 @@
+COBALT-HPF-9500-FC-MIB DEFINITIONS ::= BEGIN
+
+--
+-- Definitions for the Cobalt Digital, Inc. HPF card frame.
+-- COBALT-HPF defines the frame and network card parameters.
+-- See also COBALT-HPF-SLOT-MIB which defines the slot table and a generic card.
+--
+
+IMPORTS
+  cobaltDigital
+    FROM COBALT-DIGITAL-MIB
+
+  OBJECT-TYPE, NOTIFICATION-TYPE, MODULE-IDENTITY, Integer32, Unsigned32, IpAddress
+    FROM SNMPv2-SMI
+
+  OBJECT-GROUP, NOTIFICATION-GROUP, MODULE-COMPLIANCE
+    FROM SNMPv2-CONF
+
+  DisplayString, TruthValue
+    FROM SNMPv2-TC;
+
+cobaltHPFMib MODULE-IDENTITY
+    LAST-UPDATED "201611250000Z"
+    ORGANIZATION "Cobalt Digital Inc."
+    CONTACT-INFO
+        "postal:  Cobalt Digital Inc.
+                  2506 Galen Drive
+                  Champaign, IL 61820
+                  USA
+
+         e-mail:  support@cobaltdigital.com
+
+         phone:   217.344.1243"
+    DESCRIPTION
+        "MIB for Cobalt Digital High-Power Frame and Network Card"
+    REVISION     "201611250000Z"
+        DESCRIPTION
+            ""
+    ::= { cobaltDigital 2 }
+
+cobaltHPFNotifications
+    OBJECT IDENTIFIER ::= { cobaltHPFMib 0 }
+
+cobaltHPFObjects
+    OBJECT IDENTIFIER ::= { cobaltHPFMib 1 }
+
+cobaltHPFSlotNotifications
+    OBJECT IDENTIFIER ::= { cobaltHPFMib 2 }
+
+cobaltHPFStatusEvent   NOTIFICATION-TYPE
+    OBJECTS { cobaltHPFStatus }
+    STATUS current
+    DESCRIPTION
+        "The frame status has changed; see cobaltHPFStatus."
+    ::= { cobaltHPFNotifications 1 }
+
+cobaltHPFFanDoorEvent   NOTIFICATION-TYPE
+    OBJECTS { cobaltHPFFanDoor }
+    STATUS current
+    DESCRIPTION
+        "The fan module state has changed; see cobaltHPFFanDoor."
+    ::= { cobaltHPFNotifications 2 }
+
+cobaltHPFTestEvent   NOTIFICATION-TYPE
+    STATUS current
+    DESCRIPTION
+        "A user has initiated a test notification."
+    ::= { cobaltHPFNotifications 3 }
+
+-- Extra layer of frame indexing (always 1) for compatibility with openGear specification.
+-- Because the HPF does not support multiple frames per network card, the MIB for the HPF
+-- combines the frame and network card information into a single MIB, as opposed to having
+-- two MIBs.  Unfortunately, we have to keep the frame index for openGear compatibility.
+cobaltHPFNumberOfFrames    OBJECT-TYPE
+    SYNTAX      Unsigned32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Frame count for openGear compatibility (always 1)"
+    ::= { cobaltHPFObjects 1 }
+
+-- Product information table
+cobaltHPFProductTable    OBJECT-TYPE
+    SYNTAX      SEQUENCE OF CobaltHPFProductEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        "HPF product information.
+         For compatibility with openGear, it is expressed as a table
+         which always contains cobaltHPFNumberOfFrames (1) entity."
+    ::= { cobaltHPFObjects 2 }
+
+cobaltHPFProductEntry    OBJECT-TYPE
+    SYNTAX      CobaltHPFProductEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        "One row in cobaltHPFProductTable."
+    INDEX       { cobaltHPFFrameIndex }
+    ::= { cobaltHPFProductTable 1 }
+
+CobaltHPFProductEntry ::= SEQUENCE {
+    cobaltHPFFrameIndex  Unsigned32,
+    cobaltHPFSupplier    DisplayString,
+    cobaltHPFProduct     DisplayString,
+    cobaltHPFBoardRev    DisplayString,
+    cobaltHPFSoftwareRev DisplayString,
+    cobaltHPFMidRev      DisplayString,
+    cobaltHPFDoorRev     DisplayString,
+    cobaltHPFBoardSerial DisplayString
+}
+
+cobaltHPFFrameIndex    OBJECT-TYPE
+    SYNTAX      Unsigned32
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        "Frame index for openGear compatibility (always 1)"
+    ::= { cobaltHPFProductEntry 1 }
+
+cobaltHPFSupplier   OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+      "The manufacturer of the network card in the frame."
+    ::= { cobaltHPFProductEntry 2 }
+
+cobaltHPFProduct   OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The product name of the network card in the frame."
+    ::= { cobaltHPFProductEntry 3 }
+
+cobaltHPFBoardRev   OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+      "The hardware revision of the network card in the frame."
+    ::= { cobaltHPFProductEntry 4 }
+
+cobaltHPFSoftwareRev    OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The software revision of the network card in the frame."
+    ::= { cobaltHPFProductEntry 5 }
+
+cobaltHPFMidRev    OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The hw revision of the midplane in the frame."
+    ::= { cobaltHPFProductEntry 6 }
+
+cobaltHPFDoorRev    OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The software revision of the fan door in the frame."
+    ::= { cobaltHPFProductEntry 7 }
+
+cobaltHPFBoardSerial    OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The board serial number of the network card in the frame."
+    ::= { cobaltHPFProductEntry 8 }
+
+-- Network identity and settings table
+cobaltHPFNetworkTable    OBJECT-TYPE
+    SYNTAX      SEQUENCE OF CobaltHPFNetworkEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        "HPF Network identity and settings.
+         For compatibility with openGear, it is expressed as a table
+         which always contains cobaltHPFNumberOfFrames (1) entity."
+    ::= { cobaltHPFObjects 3 }
+
+cobaltHPFNetworkEntry    OBJECT-TYPE
+    SYNTAX      CobaltHPFNetworkEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        "One row in cobaltHPFNetworkTable."
+    INDEX       { cobaltHPFFrameIndex }
+    ::= { cobaltHPFNetworkTable 1 }
+
+CobaltHPFNetworkEntry ::= SEQUENCE {
+    cobaltHPFFrameIndex  Unsigned32,
+    cobaltHPFName        DisplayString,
+    cobaltHPFUsingDHCP   TruthValue,
+    cobaltHPFIPAddress   IpAddress,
+    cobaltHPFSubnetMask  IpAddress,
+    cobaltHPFGateway     IpAddress,
+    cobaltHPFTimeServer  IpAddress
+}
+cobaltHPFName   OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The name assigned to the network card in the frame."
+    ::= { cobaltHPFNetworkEntry 1 }
+
+cobaltHPFUsingDHCP    OBJECT-TYPE
+    SYNTAX      TruthValue
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The network card in the frame obtained its address via DHCP?  1 = true, 2 = false."
+    ::= { cobaltHPFNetworkEntry 2 }
+
+cobaltHPFIPAddress    OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The current IP address of the network card in the frame."
+    ::= { cobaltHPFNetworkEntry 3 }
+
+cobaltHPFSubnetMask    OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The current subnet mask of the network card in the frame."
+    ::= { cobaltHPFNetworkEntry 4 }
+
+cobaltHPFGateway    OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The current IP address of the gateway for the network card in the frame."
+    ::= { cobaltHPFNetworkEntry 5 }
+
+cobaltHPFTimeServer    OBJECT-TYPE
+    SYNTAX      IpAddress
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The current IP address of the network time server for the network card in the frame."
+    ::= { cobaltHPFNetworkEntry 6 }
+
+-- Frame status table
+cobaltHPFStatusTable    OBJECT-TYPE
+    SYNTAX      SEQUENCE OF CobaltHPFStatusEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        "HPF status information.
+         For compatibility with openGear, it is expressed as a table
+         which always contains cobaltHPFNumberOfFrames (1) entity."
+    ::= { cobaltHPFObjects 4 }
+
+cobaltHPFStatusEntry    OBJECT-TYPE
+    SYNTAX      CobaltHPFStatusEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        "One row in cobaltHPFStatusTable."
+    INDEX       { cobaltHPFFrameIndex }
+    ::= { cobaltHPFStatusTable 1 }
+
+CobaltHPFStatusEntry ::= SEQUENCE {
+    cobaltHPFFrameIndex  Unsigned32,
+    cobaltHPFStatus      Integer32,
+    cobaltHPFFanDoor     INTEGER,
+    cobaltHPFFanSpeed    Integer32,
+    cobaltHPFAudioAlarm  INTEGER
+}
+
+cobaltHPFStatus    OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The status of the frame as a bitmap.
+
+         0x0001: PSU fault
+         0x0002: Excessive power consumption
+         0x0004: Card fault
+         0x0010: PSU 1 missing
+         0x0020: PSU 1 off
+         0x0040: PSU 1 fan stalled
+         0x0100: PSU 2 missing
+         0x0200: PSU 2 off
+         0x0400: PSU 2 fan stalled
+         0x1000: Fan door open too long
+         0x2000: Fan door fan stalled"
+    ::= { cobaltHPFStatusEntry 1 }
+
+cobaltHPFFanDoor    OBJECT-TYPE
+    SYNTAX      INTEGER  {
+      closed (1),
+      open   (2)
+    }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "Is the fan door closed?"
+    ::= { cobaltHPFStatusEntry 2 }
+
+cobaltHPFFanSpeed    OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The current fan speed (1 to 6), or 0 if the fan door is open."
+    ::= { cobaltHPFStatusEntry 3 }
+
+cobaltHPFAudioAlarm    OBJECT-TYPE
+    SYNTAX      INTEGER  {
+        disabled (0),
+        silenced (1),
+        enabled  (2),
+        sounding (3)
+    }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The current state of the audible alarm.  'disabled' (0) means that
+         the alarm has been silenced by installing the appropriate jumper.
+         'silenced' (1) means that the alarm has been temporary silenced
+         with the silence button.  'enabled' (2) means that the alarm is
+         enabled, but not currently sounding.  'sounding' (3) means that the
+         alarm is enabled and is currently sounding."
+    ::= { cobaltHPFStatusEntry 4 }
+
+-- Frame power table
+cobaltHPFPowerTable    OBJECT-TYPE
+    SYNTAX      SEQUENCE OF CobaltHPFPowerEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        "HPF power and temperature information.
+         For compatibility with openGear, it is expressed as a table
+         which always contains cobaltHPFNumberOfFrames (1) entity."
+    ::= { cobaltHPFObjects 5 }
+
+cobaltHPFPowerEntry    OBJECT-TYPE
+    SYNTAX      CobaltHPFPowerEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        "One row in cobaltHPFPowerTable."
+    INDEX       { cobaltHPFFrameIndex }
+    ::= { cobaltHPFPowerTable 1 }
+
+CobaltHPFPowerEntry ::= SEQUENCE {
+    cobaltHPFFrameIndex  Unsigned32,
+    cobaltHPF12VRailPower INTEGER,
+    cobaltHPF75RailPower INTEGER,
+    cobaltHPFPowerRailCurrent INTEGER,
+    cobaltHPFPowerRailWattage INTEGER,
+    cobaltHPFFrontPanelCurrent INTEGER,
+    cobaltHPFPSU1Voltage INTEGER,
+    cobaltHPFPSU1Current INTEGER,
+    cobaltHPFPSU1Wattage INTEGER,
+    cobaltHPFPSU1Temp INTEGER,
+    cobaltHPFPSU2Voltage INTEGER,
+    cobaltHPFPSU2Current INTEGER,
+    cobaltHPFPSU2Wattage INTEGER,
+    cobaltHPFPSU2Temp INTEGER,
+    cobaltHPFFrontTemp INTEGER,
+    cobaltHPFCenterTemp INTEGER,
+    cobaltHPFRearTemp INTEGER,
+}
+
+cobaltHPF12VRailPower OBJECT-TYPE
+    SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The power consumption on the 12V rail, in volts."
+    ::= { cobaltHPFPowerEntry 1 }
+
+cobaltHPF75RailPower OBJECT-TYPE
+    SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The power consumption on the -7.5V rail, in volts."
+    ::= { cobaltHPFPowerEntry 2 }
+
+cobaltHPFPowerRailCurrent OBJECT-TYPE
+    SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The current being supplied to the network card"
+    ::= { cobaltHPFPowerEntry 3 }
+
+cobaltHPFPowerRailWattage    OBJECT-TYPE
+    SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The wattage being supplied to the network card."
+    ::= { cobaltHPFPowerEntry 4 }
+
+cobaltHPFFrontPanelCurrent    OBJECT-TYPE
+    SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The front panel current in amps."
+    ::= { cobaltHPFPowerEntry 5 }
+
+cobaltHPFPSU1Voltage    OBJECT-TYPE
+    SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The PSU 1 voltage in volts."
+    ::= { cobaltHPFPowerEntry 6 }
+
+cobaltHPFPSU1Current    OBJECT-TYPE
+    SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The PSU 1 current in amps."
+    ::= { cobaltHPFPowerEntry 7 }
+
+cobaltHPFPSU1Wattage    OBJECT-TYPE
+    SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The PSU 1 wattage."
+    ::= { cobaltHPFPowerEntry 8 }
+
+cobaltHPFPSU1Temp    OBJECT-TYPE
+    SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The PSU 1 temp in C."
+    ::= { cobaltHPFPowerEntry 9 }
+
+cobaltHPFPSU2Voltage    OBJECT-TYPE
+    SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The PSU 2 voltage in volts."
+    ::= { cobaltHPFPowerEntry 10 }
+
+cobaltHPFPSU2Current    OBJECT-TYPE
+    SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The PSU 2 current in amps."
+    ::= { cobaltHPFPowerEntry 11 }
+
+cobaltHPFPSU2Wattage    OBJECT-TYPE
+    SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The PSU 2 wattage."
+    ::= { cobaltHPFPowerEntry 12 }
+
+cobaltHPFPSU2Temp    OBJECT-TYPE
+    SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The PSU 2 temp in C."
+    ::= { cobaltHPFPowerEntry 13 }
+
+cobaltHPFFrontTemp    OBJECT-TYPE
+    SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The front temp of the slot 0 card."
+    ::= { cobaltHPFPowerEntry 14 }
+
+cobaltHPFCenterTemp    OBJECT-TYPE
+    SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The center temp of the slot 0 card."
+    ::= { cobaltHPFPowerEntry 15 }
+
+cobaltHPFRearTemp    OBJECT-TYPE
+    SYNTAX      INTEGER
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The rear temp of the slot 0 card."
+    ::= { cobaltHPFPowerEntry 16 }
+
+END

@@ -1,0 +1,455 @@
+--
+-- SVN: $Rev: 29303 $ - $Date: 2012-08-20 11:47:05 +0200 (ma, 20 aug 2012) $
+--
+
+VIGW-PLAT-SWITCH-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+  OBJECT-TYPE, MODULE-IDENTITY, Integer32
+    FROM SNMPv2-SMI
+  OBJECT-GROUP, MODULE-COMPLIANCE
+    FROM SNMPv2-CONF
+  DisplayString, TEXTUAL-CONVENTION, TruthValue
+    FROM SNMPv2-TC
+  AlarmStatus, EnableFlag
+    FROM VIGW-TC-MIB
+  vigwPlatformMIBs
+    FROM VIGW-BASE-MIB;
+
+vigwPlatformSwitchMIB MODULE-IDENTITY
+  LAST-UPDATED  "201208200000Z"  -- August 20, 2012
+  ORGANIZATION  "N.A."
+  CONTACT-INFO  "N.A."
+
+  DESCRIPTION   "This MIB module contains parameters for controlling and supervising switch
+                 controllers and other redundancy related settings. The MIB does not relate to the
+                 type of signal that is switched; It may be transport streams or other type of signals.
+
+                 Objects that start with the prefix pswitchERC are used to control and access
+                 objects related to the Embedded Redundancy Controller (ERC) module, which is an option
+                 in selected products.
+                 "
+
+  REVISION      "201208200000Z"  -- August 20, 2012
+  DESCRIPTION   "Added pswitchNumSwitchControllers. Added pswitchEnable to pswitchConfigTable."
+
+  REVISION      "201001220000Z"  -- January 22, 2010
+  DESCRIPTION   "Added pswitchNumSwitchControllers. Added pswitchEnable to pswitchConfigTable."
+
+  REVISION      "200905110000Z"  -- May 5, 2009
+  DESCRIPTION   "Version 1.0
+                 - Added ERC objects"
+
+  REVISION      "200806030000Z"  -- June 3, 2008
+  DESCRIPTION   "Version 0.9 - Final draft:
+                 - Renamed some objects"
+
+  REVISION      "200805160000Z"  -- May 16., 2008
+  DESCRIPTION   "Initial version"
+  ::= { vigwPlatformMIBs 3 }
+
+pswitchNotifications OBJECT IDENTIFIER ::= { vigwPlatformSwitchMIB 0 }
+pswitchObjects       OBJECT IDENTIFIER ::= { vigwPlatformSwitchMIB 1 }
+pswitchConformance   OBJECT IDENTIFIER ::= { vigwPlatformSwitchMIB 2 }
+
+
+--- Define local textual conventions
+GlobalSwitchId ::= TEXTUAL-CONVENTION
+  DISPLAY-HINT "d"
+  STATUS      current
+  DESCRIPTION "This is an ID that uniquely identifies a switch to be controlled in the system"
+  SYNTAX      Integer32 (1..65535)
+
+
+pswitchConfigTable OBJECT-TYPE
+  SYNTAX        SEQUENCE OF PswitchConfigEntry
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "The main configuration table for a particular output transport stream."
+  ::= { pswitchObjects 1 }
+
+
+pswitchConfigEntry OBJECT-TYPE
+  SYNTAX        PswitchConfigEntry
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "An entry in the pswitchConfigTable."
+  INDEX         { pswitchSwitchId }
+  ::= { pswitchConfigTable 1 }
+
+
+PswitchConfigEntry ::= SEQUENCE {
+  pswitchSwitchId          GlobalSwitchId,
+  pswitchLabel             DisplayString,
+  pswitchCurrentInput      INTEGER,
+  pswitchMode              INTEGER,
+  pswitchPreferredInput    INTEGER,
+  pswitchAlarmStatusPortA  AlarmStatus,
+  pswitchAlarmStatusPortB  AlarmStatus,
+  pswitchEnable            TruthValue  
+}
+
+
+pswitchSwitchId OBJECT-TYPE
+  SYNTAX        GlobalSwitchId
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "This is an integer value that globally identifies a switch module."
+  ::= { pswitchConfigEntry 1 }
+
+
+pswitchLabel OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "This text field describes the switch controller addressed."
+  ::= { pswitchConfigEntry 2 }
+
+
+pswitchCurrentInput OBJECT-TYPE
+  SYNTAX          INTEGER { inputA(0), inputB(1) }
+  MAX-ACCESS      read-write
+  STATUS          current
+  DESCRIPTION     "For read, this object shows the current selected input. If written to, the
+                   controller will immediately do a change of the input. Note however, that if automatic
+                   mode is enabled, the controller may switch back to the other input again if switch
+                   criteria is met."
+  ::= { pswitchConfigEntry 3 }
+
+
+pswitchMode OBJECT-TYPE
+  SYNTAX          INTEGER {
+                    manual(0),
+                    autoFallback(1),
+                    autoNoFallback(2),
+                    autoSingle(3)
+                  }
+  MAX-ACCESS      read-write
+  STATUS          current
+  DESCRIPTION     "Selects the mode of operation for the switch controller.
+
+                   manual(0):  
+                      The controller will not do switching automatically. A write to
+                      the pswitchCurrentInput must be done to force a switching.
+
+                   autoFallback(1): 
+                      The controller will do automatic switching. When the preferred input
+                      becomes OK again, the controller will automatically switch back to the 
+                      preferred input.
+
+                   autoNoFallback(2):
+                      The controller will do automatic switching. The controller will 
+                      switch back to the other input automatically only if the switch criteria
+                      is met again.
+
+                   autoSingle(3):
+                      The controller will do one automatic switch from the preferred input. 
+                      The switch controller can be rearmed in mode 3 by setting 'CurrentInput' 
+                      to the preferred input.
+                   "
+  ::= { pswitchConfigEntry 4 }
+
+
+pswitchPreferredInput OBJECT-TYPE
+  SYNTAX          INTEGER { inputA(0), inputB(1) }
+  MAX-ACCESS      read-write
+  STATUS          current
+  DESCRIPTION     "Selects the preferred input to use. Note that if both inputs are OK (no switch criteria met)
+                   and this value is changed to the currently inactive input, a switch is done automatically
+                   if one of the auto modes is selected."
+  ::= { pswitchConfigEntry 5 }
+
+
+pswitchAlarmStatusPortA OBJECT-TYPE
+  SYNTAX          AlarmStatus
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "The current alarm status level for input A."
+  ::= { pswitchConfigEntry 6 }
+
+
+pswitchAlarmStatusPortB OBJECT-TYPE
+  SYNTAX          AlarmStatus
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "The current alarm status level for input B."
+  ::= { pswitchConfigEntry 7 }
+
+
+pswitchEnable OBJECT-TYPE
+  SYNTAX          TruthValue
+  MAX-ACCESS      read-write
+  STATUS          current
+  DESCRIPTION     "Controls whether the switch controller is enabled or disabled. Not supported for all products."
+  ::= { pswitchConfigEntry 8 }
+
+
+--
+-- Define objects related to ERC - Embedded Redundancy Controller
+--
+
+--
+-- Define objects related to main device controller. There will be one 
+-- entry in this table per remote device.
+--
+pswitchERCRemDevTable OBJECT-TYPE
+  SYNTAX        SEQUENCE OF PswitchERCRemDevEntry
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "This table contains information related to a particular remote (main) device
+                 that this unit shall be a backup for."
+  ::= { pswitchObjects 2 }
+
+
+pswitchERCRemDevEntry OBJECT-TYPE
+  SYNTAX        PswitchERCRemDevEntry
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "An entry in the pswitchERCRemDevTable."
+  INDEX         { pswitchERCRemDevId }
+  ::= { pswitchERCRemDevTable 1 }
+
+
+PswitchERCRemDevEntry ::= SEQUENCE {
+  pswitchERCRemDevId                  Integer32,
+  pswitchERCRemDevLabel               DisplayString,
+  pswitchERCRemDevEnable              EnableFlag,
+  pswitchERCRemDevForceSwitch         INTEGER,
+  pswitchERCRemDevSwitchStatus        DisplayString,
+  pswitchERCRemDevSwitchActionStatus  DisplayString,
+  pswitchERCRemDevSwitchAlarmStatus   AlarmStatus
+}
+
+
+pswitchERCRemDevId OBJECT-TYPE
+  SYNTAX        Integer32 (1..32)
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "This is an integer value that identifies a redundancy controller instance
+                 towards a particular device."
+  ::= { pswitchERCRemDevEntry 1 }
+
+
+pswitchERCRemDevLabel OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "This text field describes the main device label."
+  ::= { pswitchERCRemDevEntry 2 }
+
+
+pswitchERCRemDevEnable OBJECT-TYPE
+  SYNTAX        EnableFlag
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "Enable/disable the redundancy controller towards remote device. When 
+                 disabled, no supervision or redundancy operations will be performed."
+  ::= { pswitchERCRemDevEntry 3 }
+
+
+pswitchERCRemDevForceSwitch OBJECT-TYPE
+  SYNTAX        INTEGER { remote(1), local(2) }
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "Force a switch of all services to remote or local state. Reading this 
+                 value returns undefined result. The set result will be returned "
+  ::= { pswitchERCRemDevEntry 4 }
+
+
+pswitchERCRemDevSwitchStatus OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "A string describing the main redundancy controller status."
+  ::= { pswitchERCRemDevEntry 5 }
+
+
+pswitchERCRemDevSwitchActionStatus OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "A string describing the current switch action (SNMP) status. Set to 'Remote'
+                 if the SNMP values read corresponds to the 'remote' value. Set to 'Local'
+                 if they corresponds to the 'local' value. Set to 'Unknown' in case the values
+                 cannot be determined."
+  ::= { pswitchERCRemDevEntry 6 }
+
+
+pswitchERCRemDevSwitchAlarmStatus OBJECT-TYPE
+  SYNTAX        AlarmStatus
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The top level alarm status for the redundancy controller. If there are no
+                 alarms present, 1 will be returned."
+  ::= { pswitchERCRemDevEntry 7 }
+
+--
+-- Define objects related to each service switcher for a given remote device. Each ERC service
+-- may be controlled separately accessing records in this table.
+--
+
+pswitchERCServSwitchTable OBJECT-TYPE
+  SYNTAX        SEQUENCE OF PswitchERCServSwitchEntry
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "This table contains information related to a particular remote (main) device
+                 that this unit shall be a backup for."
+  ::= { pswitchObjects 3 }
+
+
+pswitchERCServSwitchEntry OBJECT-TYPE
+  SYNTAX        PswitchERCServSwitchEntry
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "An entry in the pswitchERCServSwitchTable."
+  INDEX         { pswitchERCRemDevId, pswitchERCServSwitchId }
+  ::= { pswitchERCServSwitchTable 1 }
+
+
+PswitchERCServSwitchEntry ::= SEQUENCE {
+  pswitchERCServSwitchId                  Integer32,
+  pswitchERCServSwitchLabel               DisplayString,
+  pswitchERCServSwitchMode                INTEGER,
+  pswitchERCServSwitchCurrent             INTEGER,
+  pswitchERCServSwitchRemoteAlarmStatus   AlarmStatus,
+  pswitchERCServSwitchLocalAlarmStatus    AlarmStatus
+}
+
+
+pswitchERCServSwitchId OBJECT-TYPE
+  SYNTAX        Integer32 (1..32)
+  MAX-ACCESS    not-accessible
+  STATUS        current
+  DESCRIPTION   "This is an integer value that identifies a service uniquely for a given
+                 remote device, identified by the pswitchERCRemDevId."
+  ::= { pswitchERCServSwitchEntry 1 }
+
+
+pswitchERCServSwitchLabel OBJECT-TYPE
+  SYNTAX        DisplayString
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "This text field describes the service switcher."
+  ::= { pswitchERCServSwitchEntry 2 }
+
+
+pswitchERCServSwitchMode OBJECT-TYPE
+  SYNTAX        INTEGER { manual(0), auto(1) }
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "The switch mode for the given service. In manual mode (0), no automatic switching
+                 will be done. In auto mode (0), switching from remote (main) to local (spare) will
+                 be done automatically. After an automatic switch, the switch must always be set 
+                 back to remote (main) manually."
+  ::= { pswitchERCServSwitchEntry 3 }
+
+
+pswitchERCServSwitchCurrent OBJECT-TYPE
+  SYNTAX        INTEGER { remote(1), local(2) }
+  MAX-ACCESS    read-write
+  STATUS        current
+  DESCRIPTION   "Controls the switch status for this service. When written to, forces an
+                 immediate switch to the given state."
+  ::= { pswitchERCServSwitchEntry 4 }
+
+
+pswitchERCServSwitchRemoteAlarmStatus OBJECT-TYPE
+  SYNTAX        AlarmStatus
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The alarm status for the remote (main) service."
+  ::= { pswitchERCServSwitchEntry 5 }
+
+
+pswitchERCServSwitchLocalAlarmStatus OBJECT-TYPE
+  SYNTAX        AlarmStatus
+  MAX-ACCESS    read-only
+  STATUS        current
+  DESCRIPTION   "The alarm status for the local (spare) service."
+  ::= { pswitchERCServSwitchEntry 6 }
+
+
+
+
+--
+-- Define nodes common for all controllers
+--
+
+pswitchNumSwitchControllers OBJECT-TYPE
+  SYNTAX          Integer32
+  MAX-ACCESS      read-only
+  STATUS          current
+  DESCRIPTION     "The number of switch controllers for this unit."
+  ::= { pswitchObjects 4 }
+
+
+--
+-- Define conformance and object groups
+--
+
+pswitchCompliances OBJECT IDENTIFIER ::= { pswitchConformance 1 } 
+pswitchGroups      OBJECT IDENTIFIER ::= { pswitchConformance 2 }
+
+
+pswitchBasicGroup OBJECT-GROUP
+  OBJECTS {
+    pswitchLabel,
+    pswitchCurrentInput,
+    pswitchMode,
+    pswitchPreferredInput,
+    pswitchAlarmStatusPortA,
+    pswitchAlarmStatusPortB,
+    pswitchEnable
+  }
+  STATUS current
+  DESCRIPTION "Core parameters for handling a simple redundancy switch."
+  ::= { pswitchGroups 1 }
+
+
+pswitchERCGroup OBJECT-GROUP
+  OBJECTS {
+    pswitchERCRemDevLabel,
+    pswitchERCRemDevEnable,
+    pswitchERCRemDevForceSwitch,
+    pswitchERCRemDevSwitchStatus,
+    pswitchERCRemDevSwitchActionStatus,
+    pswitchERCRemDevSwitchAlarmStatus,
+
+    pswitchERCServSwitchLabel,
+    pswitchERCServSwitchMode,
+    pswitchERCServSwitchCurrent,
+    pswitchERCServSwitchRemoteAlarmStatus,
+    pswitchERCServSwitchLocalAlarmStatus
+    
+  }
+  STATUS current
+  DESCRIPTION "Objects related to ERC - Embedded Redundancy Controller."
+  ::= { pswitchGroups 2 }
+
+
+pswitchCoreInfoGroup OBJECT-GROUP
+  OBJECTS {
+    pswitchNumSwitchControllers
+  }
+  STATUS current
+  DESCRIPTION "Core parameters for a unit with switch controllers."
+  ::= { pswitchGroups 3 }
+
+
+-- Define compliance for this MIB
+
+vigwPlatformSwitchMIBCompliance MODULE-COMPLIANCE
+  STATUS        current
+  DESCRIPTION   "The compliance statement for the vigwPlatformSwitchMIB module."
+
+  MODULE     -- This module
+
+    MANDATORY-GROUPS { pswitchBasicGroup, pswitchCoreInfoGroup }
+
+    GROUP         pswitchERCGroup
+    DESCRIPTION   "This group is supported by devices that incorporates an 
+                   Embedded Redundancy Controller."
+
+  ::= { pswitchCompliances 1 }
+
+END

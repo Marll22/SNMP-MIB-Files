@@ -71,39 +71,39 @@ into the corresponding manufacturer `OIDS.csv` files.
 
 ## Coverage
 
-- Manufacturers covered: **1342**
-- OID rows written (including enterprise roots): **2324069**
-- Unique numeric OIDs: **2089453**
-- MIB files processed: **21696**
+- Manufacturers covered: **1437**
+- OID rows written (including enterprise roots): **3468354**
+- Unique numeric OIDs: **3189609**
+- MIB files processed: **22409**
 - IANA PEN records: **68250**
-- Web-documented OID rows (`kind=web-documented`): **15127**
+- Web-documented OID rows (`kind=web-documented`): **14862**
 
 ## Top manufacturers by OID count
 
 | Rank | Manufacturer | OID rows |
 | ---: | --- | ---: |
-| 1 | [Cisco](C/Cisco/) | 195283 |
-| 2 | [HP](H/HP/) | 114429 |
-| 3 | [D-Link](D/D-Link/) | 104624 |
-| 4 | [IETF](I/IETF/) | 99937 |
-| 5 | [Metaswitch](M/Metaswitch/) | 91994 |
-| 6 | [Nortel](N/Nortel/) | 90565 |
-| 7 | [Alcatel](A/Alcatel/) | 81461 |
-| 8 | [Huawei](H/Huawei/) | 68786 |
-| 9 | [LANCOM](L/LANCOM/) | 51265 |
-| 10 | [IBM](I/IBM/) | 47350 |
-| 11 | [H3C](H/H3C/) | 43369 |
-| 12 | [ALAXALA Networks](A/ALAXALA Networks/) | 32282 |
-| 13 | [ZyXEL](Z/ZyXEL/) | 31726 |
-| 14 | [Juniper](J/Juniper/) | 28532 |
-| 15 | [ICR-OS](I/ICR-OS/) | 28005 |
-| 16 | [DASAN](D/DASAN/) | 27984 |
-| 17 | [Nokia](N/Nokia/) | 26490 |
-| 18 | [Edgecore](E/Edgecore/) | 25885 |
-| 19 | [ADVA](A/ADVA/) | 25709 |
-| 20 | [Teldat](T/Teldat/) | 24211 |
-| 21 | [Fujitsu](F/Fujitsu/) | 18954 |
-| 22 | [DPS Telecom](D/DPS Telecom/) | 18641 |
-| 23 | [Dell](D/Dell/) | 18078 |
-| 24 | [3Com](#/3Com/) | 17599 |
-| 25 | [EdgeCOS](E/EdgeCOS/) | 17354 |
+| 1 | [Crystal Vision](C/Crystal Vision/) | 323961 |
+| 2 | [Cisco](C/Cisco/) | 202215 |
+| 3 | [OneAccess](O/OneAccess/) | 166735 |
+| 4 | [HP](H/HP/) | 123312 |
+| 5 | [Huawei](H/Huawei/) | 114773 |
+| 6 | [D-Link](D/D-Link/) | 113476 |
+| 7 | [Nortel](N/Nortel/) | 103693 |
+| 8 | [IETF](I/IETF/) | 101130 |
+| 9 | [Alcatel](A/Alcatel/) | 96640 |
+| 10 | [Metaswitch](M/Metaswitch/) | 92047 |
+| 11 | [LANCOM](L/LANCOM/) | 77479 |
+| 12 | [H3C](H/H3C/) | 51824 |
+| 13 | [IBM](I/IBM/) | 50209 |
+| 14 | [ZyXEL](Z/ZyXEL/) | 37277 |
+| 15 | [Hirschmann](H/Hirschmann/) | 36026 |
+| 16 | [ZTE](Z/ZTE/) | 35853 |
+| 17 | [Ekinops](E/Ekinops/) | 33624 |
+| 18 | [ALAXALA Networks](A/ALAXALA Networks/) | 32282 |
+| 19 | [Juniper](J/Juniper/) | 31457 |
+| 20 | [Edgecore](E/Edgecore/) | 31185 |
+| 21 | [ADVA](A/ADVA/) | 30981 |
+| 22 | [Nokia](N/Nokia/) | 29828 |
+| 23 | [ICR-OS](I/ICR-OS/) | 28005 |
+| 24 | [DASAN](D/DASAN/) | 27984 |
+| 25 | [EnGenius](E/EnGenius/) | 27301 |

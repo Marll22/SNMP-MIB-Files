@@ -15,8 +15,7 @@ IMPORTS
     Integer32,
     IpAddress,
     NOTIFICATION-TYPE,
-    TimeTicks                     , Counter32
-        FROM SNMPv2-SMI	
+    TimeTicks                     FROM SNMPv2-SMI	
     OBJECT-GROUP                  FROM SNMPv2-CONF
     DisplayString, DateAndTime    FROM SNMPv2-TC;
  
@@ -238,6 +237,34 @@ traps			OBJECT IDENTIFIER ::= { proneer 99 }
 		STATUS  current
 		DESCRIPTION	"Build version of the switch."
 		::= { deviceInfo 15 }	
+												
+	hwVersion OBJECT-TYPE
+		SYNTAX  DisplayString 
+		MAX-ACCESS  read-only
+		STATUS  current
+		DESCRIPTION	"HW version of the switch."
+		::= { deviceInfo 16 }	
+
+	cpuUsage OBJECT-TYPE
+		SYNTAX  DisplayString 
+		MAX-ACCESS  read-only
+		STATUS  current
+		DESCRIPTION	"CPU usage of the switch."
+		::= { deviceInfo 17 }	
+		
+	memoryUsage OBJECT-TYPE
+		SYNTAX  DisplayString 
+		MAX-ACCESS  read-only
+		STATUS  current
+		DESCRIPTION	"Memory usage of the switch."
+		::= { deviceInfo 18 }			
+
+	serialNumber OBJECT-TYPE
+		SYNTAX  DisplayString 
+		MAX-ACCESS  read-only
+		STATUS  current
+		DESCRIPTION	"Serial number of the switch."
+		::= { deviceInfo 19 }	
 												
 		
 -- status.loggingMessage 
@@ -2693,7 +2720,7 @@ traps			OBJECT IDENTIFIER ::= { proneer 99 }
  	vlan			OBJECT IDENTIFIER ::= { l2switching 4 }
  	eee				OBJECT IDENTIFIER ::= { l2switching 5 }
  	multicast		OBJECT IDENTIFIER ::= { l2switching 6 } 
- 	jamboFrame      OBJECT IDENTIFIER ::= { l2switching 7 }  
+ 	jumboFrame      OBJECT IDENTIFIER ::= { l2switching 7 }  
  	stp				OBJECT IDENTIFIER ::= { l2switching 8 }
  	qinqVlan		OBJECT IDENTIFIER ::= { l2switching 9 } 
  	garp			OBJECT IDENTIFIER ::= { l2switching 10 }
@@ -3619,20 +3646,7 @@ traps			OBJECT IDENTIFIER ::= { proneer 99 }
 			DESCRIPTION	"Port EEE function."
 			::= { eeePortEntry 2 }
 -- l2switching.multicast
-	unknownMulticastAction	OBJECT-TYPE
-		SYNTAX		INTEGER {
-			drop(1),
-			flood(2),
-			routerPort(3)
-		}
-		MAX-ACCESS	read-write
-		STATUS		current
-		DESCRIPTION "the unknown multicast action
-					Drop: drop the unknown multicast data.
-					Flood: flood the unknown multicast data.
-					Router port: forward the unknown multicast data to router
-					port."
-		::= { multicast 1 } 
+
 	forwardMethod	OBJECT-TYPE
 		SYNTAX		INTEGER {
 			mac(1)		
@@ -4406,14 +4420,80 @@ traps			OBJECT IDENTIFIER ::= { proneer 99 }
 			STATUS		current
 			DESCRIPTION "The expire time of the MLD router."
 			::= { mldRouterEntry 3 }	
+-- l2switching.multicast.unknownmulticast
+	unknownmulticast		OBJECT IDENTIFIER ::= { multicast 5 }	
+	unknownmulticastTable OBJECT-TYPE
+    	SYNTAX 	SEQUENCE OF UnknownMulticastEntry
+    	MAX-ACCESS  not-accessible
+    	STATUS  current
+    	DESCRIPTION	"The table of the RMON counters."
+    	::= { unknownmulticast 1 }
+    unknownmulticastEntry OBJECT-TYPE
+	    SYNTAX	UnknownMulticastEntry
+	    MAX-ACCESS  not-accessible
+	    STATUS  current
+	    DESCRIPTION	"The entry of the RMON counters."
+	    INDEX	{ portIndex }
+	    ::= { unknownmulticastTable 1 } 
+		UnknownMulticastEntry ::= SEQUENCE {
+			portIndex								Integer32, 
+			unknownMulticastAction	INTEGER
+			}
+			
+	    portIndex OBJECT-TYPE
+		    SYNTAX 	Integer32 (1..65535)
+		    MAX-ACCESS  read-only
+		    STATUS  current
+		    DESCRIPTION	"The port index."
+		    ::= { unknownmulticastEntry 1 }  
+
+			unknownMulticastAction	OBJECT-TYPE
+				SYNTAX		INTEGER {
+					drop(1),
+					flood(2),
+					routerPort(3)
+				}
+				MAX-ACCESS	read-write
+				STATUS		current
+				DESCRIPTION "the unknown multicast action
+							Drop: drop the unknown multicast data.
+							Flood: flood the unknown multicast data.
+							Router port: forward the unknown multicast data to router
+							port."
+				::= { unknownmulticastEntry 2 }
+				
+		unknownmulticastFloodVlan 		OBJECT IDENTIFIER ::= { unknownmulticast 2 }				
+		dropVlanList	OBJECT-TYPE
+		SYNTAX		DisplayString
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION "The drop vlan list of unknown multicast"
+        ::= { unknownmulticastFloodVlan 1 } 			
+		floodVlanList	OBJECT-TYPE
+		SYNTAX		DisplayString
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION "The flood vlan list of unknown multicast"
+        ::= { unknownmulticastFloodVlan 2 } 					
+
+	routerPortAgeMethod	OBJECT-TYPE
+		SYNTAX		INTEGER {
+			timeout(1),
+			linkdown(2)		
+		}
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION "The router port age method of unknown multicast."
+		::= { unknownmulticast 3 }  
+
 			 				 				
--- l2switching.jamboFrame
- 	jamboFramePktSize OBJECT-TYPE 
+-- l2switching.jumboFrame
+ 	jumboFramePktSize OBJECT-TYPE 
 		SYNTAX      Integer32 (1518..9216)
 		MAX-ACCESS  read-write
 		STATUS      current
 		DESCRIPTION	"Jumbo frame size"
-		::= { jamboFrame 1 } 							
+		::= { jumboFrame 1 } 							
 -- l2switching.stp
 	stpEnable	OBJECT-TYPE
 		SYNTAX		INTEGER {
@@ -4475,7 +4555,8 @@ traps			OBJECT IDENTIFIER ::= { proneer 99 }
 			stpPathCost		Integer32,
 			stpEdgePort		INTEGER,
 			stpP2pMac		INTEGER,
-			stpMigrate		INTEGER
+			stpMigrate		INTEGER,
+			bpduGuard		INTEGER
 		}		
 		stpPortIndex	OBJECT-TYPE
 			SYNTAX		Integer32 (1..65535)
@@ -4530,7 +4611,19 @@ traps			OBJECT IDENTIFIER ::= { proneer 99 }
 						hypothesis that all legacy systems that do not understand the new
 						BPDU formats have been removed from the LAN segment on the
 						port(s)."
-			::= { stpPortEntry 6 }    
+			::= { stpPortEntry 6 }   
+			
+		bpduGuard	OBJECT-TYPE
+		SYNTAX		INTEGER {
+			 	enable(1),
+			 	disable(2)
+		}
+		MAX-ACCESS	read-write
+		STATUS		current
+		DESCRIPTION "The BPDU guard"
+		::= { stpPortEntry 7 } 		
+			
+			 
 	stpBridgeInfo	OBJECT IDENTIFIER ::= { stp 6 }
 		stpBridgePriority	OBJECT-TYPE
 			SYNTAX		Integer32
@@ -6035,7 +6128,7 @@ traps			OBJECT IDENTIFIER ::= { proneer 99 }
 		::= { stromControlPortTable 1 }  
 		PortSecSettingEntry	::= SEQUENCE {
 			stromControlPortIndex   Integer32,
-			stromControlPortState	INTEGER,
+			stromControlPortState		INTEGER,
 			stromControlPortAction  INTEGER,
 			enablebroadcast         INTEGER,
 			broadcastRate           Integer32,
@@ -8642,10 +8735,33 @@ traps			OBJECT IDENTIFIER ::= { proneer 99 }
 			 	overload-port-first(1),
 			 	port-based-priority(2)
 			}
-			MAX-ACCESS  read-write
+			MAX-ACCESS  read-only
 			STATUS      current
 			DESCRIPTION	"The overload disconnect mode in PoE"
 			::= { poeSystemSetting 4 }
+			
+		poePortSystemLegacy	OBJECT-TYPE
+			SYNTAX		INTEGER {
+			 	enable(1),
+			 	disable(2)
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "The legacy of PoE"
+			::= { poeSystemSetting 5 }	
+			
+		poePowerLimitMethod OBJECT-TYPE 
+			SYNTAX      INTEGER  {
+			 	user-defined-power-limit(1),
+			 	power-limit-from-class(2),
+			 	lcut-max(3)		 	
+			}
+			MAX-ACCESS  read-write
+			STATUS      current
+			DESCRIPTION	"The poert limit method in PoE"
+			::= { poeSystemSetting 6 }
+			
+			
 	poePortSettingTable	OBJECT-TYPE
 		SYNTAX SEQUENCE OF PoEPortSettingEntry
 		MAX-ACCESS	not-accessible
@@ -8665,7 +8781,8 @@ traps			OBJECT IDENTIFIER ::= { proneer 99 }
 			poePortLegacy				INTEGER,
 			poePortPowerLimitClass		INTEGER,
 			poePortPriority         	INTEGER,
-			poePortPowerLimit			Integer32
+			poePortPowerLimit			Integer32,
+			poePortIEEEOperation     	INTEGER
 		}		
 		poePortIndex OBJECT-TYPE
 			SYNTAX	Integer32 (1..65535)
@@ -8712,12 +8829,23 @@ traps			OBJECT IDENTIFIER ::= { proneer 99 }
 			DESCRIPTION "The priority of PoE port"
 			::= { poePortSettingEntry 5 }
 		poePortPowerLimit	OBJECT-TYPE
-			SYNTAX		Integer32 (0..30000)
+			SYNTAX		Integer32 (0..32000)
 			UNITS		"mW"			
 			MAX-ACCESS	read-write
 			STATUS		current 
 			DESCRIPTION "The power limit of PoE port"
 			::= { poePortSettingEntry 6 }												
+		poePortIEEEOperation	OBJECT-TYPE
+			SYNTAX		INTEGER {
+				notsupport(0), 
+				ieee8023af(1),
+				ieee8023af/at(2)				
+			}
+			MAX-ACCESS	read-write
+			STATUS		current
+			DESCRIPTION "The ieee operation of PoE port"
+			::= { poePortSettingEntry 7 }	
+														
 	poePortStatusTable	OBJECT-TYPE
 		SYNTAX SEQUENCE OF PoEPortStatusEntry
 		MAX-ACCESS	not-accessible
@@ -10545,36 +10673,156 @@ traps			OBJECT IDENTIFIER ::= { proneer 99 }
 -- traps
 	trapObject 			OBJECT IDENTIFIER ::= { traps 1 }
 		ddmiAlarmDescr	OBJECT-TYPE
-			SYNTAX		DisplayString
-			MAX-ACCESS	read-only
-			STATUS		current
-			DESCRIPTION "The description of DDMI trap"
-			::= { trapObject 1 }      
+					SYNTAX		DisplayString
+					MAX-ACCESS	read-only
+					STATUS		current
+					DESCRIPTION "The description of DDMI trap"
+					::= { trapObject 1 }      
 		xRingMasterStatus OBJECT-TYPE
         	SYNTAX      INTEGER  {
             	masterToSlave(1),
-                slaveToMaster(2)
+              slaveToMaster(2)
             }
         	MAX-ACCESS  read-only
         	STATUS      current
         	DESCRIPTION "The status of XRing Pro Master."
-        	::= { trapObject 2 }			
+        	::= { trapObject 2 }	
+    
+ 		powerStatus OBJECT-TYPE
+        	SYNTAX      INTEGER  {
+        			none(1),
+            	on2off(2), 
+            	off2on(3)
+            }
+        	MAX-ACCESS  read-only
+        	STATUS      current
+        	DESCRIPTION "The power supply on/off changed."
+        	::= { trapObject 3 }    	
+     
+    configStatus OBJECT-TYPE
+        	SYNTAX      INTEGER  {
+        			none(1),
+            	configChanged(2)
+            }
+        	MAX-ACCESS  read-only
+        	STATUS      current
+        	DESCRIPTION "The change status of startup configuration."
+        	::= { trapObject 4 }      
+   
+   loginName OBJECT-TYPE
+		      SYNTAX		DisplayString
+					MAX-ACCESS	read-only
+					STATUS		current
+					DESCRIPTION "Login name"
+					::= { trapObject 5 }      
+	
+	 limitedOnStatus OBJECT-TYPE
+        	SYNTAX      INTEGER  {
+        			none(1),
+            	rateLimitON(2), 
+            	rateLimitOFF(3)
+            }
+        	MAX-ACCESS  read-only
+        	STATUS      current
+        	DESCRIPTION "The status of rate limited and storm control (Disable Port)."
+        	::= { trapObject 6 }  				
+		
+	lldpStatus OBJECT-TYPE	
+        	SYNTAX      INTEGER  {
+            	lldpchanged(2)
+            }
+        	MAX-ACCESS  read-only
+        	STATUS      current
+        	DESCRIPTION "The status of lldp table."
+        	::= { trapObject 7 } 
+		
+	systemAlarmDescr	OBJECT-TYPE
+					SYNTAX		DisplayString
+					MAX-ACCESS	read-only
+					STATUS		current
+					DESCRIPTION "The description of system alarm trap"
+					::= { trapObject 8 }  	
+				
 			
 	ddmiAlarmWarning NOTIFICATION-TYPE
 		OBJECTS { ddmiAlarmDescr }
 		STATUS current
 		DESCRIPTION	"The DDMI trap"
 		::= { traps 2 }
-    xRingProMasterChange NOTIFICATION-TYPE
+  
+  xRingProMasterChange NOTIFICATION-TYPE
 		OBJECTS { xRingMasterStatus, xRingProRingID }
 		STATUS current
 		DESCRIPTION	"This trap is sent if XRing Pro master change"
 		::= { traps 3 }
+
+	powerTrap 			OBJECT IDENTIFIER ::= { traps 4 }
+
+  power1StateChange NOTIFICATION-TYPE
+		OBJECTS { powerStatus }
+		STATUS current
+		DESCRIPTION	"This trap is sent if power supply 1 change"
+		::= { powerTrap 1 }	
+		
+	power2StateChange NOTIFICATION-TYPE
+		OBJECTS { powerStatus }
+		STATUS current
+		DESCRIPTION	"This trap is sent if power supply 2 change"
+		::= { powerTrap 2 }			
 
 	stpStateChange NOTIFICATION-TYPE
 		OBJECTS { stpPortStatusIndex, stpPortStatus }
 		STATUS current
 		DESCRIPTION	"This trap is sent if spanning tree port state change to blocking or forwarding"
 		::= { traps 5 }
+
+	configChangeTrap NOTIFICATION-TYPE
+		OBJECTS { configStatus }
+		STATUS current
+		DESCRIPTION	"This trap is sent if config change"
+		::= { traps 6}
+
+	userAuthSuccessTrap NOTIFICATION-TYPE
+		OBJECTS { loginName }
+		STATUS current
+		DESCRIPTION	"This trap is sent when user login success"
+		::= { traps 7}
+
+	userAuthFailTrap NOTIFICATION-TYPE
+		OBJECTS { loginName }
+		STATUS current
+		DESCRIPTION	"This trap is sent when user login fail"
+		::= { traps 8}
+
+	rateLimitedOnTrap NOTIFICATION-TYPE
+		OBJECTS { ingressBandwidthPortIndex, limitedOnStatus }
+		STATUS current
+		DESCRIPTION	"This trap is sent if ingress rate limited on"
+		::= { traps 9}
+
+	stromControlOnTrap NOTIFICATION-TYPE
+		OBJECTS { stromControlPortIndex, limitedOnStatus }
+		STATUS current
+		DESCRIPTION	"This trap is sent if storm control on"
+		::= { traps 10}
+
+	portLoopdetectedTrap NOTIFICATION-TYPE
+		OBJECTS { loopbackPortIndex, loopbackPortLoopStatus }
+		STATUS current
+		DESCRIPTION	"This trap is sent if port looping event is triggered"
+		::= { traps 11 }
+
+	lldpChangeTrap NOTIFICATION-TYPE
+		OBJECTS { lldpStatus }
+		STATUS current
+		DESCRIPTION	"This trap is sent if lldp table is change"
+		::= { traps 12}
+
+	systemAlarmTrap NOTIFICATION-TYPE
+		OBJECTS { systemAlarmDescr }
+		STATUS current
+		DESCRIPTION	"The system alarm trap"
+		::= { traps 13}
+
 
 END

@@ -9,7 +9,7 @@ IMPORTS
 	;
 
 device MODULE-IDENTITY --Category
-	LAST-UPDATED "201802121619Z"
+	LAST-UPDATED "202302141127Z"
 	ORGANIZATION "MICROSENS GmbH & Co. KG"
 	CONTACT-INFO
 		"Kueferstrasse 16
@@ -20,7 +20,7 @@ device MODULE-IDENTITY --Category
 	DESCRIPTION
 		"Microsens private MIB for Generation 6 Ethernet Switches"
 
-	REVISION "201802121619Z"
+	REVISION "202302141127Z"
 	DESCRIPTION
 		"File creation"
 	::= { g6 1 }
@@ -50,6 +50,15 @@ poeRestartPoePort OBJECT-TYPE   -- restart_poe_port
 	::= { poe 2 }
 
 
+poeRestartEnergyPort OBJECT-TYPE   -- restart_energy_port
+	SYNTAX DisplayString
+	MAX-ACCESS read-write
+	STATUS current
+	DESCRIPTION
+	"This function may be used to restart measurement of energy consumption per port. Please supply port number as parameter. The shorthand port format like 1 for 1/1 may be used. Syntax examples: poe.restart_energy_port = 1/2,1/5  or poe.restart_energy_port = 1-3 or equivalent poe.restart_energy_port = 1/1-1/3."
+	::= { poe 3 }
+
+
 -- ******************* Begin of configTable *************************
 
 configTable	OBJECT-TYPE
@@ -58,7 +67,7 @@ configTable	OBJECT-TYPE
 	STATUS current
 	DESCRIPTION
 		"Power over Ethernet function permits the powering of connected units which do not use their own local power supply."
-	::= { poe 3 }
+	::= { poe 4 }
 
 configEntry	OBJECT-TYPE
 	SYNTAX ConfigEntry
@@ -128,6 +137,119 @@ configEnablePoePlus OBJECT-TYPE   -- enable_poe_plus
 -- ********************* End of configTable ***********************
 
 
+-- ******************* Begin of watchdogTable *************************
+
+watchdogTable	OBJECT-TYPE
+	SYNTAX SEQUENCE OF WatchdogEntry
+	MAX-ACCESS not-accessible
+	STATUS current
+	DESCRIPTION
+		""
+	::= { poe 5 }
+
+watchdogEntry	OBJECT-TYPE
+	SYNTAX WatchdogEntry
+	MAX-ACCESS not-accessible
+	STATUS current
+	DESCRIPTION
+		""
+	INDEX { watchdogPortIndex }
+	::= { watchdogTable 1 }
+
+
+	WatchdogEntry ::= SEQUENCE {
+	watchdogPortIndex INTEGER,
+	watchdogTestMethod INTEGER ,
+	watchdogStartDelay Unsigned32,
+	watchdogCheckInterval Unsigned32,
+	watchdogRecheckInterval Unsigned32,
+	watchdogTolerableFailures Unsigned32,
+	watchdogMinimumRmonPackets Unsigned32,
+	watchdogCheckedAddress DisplayString,
+	watchdogClearStatistics DisplayString
+	}
+
+watchdogPortIndex	OBJECT-TYPE
+	SYNTAX INTEGER (0..24)
+	MAX-ACCESS not-accessible
+	STATUS current
+	DESCRIPTION
+		"Automatically generated"
+	::= { watchdogEntry 1 }
+
+watchdogTestMethod OBJECT-TYPE   -- test_method
+	SYNTAX INTEGER 
+		{
+		disabled (0),
+		ping (1),
+		rmon (2)
+		}
+	MAX-ACCESS read-write
+	STATUS current
+	DESCRIPTION
+	"Selects the method with which the attached device is probed. Turn unused to ports, which should not affect PoE, to DISABLE."
+	::= { watchdogEntry 2 }
+
+watchdogStartDelay OBJECT-TYPE   -- start_delay
+	SYNTAX Unsigned32
+	MAX-ACCESS read-write
+	STATUS current
+	DESCRIPTION
+	"Defines the time in seconds after PoE enable to the first check. This is useful when the device has a long boot time and a short check period is used. Effectively this delays the first check."
+	::= { watchdogEntry 3 }
+
+watchdogCheckInterval OBJECT-TYPE   -- check_interval
+	SYNTAX Unsigned32
+	MAX-ACCESS read-write
+	STATUS current
+	DESCRIPTION
+	"Defines the time in seconds between successive checks. If set to 0 only manual checks via the test_now command are executed."
+	::= { watchdogEntry 4 }
+
+watchdogRecheckInterval OBJECT-TYPE   -- recheck_interval
+	SYNTAX Unsigned32
+	MAX-ACCESS read-write
+	STATUS current
+	DESCRIPTION
+	"Defines the time in seconds between successive checks while an error has occured. This parameter permits a long check interval combined with faster checking while an error is suspected."
+	::= { watchdogEntry 5 }
+
+watchdogTolerableFailures OBJECT-TYPE   -- tolerable_failures
+	SYNTAX Unsigned32
+	MAX-ACCESS read-write
+	STATUS current
+	DESCRIPTION
+	"Defines the number of tolerable successive errors before reboot action is taken by toggling PoE."
+	::= { watchdogEntry 6 }
+
+watchdogMinimumRmonPackets OBJECT-TYPE   -- minimum_rmon_packets
+	SYNTAX Unsigned32
+	MAX-ACCESS read-write
+	STATUS current
+	DESCRIPTION
+	"Defines the number of packets that must be received within check interval. Applies to RMON test method only."
+	::= { watchdogEntry 7 }
+
+watchdogCheckedAddress OBJECT-TYPE   -- checked_address
+	SYNTAX DisplayString
+	MAX-ACCESS read-write
+	STATUS current
+	DESCRIPTION
+	"Defines the IP v4 or v6 address of the checked device. Also accepts hostname. Applies to PING method only."
+	::= { watchdogEntry 8 }
+
+watchdogClearStatistics OBJECT-TYPE   -- clear_statistics
+	SYNTAX DisplayString
+	MAX-ACCESS read-write
+	STATUS current
+	DESCRIPTION
+	"Resets statistics counter for this port to 0."
+	::= { watchdogEntry 9 }
+
+
+-- ********************* End of watchdogTable ***********************
+
+
 
 -- ****************************** STATUS SECTION ********************************
 
@@ -170,7 +292,10 @@ statusEntry	OBJECT-TYPE
 	statusOutputPower Integer32 ,
 	statusPowerDeniedCounter Unsigned32,
 	statusOverCurrentCounter Unsigned32,
-	statusShortCircuitCounter Unsigned32
+	statusShortCircuitCounter Unsigned32,
+	statusNumberOfChecks Unsigned32,
+	statusNumberOfFailures Unsigned32,
+	statusPoeRestartCounter Unsigned32
 	}
 
 statusPortIndex	OBJECT-TYPE
@@ -232,7 +357,7 @@ statusOutputVoltage OBJECT-TYPE   -- output_voltage
 	MAX-ACCESS read-only
 	STATUS current
 	DESCRIPTION
-	"Voltage deliverd to the attached device. (units: mV)"
+	"Voltage delivered to the attached device. (units: mV)"
 	::= { statusEntry 5 }
 
 statusOutputPower OBJECT-TYPE   -- output_power
@@ -267,6 +392,30 @@ statusShortCircuitCounter OBJECT-TYPE   -- short_circuit_counter
 	"Incremented whenever a short circuit was detected."
 	::= { statusEntry 9 }
 
+statusNumberOfChecks OBJECT-TYPE   -- number_of_checks
+	SYNTAX Unsigned32
+	MAX-ACCESS read-only
+	STATUS current
+	DESCRIPTION
+	"Counts the number of watchdog checks."
+	::= { statusEntry 10 }
+
+statusNumberOfFailures OBJECT-TYPE   -- number_of_failures
+	SYNTAX Unsigned32
+	MAX-ACCESS read-only
+	STATUS current
+	DESCRIPTION
+	"Counts the number of failed wachdog checks."
+	::= { statusEntry 11 }
+
+statusPoeRestartCounter OBJECT-TYPE   -- poe_restart_counter
+	SYNTAX Unsigned32
+	MAX-ACCESS read-only
+	STATUS current
+	DESCRIPTION
+	"Counts the number of times PoE was toggled by watchdog to reboot the attached device."
+	::= { statusEntry 12 }
+
 
 -- ********************* End of statusTable ***********************
 
@@ -293,12 +442,10 @@ energySuppliedEntry	OBJECT-TYPE
 
 	EnergySuppliedEntry ::= SEQUENCE {
 	energySuppliedPortIndex INTEGER,
-	energySuppliedLast5Seconds Unsigned32,
-	energySuppliedLast15Seconds Unsigned32,
-	energySuppliedLastMinute Unsigned32,
-	energySuppliedLast15Minutes Unsigned32,
-	energySuppliedLastHour Unsigned32,
-	energySuppliedLastDay Unsigned32
+	energySuppliedTimeOfValueRestart Counter32,
+	energySuppliedTimeSinceValueRestart Counter32,
+	energySuppliedLastSecond Unsigned32,
+	energySuppliedAccumulated Unsigned32
 	}
 
 energySuppliedPortIndex	OBJECT-TYPE
@@ -309,53 +456,37 @@ energySuppliedPortIndex	OBJECT-TYPE
 		"Automatically generated"
 	::= { energySuppliedEntry 1 }
 
-energySuppliedLast5Seconds OBJECT-TYPE   -- last_5_seconds
-	SYNTAX Unsigned32
+energySuppliedTimeOfValueRestart OBJECT-TYPE   -- time_of_value_restart
+	SYNTAX Counter32
 	MAX-ACCESS read-only
 	STATUS current
 	DESCRIPTION
-	"Energy supplied in the past 5 seconds. Value in joule."
+	"Time stamp when the statistics counter had been restarted."
 	::= { energySuppliedEntry 2 }
 
-energySuppliedLast15Seconds OBJECT-TYPE   -- last_15_seconds
-	SYNTAX Unsigned32
+energySuppliedTimeSinceValueRestart OBJECT-TYPE   -- time_since_value_restart
+	SYNTAX Counter32
 	MAX-ACCESS read-only
 	STATUS current
 	DESCRIPTION
-	"Energy supplied in the past 15 seconds. Value in joule."
+	"How long ago have the statistics counter been restarted."
 	::= { energySuppliedEntry 3 }
 
-energySuppliedLastMinute OBJECT-TYPE   -- last_minute
+energySuppliedLastSecond OBJECT-TYPE   -- last_second
 	SYNTAX Unsigned32
 	MAX-ACCESS read-only
 	STATUS current
 	DESCRIPTION
-	"Energy supplied in the past 60 seconds. Value in joule."
+	"Energy supplied in the last second. Value in Joule."
 	::= { energySuppliedEntry 4 }
 
-energySuppliedLast15Minutes OBJECT-TYPE   -- last_15_minutes
+energySuppliedAccumulated OBJECT-TYPE   -- accumulated
 	SYNTAX Unsigned32
 	MAX-ACCESS read-only
 	STATUS current
 	DESCRIPTION
-	"Energy supplied in the past 15 minutes. Value in joule."
+	"Energy supplied since last value reset. Value in Wh. (1Wh = 3600 Joule = 3600Ws)."
 	::= { energySuppliedEntry 5 }
-
-energySuppliedLastHour OBJECT-TYPE   -- last_hour
-	SYNTAX Unsigned32
-	MAX-ACCESS read-only
-	STATUS current
-	DESCRIPTION
-	"Energy supplied in the past hour. Value in joule."
-	::= { energySuppliedEntry 6 }
-
-energySuppliedLastDay OBJECT-TYPE   -- last_day
-	SYNTAX Unsigned32
-	MAX-ACCESS read-only
-	STATUS current
-	DESCRIPTION
-	"Energy supplied in the past day. Value in joule."
-	::= { energySuppliedEntry 7 }
 
 
 -- ********************* End of energySuppliedTable ***********************

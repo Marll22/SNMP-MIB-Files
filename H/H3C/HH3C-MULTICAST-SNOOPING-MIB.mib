@@ -1,13 +1,21 @@
 -- ==================================================================
--- Copyright (c) 2004-2014 Hangzhou H3C Tech. Co., Ltd. All rights reserved.
+-- Copyright (c) 2004-2022 New H3C Tech. Co., Ltd. All rights reserved.
 --
 -- Description: Multicast Snooping MIB
 -- Reference:
--- Version: V1.0
+-- Version: V1.3
 -- History:
 -- V1.0 2014-06-17 Created by Huang Yun
--- ==================================================================
--- ==================================================================
+-- V1.1 2017-09-26 Modified by meihaitao and yangjingdong
+--      Added hh3cMcsVUProxyEnabled and hh3cMcsVUQuerierElection to hh3cMcsVirtualUnitConfigTable.
+--      Modified the description of object hh3cMcsL2EntryIfIndex.
+--      Added 'tunnel(6)', 'mtunnel(7)' to object hh3cMcsL2EntryPortType.
+--      Added 'b(6)', 'e(7)', 'de(8)', 'ee(9)', 'suc(10)', 'f(11)' to object hh3cMcsL2EntryPortAttribute.
+--      Modified the description of object hh3cMcsL2EntryPortAttribute.
+-- V1.2 2022-06-27 Add hh3cMcsNotifications, hh3cMcsTrapBindObjects, hh3cMcsNotificationsExceedLimit
+--      hh3cMcsNotificationsAddressType and hh3cMcsGlobalEntryExceed by jiayunda
+-- V1.3 2022-07-21 Add hh3cMcsNotificationsSourceAddr, hh3cMcsNotificationsGroupAddr,
+--      hh3cMcsNotificationsVUType, hh3cMcsNotificationsVUID, hh3cMcsEntryRefreshFailAlarm by jiayunda
 -- ==================================================================
 --
 -- Variables and types be imported
@@ -18,7 +26,8 @@ HH3C-MULTICAST-SNOOPING-MIB DEFINITIONS ::= BEGIN
 
 IMPORTS
 
-    MODULE-IDENTITY,OBJECT-TYPE,Unsigned32,Counter64
+    MODULE-IDENTITY,OBJECT-TYPE,Unsigned32,Counter64,
+    NOTIFICATION-TYPE
         FROM SNMPv2-SMI
 
     TEXTUAL-CONVENTION,RowStatus,TruthValue
@@ -34,17 +43,34 @@ IMPORTS
         FROM IF-MIB;
 
 hh3cMulticastSnoop MODULE-IDENTITY
-    LAST-UPDATED "201405141700Z"
+    LAST-UPDATED "202207211356Z"
     ORGANIZATION
-        "Hangzhou H3C Tech. Co., Ltd."
+        "New H3C Tech. Co., Ltd."
     CONTACT-INFO
-        "Platform Team Hangzhou H3C Tech. Co., Ltd.
+        "Platform Team New H3C Tech. Co., Ltd.
         Hai-Dian District Beijing P.R. China
         http://www.h3c.com
         Zip:100085
         "
     DESCRIPTION
         "IGMP/MLD Snooping Management MIB"
+    -- Revision history.
+    REVISION "202207211356Z"
+    DESCRIPTION
+        "Add hh3cMcsNotificationsSourceAddr, hh3cMcsNotificationsGroupAddr,
+         hh3cMcsNotificationsVUType, hh3cMcsNotificationsVUID,
+         hh3cMcsEntryRefreshFailAlarm."
+    REVISION "202206271300Z"
+    DESCRIPTION
+        "Add hh3cMcsNotifications, hh3cMcsTrapBindObjects, hh3cMcsNotificationsExceedLimit
+         hh3cMcsNotificationsAddressType and hh3cMcsGlobalEntryExceed."
+    REVISION "201709260950Z"
+    DESCRIPTION
+        "Added hh3cMcsVUProxyEnabled and hh3cMcsVUQuerierElection to hh3cMcsVirtualUnitConfigTable.
+        Modified the description of object hh3cMcsL2EntryIfIndex.
+        Added 'tunnel(6)', 'mtunnel(7)' to object hh3cMcsL2EntryPortType.
+        Added 'b(6)', 'e(7)', 'de(8)', 'ee(9)', 'suc(10)', 'f(11)' to object hh3cMcsL2EntryPortAttribute.
+        Modified the description of object hh3cMcsL2EntryPortAttribute."
     REVISION "201405141700Z"
     DESCRIPTION
         "The initial version of this MIB file."
@@ -61,8 +87,9 @@ Hh3cVirtualUnitType ::= TEXTUAL-CONVENTION
 -- ======================= definition begin =========================
 --
 -- ==================================================================
-
+hh3cMcsNotifications OBJECT IDENTIFIER ::= { hh3cMulticastSnoop 0 }
 hh3cMulticastSnoopObject OBJECT IDENTIFIER ::= {   hh3cMulticastSnoop 1  }
+hh3cMcsTrapBindObjects OBJECT IDENTIFIER ::= { hh3cMulticastSnoop 2 }
 
 hh3cMcsGlobalConfigTable OBJECT-TYPE
     SYNTAX     SEQUENCE OF Hh3cMcsGlobalConfigEntry
@@ -209,7 +236,9 @@ Hh3cMcsVirtualUnitConfigEntry ::=
         hh3cMcsVUGeneQuerierSourceAddress InetAddress,
         hh3cMcsVUSpecQuerierSourceAddress InetAddress,
         hh3cMcsVULeaveSourceAddress       InetAddress,
-        hh3cMcsVUReportSourceAddress      InetAddress
+        hh3cMcsVUReportSourceAddress      InetAddress,
+        hh3cMcsVUProxyEnabled             TruthValue,
+        hh3cMcsVUQuerierElection          TruthValue
     }
 
 hh3cMcsVUType  OBJECT-TYPE
@@ -373,6 +402,24 @@ hh3cMcsVUReportSourceAddress OBJECT-TYPE
         when not configured."
     ::= { hh3cMcsVirtualUnitConfigEntry 17 }
 
+hh3cMcsVUProxyEnabled OBJECT-TYPE
+    SYNTAX     TruthValue
+    MAX-ACCESS read-create
+    STATUS     current
+    DESCRIPTION
+        "Whether the proxy feature is enabled in the VLAN or VSI."
+    DEFVAL     { false }
+    ::= { hh3cMcsVirtualUnitConfigEntry  18 }
+
+hh3cMcsVUQuerierElection OBJECT-TYPE
+    SYNTAX     TruthValue
+    MAX-ACCESS read-create
+    STATUS     current
+    DESCRIPTION
+        "Whether the querier election feature is enabled in the VLAN or VSI."
+    DEFVAL     { false }
+    ::= { hh3cMcsVirtualUnitConfigEntry  19 }
+
 hh3cMcsL2EntryTable OBJECT-TYPE
     SYNTAX     SEQUENCE OF Hh3cMcsL2EntryEntry
     MAX-ACCESS not-accessible
@@ -458,8 +505,9 @@ hh3cMcsL2EntryIfIndex  OBJECT-TYPE
     MAX-ACCESS not-accessible
     STATUS     current
     DESCRIPTION
-        "IfIndex value of the port that joined the Layer 2 IP multicast
-        group entry."
+        "In the VLAN, interface index of the port that joined the Layer 2 IP
+        multicast group.  In the VSI, link ID of the AC, PW, or tunnel that
+        joined the Layer 2 IP multicast group."
     ::= { hh3cMcsL2EntryEntry 6 }
 
 hh3cMcsL2EntryPortType  OBJECT-TYPE
@@ -469,7 +517,9 @@ hh3cMcsL2EntryPortType  OBJECT-TYPE
                    ac(2),
                    npw(3),
                    upw(4),
-                   trill(5)
+                   trill(5),
+                   tunnel(6),
+                   mtunnel(7)
                }
     MAX-ACCESS read-only
     STATUS     current
@@ -485,15 +535,26 @@ hh3cMcsL2EntryPortAttribute  OBJECT-TYPE
         p(2),
         k(3),
         r(4),
-        w(5)
+        w(5),
+        b(6),
+        e(7),
+        de(8),
+        ee(9),
+        suc(10),
+        f(11)
     }
     MAX-ACCESS read-only
     STATUS     current
     DESCRIPTION
         "Attribute of the port.  'd' means learned from IGMP/MLD packets,
-        's' means configured statically, 'p' means learned from PIM snooping,
+        's' means configured statically, 'p' means learned from PIM packets,
         'k' means obtained from the kernel, 'r' means learned from (*, *)
-        entries, 'w' means learned from (*, G) entries."
+        entries, 'w' means learned from (*, G) entries,
+        'b' means broadcast port, 'e' means learned from EVPN BGP route,
+        'de' means learned from IGMP/MLD packets in Exclude filter mode,
+        'ee' means learned from EVPN BGP routein Exclude filter mode,
+        'suc' means processing has succeeded,
+        'f' means processing has failed."
     ::= { hh3cMcsL2EntryEntry 8 }
 
 hh3cMcsPacketStatisticsTable OBJECT-TYPE
@@ -1029,4 +1090,86 @@ hh3cMcsPortConfigRowStatus OBJECT-TYPE
         of rows, which supports 'active', 'createAndGo' and 'destroy'."
     ::= { hh3cMcsPortConfigEntry 8 }
 
+--
+-- notification configuration
+--
+
+hh3cMcsNotificationsAddressType OBJECT-TYPE
+    SYNTAX     InetAddressType
+    MAX-ACCESS accessible-for-notify
+    STATUS     current
+    DESCRIPTION
+        "The address type of the global configuration. IPv4 means IGMP snooping
+        configuration, and IPv6 means MLD snooping configuration."
+    ::= { hh3cMcsTrapBindObjects 1 }
+
+hh3cMcsNotificationsExceedLimit OBJECT-TYPE
+    SYNTAX     Unsigned32
+    MAX-ACCESS accessible-for-notify
+    STATUS     current
+    DESCRIPTION
+        "The maximum number of global L2 multicast entries."
+    ::= { hh3cMcsTrapBindObjects 2 }
+
+hh3cMcsNotificationsSourceAddr OBJECT-TYPE
+    SYNTAX     InetAddress
+    MAX-ACCESS accessible-for-notify
+    STATUS     current
+    DESCRIPTION
+            "The source address of the Layer 2 multicast entry that failed
+             to set to the driver."
+    ::= { hh3cMcsTrapBindObjects 3 }
+
+hh3cMcsNotificationsGroupAddr OBJECT-TYPE
+    SYNTAX     InetAddress
+    MAX-ACCESS accessible-for-notify
+    STATUS     current
+    DESCRIPTION
+            "The multicast group address of the Layer 2 multicast entry that failed
+             to set to the driver."
+    ::= { hh3cMcsTrapBindObjects 4 }
+
+hh3cMcsNotificationsVUType  OBJECT-TYPE
+    SYNTAX     Hh3cVirtualUnitType
+    MAX-ACCESS accessible-for-notify
+    STATUS     current
+    DESCRIPTION
+        "Type of virtual unit."
+    ::= { hh3cMcsTrapBindObjects 5 }
+
+hh3cMcsNotificationsVUID  OBJECT-TYPE
+    SYNTAX     Unsigned32
+    MAX-ACCESS accessible-for-notify
+    STATUS     current
+    DESCRIPTION
+        "VLAN ID or VSI Index.  The value ranges is 1 to 4094 when for a
+        VLAN and 0 to 0xFFFFFFFE for a VSI"
+    ::= { hh3cMcsTrapBindObjects 6 }
+
+--
+-- trap
+--
+hh3cMcsGlobalEntryExceed  NOTIFICATION-TYPE
+    OBJECTS { hh3cMcsNotificationsAddressType,
+              hh3cMcsNotificationsExceedLimit
+            }
+    STATUS    current
+    DESCRIPTION
+            "The hh3cMcsGlobalEntryExceed is generated when the total number of
+            global L2 multicast entries exceeds the maximum number of global
+            L2 multicast entries."
+    ::= { hh3cMcsNotifications 1 }
+
+hh3cMcsEntryRefreshFailAlarm  NOTIFICATION-TYPE
+    OBJECTS { hh3cMcsNotificationsAddressType,
+              hh3cMcsNotificationsVUType,
+              hh3cMcsNotificationsVUID,
+              hh3cMcsNotificationsSourceAddr,
+              hh3cMcsNotificationsGroupAddr
+            }
+    STATUS    current
+    DESCRIPTION
+            "The hh3cMcsEntryRefreshFailAlarm is generated when  Layer 2 multicast
+             entry fails to set to the driver."
+    ::= { hh3cMcsNotifications 2 }
 END
