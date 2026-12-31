@@ -13,5 +13,5 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - MAC OID: not published in the sources checked
 - Other useful OIDs: Official protocol page lists SNMP v1 and v2c on UDP 161 and 162 with public community. No vendor MIB file was found on the downloads page.
 - SNMP versions: not published in the sources checked
-- Notes: Do not invent a grandMA3 sysObjectID.
-- Source: https://help.malighting.com/grandMA3/2.0/HTML/network_design_protocols.html
+- Notes: The grandMA3 2.4 protocol page still lists SNMP v1 and v2c on UDP 161 and 162 with public community. Do not invent a grandMA3 sysObjectID.
+- Source: https://help.malighting.com/grandMA3/2.4/HTML/network_design_protocols.html
