@@ -19,6 +19,11 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Source: https://github.com/zabbix/community-templates/blob/main/Unsorted/template_haivision_makito/5.2/README.md
 - Source: `OID/H/HaiVision/OIDS.csv`
 
+## Aviwest AIR
+
+- Notes: Aviwest is now part of Haivision. An AIR Series specifications table lists management as SNMP, but the checked manual does not print a MIB, community, or numeric OID. Do not classify an AIR unit with the Makito identity OIDs above unless a walk shows PEN 25433.
+- Source: https://www.easymanua.ls/aviwest/air-series/manual
+
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.

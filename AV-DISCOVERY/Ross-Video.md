@@ -18,6 +18,15 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - Source: https://documentation.rossvideo.com/files/software/mibs/ROSS-MIBS-20220314.zip
 - Source: https://documentation.rossvideo.com/files/Manuals/Signal%20Processing/openGear/MFC_8300.pdf
 
+## XPression Monitor and Inception
+
+- PEN: 27399
+- sysObjectID: not published in the sources checked
+- Other useful OIDs: XPression top-level `1.3.6.1.4.1.27399.4`; monitored objects under `1.3.6.1.4.1.27399.4.1`. The v12.0 guide names `ROSS-XPRESSION-MIB`, `ROSS-XPRESSION-APP.mib`, `ROSS-XPRESSION-ENGINE.mib`, `ROSS-XPRESSION-GATEWAY.mib`, and `ROSS-XPRESSION-HW.mib`. The printed `xpNumberOfApps.0` example `.1.3.6.1.4.27399.4.1.3.1.1.0` omits the `1` after `.4`.
+- Notes: The public `ROSS-MIBS-20220314.zip` downloaded in this pass does not contain the XPression MIB files. Those files ship with the xpMonitor installer. Inception uses `ROSS-VIDEO.mib` and `RWP-MIB.mib`. The Inception guide says changing the community from `public` requires the new password on the NMS. Pull request #14 already changes Ross Video MIB and OID files, so this branch did not add XPression modules or edit `OID/R/Ross Video/OIDS.csv`.
+- Source: https://www.manualslib.com/manual/4773899/Ross-3500dr-020-12-0.html?page=32
+- Source: https://help.rossvideo.com/inception/help/v17.5/ConfigHelp/Online_Help_System/Procedures/Monitoring_the_System/Manage_the_Inception_SNMP_Agent.htm
+
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
