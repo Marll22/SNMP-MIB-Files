@@ -10,3 +10,7 @@ SNMP identification notes for ServiceNow Discovery. Product OIDs below are taken
 - Notes: The repository already stores ten Net Insight modules under `N/Net Insight/`, including `NETI-COMMON-MIB`. `NETI-COMMON-MIB` LAST-UPDATED is `201410231300Z` in the public Observium copy checked against the stored module comment.
 - Source: `N/Net Insight/NETI-COMMON-MIB.mib`
 - Source: https://mibs.observium.org/mib/NETI-COMMON-MIB/
+
+## Community examples
+
+- Notes: The Nimbra One Element Manager manual shows read-only community `public` and read-write community `private` in the default LCD configuration discussion. See `RX1290-Axon-SeaChange-Davicom-followups.md`.

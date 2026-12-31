@@ -23,3 +23,8 @@ SNMP identification notes for ServiceNow Discovery. Every fact below is taken fr
 ## ServiceNow use
 
 Classify Axon frames from PEN 7829 together with sysDescr after a walk confirms the enterprise tree. Do not invent card OIDs that the connector overview did not print.
+
+## RRS18 fixed community
+
+- Notes: The RRS18 technical manual says there is one fixed community, `public`, for MIB-II and the Synapse MIBs. SDR08 is monitored through the rack controller. See `RX1290-Axon-SeaChange-Davicom-followups.md`.
+- Source: https://kipdf.com/rrs18-rack-controller-with-snmp-agent-for-the-sfr18_5aeba0c47f8b9a48268b4636.html
