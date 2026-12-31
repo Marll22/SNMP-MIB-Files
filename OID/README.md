@@ -76,7 +76,7 @@ into the corresponding manufacturer `OIDS.csv` files.
 - Unique numeric OIDs: **2996721**
 - MIB files processed: **22409**
 - IANA PEN records: **68250**
-- Web-documented OID rows (`kind=web-documented`): **14964**
+- Web-documented OID rows (`kind=web-documented`): **14923**
 
 ## Top manufacturers by OID count
 
