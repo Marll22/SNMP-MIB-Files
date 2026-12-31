@@ -46,6 +46,13 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Notes: Managers are added with `snmpmanager` and access is set with `snmpaccess`. The guide does not publish a DM NVX sysObjectID.
 - Source: https://www.crestron.com/getmedia/30a90f0f-e6d6-4fd5-b1ac-0ea83f13ba81/mg_sr_dm-nvx-systems
 
+## AM-100 community defaults and 4-Series manager setup
+
+- PEN: 3212
+- Notes: The AM-100 operations guide says default SNMP settings are version 2c, Public Community `public`, and Private Community `private`. The 4-Series security reference guide says SNMP is enabled with `snmp enable`, and a manager must be added with a community name. `snmpallowall` defaults to off. The fetched 4-Series guide does not print a factory community named `public`.
+- Source: https://www.crestron.com/getmedia/a3eb4d0e-f317-4a42-bdbc-a94b9226b0ed/mg_og_am-100_1
+- Source: https://www.crestron.com/getmedia/092281be-65d9-40e8-983b-926a174c007a/mg_sr_4-series-control-systems
+
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.

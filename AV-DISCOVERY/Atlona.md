@@ -16,6 +16,12 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Notes: Atlona support is the documented path for MIB files; none were downloaded.
 - Source: https://ts.atlona.com/product/at-vdm-sw/
 
+## AT-OME-SW32 and Velocity SNMP notification community
+
+- Notes: The AT-OME-SW32 manual prints static IP `192.168.1.254` and web login `admin` / `Atlona`. The fetched manual text does not mention SNMP. Velocity Device Manager says the SNMP notification community string is defined by the watch device.
+- Source: https://images.salsify.com/image/upload/s--Lhr7GVTY--/35db0d3543e719d45f4b80c221c73586b16c4599.pdf
+- Source: https://ts.atlona.com/pdf/manuals/AT-VDM-SW.pdf
+
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.

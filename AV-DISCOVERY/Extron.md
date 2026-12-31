@@ -50,6 +50,13 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Notes: A VN-Matrix firmware note says the SNMP object identifier was changed to Extron OID 18026. The note does not publish a numeric sysObjectID or a serial OID.
 - Source: https://kipdf.com/vnm-recorder-new-firmware-revision-vnrecorderv520targz-introduction_5b151ba77f8b9a35598b4605.html
 
+## SME 100 and VN-Matrix 200/300 communities
+
+- PEN: 18026
+- Notes: The SME 100 user guide says the default community name is `public`, and SIS defaults are public `public` and private `private`. Supported objects are read-only MIB-II. VN-Matrix 200 and VN-Matrix 300 manuals say the community string defaults to `public`. SNMPv3 uses the administrator password, default `admin`, padded to eight characters as `adminadm`.
+- Source: https://www.manualsdir.com/manuals/312203/extron-electronics-sme-100-user-guide.html?page=93
+- Source: https://www.manualsdir.com/manuals/312462/extron-electronics-vn-matrix-200-series-vnc-200-dvi-vne-200-dvi-vnd-200-dvi.html?page=96
+
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.

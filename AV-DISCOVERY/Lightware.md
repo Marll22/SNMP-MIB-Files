@@ -17,6 +17,12 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Source: https://assets.prod.pim.lightware.com/assets/File-Downloads/Guides-and-Manuals/User-Manual/UCX_series_UserManual.pdf
 - Source: https://www.lightware.com/en/news/lightware-adds-snmpv3-monitoring-to-taurus-devices
 
+## MX2-HDMI20 security ports
+
+- Notes: The MX2-HDMI20 security application note lists firewall-open ports SSH 22, HTTP 80, ping, LDAP, and Avahi 5353, and says LW3 6107 and LW2 10001 are closed by the firewall. The fetched note and the Lightware Open API page do not mention SNMP. Default LW3 user is `lw3user` / `lw3password`.
+- Source: https://assets.prod.pim.lightware.com/assets/File-Downloads/Guides-and-Manuals/Application-Note/MX2_security_white_paper.pdf
+- Source: https://www.lightware.com/en/support/open-api
+
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
