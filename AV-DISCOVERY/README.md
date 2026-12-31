@@ -1,0 +1,35 @@
+# AV SNMP discovery data
+
+This folder collects SNMP facts that help build ServiceNow Discovery classifiers and patterns for audio/visual devices. It is a source catalog, not a tested Discovery update set.
+
+## Files
+
+- `AV-SNMP-IDENTIFICATION.csv` is the master table. Columns are manufacturer, PEN, model/product family, sysObjectID, sysDescr pattern, model OID, serial OID, firmware OID, MAC OID, other useful OIDs, SNMP versions, default community/notes, and source URL.
+- One markdown file per manufacturer summarizes the same facts and how to use them.
+
+## How to use this in ServiceNow
+
+1. SNMP classify probe. Discovery reads `sysObjectID` (`1.3.6.1.2.1.1.2.0`) and looks it up in Discovery Definition > SNMP System OIDs (`discovery_snmp_oid`). Add a row only for a sysObjectID that a source actually recorded. Several AV devices, including some Crestron, Christie, and Exterity units, have been observed with the generic net-snmp sysObjectID `1.3.6.1.4.1.8072.3.2.10`. Those need a second classifier on `sysDescr` or a private model OID.
+2. Identification pattern. After classification, query the model, serial, and firmware OIDs in the CSV. Also query standard ENTITY-MIB columns when the device populates them: `entPhysicalSerialNum` `1.3.6.1.2.1.47.1.1.1.1.11`, `entPhysicalModelName` `1.3.6.1.2.1.47.1.1.1.1.13`, `entPhysicalMfgName` `1.3.6.1.2.1.47.1.1.1.1.12`. ServiceNow documents that network-device model and manufacturer come from the SNMP System OID row when sysObjectID matches, and from ENTITY-MIB when it does not. See https://support.servicenow.com/kb?id=kb_article_view&sysparm_article=KB0687582.
+3. CMDB class. Map projectors and displays to a display or projector class, conferencing codecs to a conferencing class, DSPs and amplifiers to an AV hardware class, and ClickShare or similar gateways to the class your CMDB already uses for collaboration endpoints. This catalog does not create those classes.
+4. Credentials. Use the SNMP version and community notes in the manufacturer file. Where a vendor says SNMP is disabled by default, Discovery will not classify the device until SNMP is enabled.
+
+## Rules used here
+
+- A blank cell means the checked source did not publish that value.
+- sysDescr patterns are recorded only when a source showed the string or a detection regex.
+- Inferred statements are labeled in the manufacturer notes.
+- Biamp Devio and Harman/AMX SVSI MIB files are tracked in pull request #14 and are referenced here without copying those files.
+
+## Standard OIDs worth probing on every AV device
+
+| OID | Object | Use |
+| --- | --- | --- |
+| 1.3.6.1.2.1.1.1.0 | sysDescr | Fallback classifier |
+| 1.3.6.1.2.1.1.2.0 | sysObjectID | Primary classifier |
+| 1.3.6.1.2.1.1.3.0 | sysUpTime | Reachability and uptime |
+| 1.3.6.1.2.1.1.5.0 | sysName | CI name, except ClickShare where sysName is the fixed string BaseUnit |
+| 1.3.6.1.2.1.2.2.1.6 | ifPhysAddress | MAC, when the device implements IF-MIB |
+| 1.3.6.1.2.1.47.1.1.1.1.11 | entPhysicalSerialNum | Serial, when ENTITY-MIB is populated |
+
+These standard objects are useful only when a walk shows the device implements them. This catalog does not claim that every listed manufacturer populates ENTITY-MIB.
