@@ -26,3 +26,9 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
+
+## MediorNet TDM 7.2
+
+- PEN: 23056
+- Notes: The MediorNet TDM 7.2 manual page 128 says SNMP is read-only SNMPv2 on UDP port 161, and that Activate Selected enables the protocol on the selected frame. The fetched page does not print a factory community. MN-MicroN and MN-MicroN-UHD are listed as MediorNet hardware.
+- Source: https://www.manualslib.com/manual/3010726/Riedel-Mediornet-Tdm-7-2.html?page=128

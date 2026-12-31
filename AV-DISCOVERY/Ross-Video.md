@@ -44,3 +44,10 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
+
+## Acuity and Carbonite Black
+
+- PEN: 27399
+- Notes: The Acuity 15.0a setup manual extracted text does not mention SNMP. The Carbonite Black v15.7 user manual lists DashBoard, RossTalk, TSL, and related ports, and the extracted text does not list SNMP port 161. Factory Carbonite Black frame IP is `192.168.0.123`. Pull request #14 already changes Ross MIB and OID files.
+- Source: https://documentation.rossvideo.com/files/Manuals/Production%20Switchers/Acuity/Manuals/Acuity-Setup(4820DR-120).pdf
+- Source: https://documentation.rossvideo.com/files/Manuals/Production%20Switchers/Carbonite%20Black/Manuals/Carbonite-Black-Manual(4804DR-110).pdf

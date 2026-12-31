@@ -85,3 +85,9 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## ServiceNow use
 
 Classify TGR-2200 with the product MIB objects after confirming sysObjectID on a walk. For MFR, FA-9500, FA-9600, and URC-4000, use the manual OIDs and obtain the login-gated, device-hosted, or CD-ROM MIB before building a full pattern. Do not classify an HVS switcher from an SNMP System OID row in this catalog.
+
+## MFR community defaults
+
+- PEN: 20175
+- Notes: The MFR-4000/6000 web-control manual prints default communities Read-Only `public`, Read-Write `private`, and Trap `public`. Default trap destinations are `0.0.0.0`. Pull request #14 already updates FOR-A MIB and OID files, so those files were not changed.
+- Source: https://www.for-a.com/assets/mfr4000/items/MFR4000_6000_Web_Control-E-V1_04_SC.pdf

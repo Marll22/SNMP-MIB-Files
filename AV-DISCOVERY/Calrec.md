@@ -19,3 +19,10 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## ServiceNow use
 
 Expect trap-based status rather than a published inventory OID set. Do not invent Calrec OIDs.
+
+## Brio, Hydra2, and Summa
+
+- PEN: 21784
+- Notes: The Hydra2 installation manual says all Calrec consoles and Master Router PCs provide an SNMP agent for System Status error and warning messages. Brio is named in that manual. The Artemis SNMP configuration figure shows trap port 162, and port 0 to disable a destination. The Summa user manual release notes mention an SNMP service. The Summa installation manual text checked in this pass does not print the localhost agent procedure.
+- Source: https://calrec.com/wp-content/uploads/2019/10/Hydra2-Installation-manual-926-153-Iss-27-Lo.pdf
+- Source: https://calrec.com/wp-content/themes/calrec/pdf/Summa%20User%20Manual%20(926-195%20Iss6%20V7.0-V8.1%20Lo).pdf

@@ -53,3 +53,9 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
+
+## VN-Matrix 250 community
+
+- PEN: 18026
+- Notes: The VN-Matrix 250 series manual says the SNMP Community field is set to `public` by default. A numeric sysObjectID was not printed on the fetched excerpt.
+- Source: https://www.manualslib.com/manual/1546538/Extron-Electronics-Vn-Matrix-250-Series.html

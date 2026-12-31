@@ -110,3 +110,10 @@ Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID i
 - SNMP versions: the Encore installation and service manual says SNMP messages conform to SNMPv1 and SNMPv2c.
 - Notes: The SNMP agent is optional and disabled by default. A license key is issued against the System Controller Device ID. Redundant controllers each need a unique key. Third-party managers need `GVG-ELEMENT-MIB`, `GVG-REG-MIB`, `THOMSON-MATRIX-MIB`, and `GVG-ENCORE-SCB-MIB.mi2`. Public copies were not retrieved. Factory community default was not printed on the fetched licensing pages.
 - Source: https://manualzz.com/doc/1349290/grass-valley-encore-control-system-service-manual
+
+## K-Frame community and traps
+
+- PEN: 4947
+- Notes: K-Frame manual page 286 says that if the `public` community is not used, the operator enters the community name. Up to three trap destinations can be entered. Page 284 says the SNMP license is tied to the frame System ID and covers associated control panels. Page 287 names traps including `vsmPowerSupplyStatusChange` and `gvgElStateChange`. Numeric trap OIDs were not printed. The datasheet names license `K-FRM-LIC-SNMP`.
+- Source: https://www.manualslib.com/manual/1991449/Belden-Grass-Valley-K-Frame.html?page=286
+- Source: https://www.manualslib.com/manual/1991449/Belden-Grass-Valley-K-Frame.html?page=287

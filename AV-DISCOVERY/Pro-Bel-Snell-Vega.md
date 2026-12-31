@@ -24,3 +24,8 @@ IANA assigns PEN 6419 to Pro-bel Ltd. The Vega 30 MIB listing places `probelLtd`
 ## ServiceNow use
 
 Classify Vega 30 routers from PEN 6419 together with a walk of `versionSerialNumber` and `versionMacAddress`. Do not use Snell PEN 7995 for this router. Confirm SNMP is enabled before Discovery.
+
+## Community wording on RollCall page 131
+
+- Notes: Page 131 says the read-only community is typically set to `public` and the read-write community is typically set to `Private`. The P button returns a setting to its preset default, and the page does not print those preset values.
+- Source: https://www.manualslib.com/manual/1411242/Snell-Advanced-Media-Vega-30.html?page=131

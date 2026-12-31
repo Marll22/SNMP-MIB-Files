@@ -25,3 +25,10 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## ServiceNow use
 
 Confirm SNMP on the device before adding a classifier. Do not invent Lawo OIDs. Do not classify a Lawo console from the vSNMP manager notes.
+
+## Power Core and ruby
+
+- PEN: 14859
+- Notes: The Power Core User Manual V8.0.0 describes CAN connection of a ruby surface and Ember+ control. The extracted manual text does not mention SNMP. The DataMiner Power Core connector uses Ember+ on default port 9000.
+- Source: https://docs.lawo.com/files/100213203/115779348/1/1722251712000/Power+Core+User+Manual+V8.0.0_1.pdf
+- Source: https://docs.dataminer.services/connector/doc/Lawo_Power_Core.html
