@@ -101,6 +101,69 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Notes: No public Nextwave Broadcast MIB file or numeric OID was found.
 - Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
 
+## SVP Broadcast Microwave
+
+- PEN: 29744, SVP Broadcast Microwave S.L. The printed HDR-70 MIB uses enterprises 126, which IANA assigns to DSET Corporation.
+- Notes: HDR-70 and MANO manuals print `HDR70_RECEIVER-MIB` and say the agent is MIB-II compliant. Printed objects include `hdrTemperature` and `rfFreq`. See `SVP-Broadcast-Microwave.md`. The printed MIB was not committed.
+- Source: https://manuals.plus/m/1fd5501c65884cc3de4314e6460c69fea6233fbe6cb8d609f59a4837c65d7652.pdf
+
+## Broadcast Devices SWP controllers
+
+- Notes: The SWP-206 manual says the unit is an SNMP v2 agent. The public downloads page links Synology shares named `BDI-SWP206-MIB-5.10.15.mib` and `BDI-SWP-MIB-5.10.13.zip`. The share pages loaded, and the download API returned an authorization error from this environment. Those MIB files were not retrieved. PR #14 already adds other Broadcast Devices MIB files; SWP modules were not present on that branch at the last check.
+- Source: https://broadcast-devices.com/downloads-html/
+- Source: https://www.broadcast-devices.com/images/SWP-206%208%20Channel%20Antenna%20Monitor%20Manual%20Rev%20I.pdf
+
+## SLG Broadcast
+
+- PEN: 38083, SLG Broadcast AG
+- Notes: SLG Broadcast Suite documentation says the middleware monitors equipment with Ember+, Syslog, and SNMP. No public SLG MIB file or numeric OID was found.
+- Source: https://docs.sbs/
+- Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
+
+## Headroom Broadcast
+
+- PEN: 25362, Headroom Broadcast GmbH
+- SNMP versions: HV2 datasheet lists SNMP V.2c monitoring and traps to up to three target IPs when the SNMP option is fitted
+- Notes: HSM-X uses the SMI-X controller for SNMP and HTTP. MOD-S lists SNMP, HTTP, FTP, Telnet, and SNTP as an option. No public Headroom MIB file was found.
+- Source: http://headroom-broadcast.com/downloads/HV2_EN.pdf
+- Source: http://headroom-broadcast.com/products/hsmx
+
+## Gee Broadcast Systems
+
+- PEN: 16750, Gee Broadcast Systems Ltd
+- Notes: Geevs server documentation describes client, Sony RS422, and Louth control. The checked user guide does not document SNMP. No public Gee MIB file was found.
+- Source: https://manualzz.com/doc/6874827/gee-broadcast-systems-ltd-v4.5-geevs-server-and-client-user-guide
+- Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
+
+## Sigmacom Broadcast
+
+- PEN: 44467, Sigmacom Broadcast
+- Notes: A reseller lists a second Ethernet port option for SNMP management on Sigmacom STL radios. No public Sigmacom MIB file or numeric OID was found.
+- Source: https://broadcasterswarehouse.com/product/2nd-eth-port-for-mgmt
+- Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
+
+## RFE Broadcast
+
+- PEN: 45523, RFE Broadcast srl
+- SNMP versions: DS100 product listings say SNMP v1. DS1000/DDS datasheet lists SNMP v2 remote control. Medium-power DS datasheet lists SNMP v2-v3 as an option.
+- Notes: The downloads page lists transmitter datasheets. No public RFE MIB file or numeric OID was found.
+- Source: https://inticombroadcast.com/product_brand/rfe-broadcast/
+- Source: https://www.rfebroadcast.com/wp-content/uploads/2025/01/FM-Transmitter-DS1000DDS.pdf
+- Source: https://www.rfebroadcast.com/downloads/
+
+## DS Broadcast
+
+- PEN: 49995, DS Broadcast, Inc.
+- Notes: The company makes broadcast encoders and decoders. The support page lists a document library. No public DS Broadcast MIB file or numeric OID was found.
+- Source: http://www.dsbroadcast.com/ds/company/company04.html
+- Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
+
+## Maddox Broadcast
+
+- PEN: 3545, Maddox Broadcast Ltd.
+- Notes: No public Maddox Broadcast MIB file, product SNMP page, or numeric OID was found in this search.
+- Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
+
 ## IPVideo Corporation
 
 - PEN: 59703, IPVideo Corporation
