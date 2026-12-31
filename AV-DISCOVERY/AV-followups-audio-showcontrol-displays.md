@@ -18,10 +18,10 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## DHD, BW Broadcast, Rose Electronics, and Mayah
 
 - PEN: 35416 DHD Deubner Hoffmann Digital GmbH. 38508 BW Broadcast Ltd. 20587 Rose Electronics. 6210 Mayah Communications GmbH.
-- Notes: DHD SNMP requires license 52-8591 and a PC running DHD Operation Server. DHD says MIB files are created at DHD on request. BW Broadcast RBRX1 supports SNMPv1 and serves `BWB-RBRX1-MIB.txt` from `http://IP_Address/api/BWB-RBRX1-MIB.txt`. TX V3 transmitters serve the MIB from the web remote. No public copy of those device-hosted files was retrieved. Rose Orion X datasheet says SNMP and Syslog come as standard and that the MIB is obtained by contacting Rose. No public Mayah MIB was found.
-- Source: https://support.dhd.audio/doku.php?id=om%3Asnmp%3Astart
+- Notes: DHD SNMP requires license 52-8591. Firmware 9.2 and later embed SNMP on series 52 cores; UDP 161 and 162 are listed for XC3, XS3, XD3, and AES67 interfaces. DHD says MIB files are created at DHD on request. BW Broadcast RBRX1 supports SNMPv1 and serves `BWB-RBRX1-MIB.txt` from `http://IP_Address/api/BWB-RBRX1-MIB.txt`. RX1 serves `BWB-RX1-MIB.txt`. No public copy of those device-hosted files was retrieved. Rose Orion manuals list SNMP traps and say the MIB is obtained by contacting Rose. Mayah Centauri OIDs are indexed in `OID/M/Mayah/OIDS.csv` and summarized in `Mayah.md`. Rose notes are in `Rose-Electronics.md`.
+- Source: https://support.dhd.audio/doku.php?id=installation%3Asnmp
 - Source: https://www.bwbroadcast.com/_files/ugd/73b7fb_cc120ce211ff4abd865b14a16b86d00b.pdf
-- Source: https://roseelectronics.de/WP/doc/datasheet-orion-x-series-2017-11-07.pdf
+- Source: http://www.rose.com/doc/manual-orion-fx-2025-05-30.pdf
 
 ## Christie M Series and TruLife+
 
