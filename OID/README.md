@@ -92,7 +92,7 @@ into the corresponding manufacturer `OIDS.csv` files.
 | 8 | [Metaswitch](M/Metaswitch/) | 91994 |
 | 9 | [Huawei](H/Huawei/) | 79356 |
 | 10 | [LANCOM](L/LANCOM/) | 54590 |
-| 11 | [H3C](H/H3C/) | 50562 |
+| 11 | [H3C](H/H3C/) | 50585 |
 | 12 | [IBM](I/IBM/) | 49162 |
 | 13 | [ZyXEL](Z/ZyXEL/) | 32294 |
 | 14 | [ALAXALA Networks](A/ALAXALA Networks/) | 32282 |
