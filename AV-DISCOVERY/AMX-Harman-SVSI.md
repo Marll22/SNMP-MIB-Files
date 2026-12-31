@@ -19,3 +19,10 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
+
+## NX-Series NetLinx controllers
+
+- sysDescr pattern: SET SNMP example prints System Description `NetLinx VxWorks SNMPv1/v2c Agent`.
+- Notes: The NX-Series WebConsole and Programming Guide SET SNMP example shows SNMP Enabled prompt `N`, read community `public`, and write community `private`. The master must be rebooted after the values change. This is a NetLinx controller note, not an SVSI endpoint note.
+- Source: https://dextra.com.mx/img/files/PRODUCTOS/AMX/NX-3200/NX-Series.WebConsole-ProgrammingGuide.pdf
+- Source: https://www.amx.com/en-US/products/nx-3200

@@ -56,3 +56,9 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
+
+## DM NVX snmpallowall default
+
+- PEN: 3212
+- Notes: Security guide Doc. 8560H says `snmpallowall` default is off. For SNMPv2 the community string is entered with `snmpmanager`. The fetched guide does not print a factory community named `public`.
+- Source: https://www.crestron.com/getmedia/30a90f0f-e6d6-4fd5-b1ac-0ea83f13ba81/mg_sr_dm-nvx-systems
