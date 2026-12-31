@@ -367,3 +367,21 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Source: https://atx.com/services-support/resources/software-downloads/hfc-access-optical-products/
 - Source: https://atx.com/wp-content/uploads/ATX-DLA-HUBS-MIB.mib_.zip
 - Source: https://atx.com/wp-content/uploads/ATX-HFCACCESS.mib_.txt.zip
+
+## Terra mo418L and mo428L
+
+- PEN: 30631
+- Serial OID: `infBaseSerNum` `1.3.6.1.4.1.30631.1.3.4.1`
+- Firmware OID: `infBaseVersion` `1.3.6.1.4.1.30631.1.3.4.2`
+- Other useful OIDs: `measTempr` `1.3.6.1.4.1.30631.1.3.1.7`
+- SNMP versions: the Terra catalogue says the L-option transmitters support SNMPv2c.
+- Notes: The official zip `https://www.terraelectronics.com/uploads/pdf/mo428lmib.zip` contains `MO4x8-1xx-TERRA-MIB`. The module failed `smilint -l 3` and was not committed. The Terra OID index was left unchanged because PR #14 already modifies that file. Stored Terra streamer MIBs remain the committed Terra modules.
+- Source: https://www.terraelectronics.com/uploads/pdf/mo428lmib.zip
+- Source: https://www.terraelectronics.com/uploads/pdf/Catalogue%202019_2020%20en.pdf
+
+## Blankom A-LINE modules
+
+- Notes: VMA 191, AMA 299, and EMA 308/708 manuals say the MIB downloads from the device web interface. The EMA manual names the generated file `ME.mib` and says it must be downloaded again after a configuration change. The public Blankom downloads page says firmware is available by request. No public Blankom MIB file was retrieved in this pass. The existing DRD700 identity row remains the Blankom identification row.
+- Source: https://www.blankom.de/assets/downloads/Manual_vma_191.pdf
+- Source: https://www.blankom.de/assets/downloads/917x.x1_ema308_708_eng_jh4.pdf
+- Source: https://www.blankom.de/downloads.html

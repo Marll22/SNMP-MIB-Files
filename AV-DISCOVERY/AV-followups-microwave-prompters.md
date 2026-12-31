@@ -52,6 +52,22 @@ These microwave vendors already have MIB files in this repository. This pass con
 - Notes: The CueB setup guide documents CueTALK over Ethernet and lists TCP and UDP ports used by CueiT, including TCP 4004. SNMP is not listed for CueB. An openGear partner-frame listing says the frame networking controller supports SNMP; that is the openGear frame agent, not a CueScript prompter MIB.
 - Source: http://www.cuescript.tv/downloads/Manuals/CueB_Setup_Guide.pdf
 
+
+## Afar Communications
+
+- PEN: 23195
+- Serial OID: `afarSerialNo` `1.3.6.1.4.1.23195.1.1.1`
+- Other useful OIDs: `afarTemperature` `1.3.6.1.4.1.23195.1.1.3`; `afarLinkMyRssi` column `1.3.6.1.4.1.23195.1.2.1.8`
+- Notes: See `AV-DISCOVERY/Afar-Communications.md`. The committed MIB is `A/Afar Communications/AFAR-PMP.mib`.
+- Source: https://afar.net/download/afar-pmp.mib
+
+## Infinet Octopus
+
+- PEN: 3942
+- Other useful OIDs: `octRadio` `1.3.6.1.4.1.3942.5.1`; `octTemperature` `1.3.6.1.4.1.3942.5.1.1.5`
+- Notes: See `AV-DISCOVERY/Infinet.md`. Stored WANFleX modules were left unchanged because PR #14 already changes those paths. The two Octopus modules were added.
+- Source: https://ftp.infinet.ru/pub/Firmware/MIBS/
+
 ## ServiceNow use
 
 For SAF Integra-B, classify with a walked sysObjectID when one is observed, and use `integraBsysDeviceSerial` and `integraBsysDeviceProductModel` after confirming those instances. For Exalt, use `modelName` and `serialNumber` from `ExaltComProducts`. Do not invent sysObjectIDs for Dalet, Vinten, Autoscript, or CueScript.

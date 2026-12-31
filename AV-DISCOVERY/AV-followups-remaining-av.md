@@ -31,7 +31,7 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 
 - PEN: 65163, ToolsOnAir Broadcast Engineering GmbH
 - SNMP versions: CORE I/O documentation says read-only SNMP v1 and v2c.
-- Notes: The CORE I/O integrations page downloads `coreio.mib` and a Zabbix template from the running application. just:in and just:play documentation describes a REST API and a TCP/XML protocol. No public `coreio.mib` file was found.
+- Notes: The CORE I/O integrations page downloads `coreio.mib` and a Zabbix template from the running application. just:in and just:play documentation describes a REST API and a TCP/XML protocol. No public `coreio.mib` file was found. A request for `https://toolsonair.com/usermanuals/coreio/coreio.mib` returned the ToolsOnAir home page, not a MIB. GitHub code search for `coreio.mib` returned no file.
 - Source: https://toolsonair.com/usermanuals/coreio/snmp.html
 - Source: https://toolsonair.com/usermanuals/coreio/integrations-notifications-and-sign-in.html
 
