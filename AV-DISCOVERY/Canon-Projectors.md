@@ -30,3 +30,10 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware. Do not classify a Canon device as a projector from the printer sysObjectID values.
+
+## LV-8320 community defaults
+
+- PEN: 1602
+- Notes: The LV-8320 network manual says Refer community default is `public` and trap community default is `public`. The projector allows read-only access only. This default does not apply to the XEED WUX5000 family, whose factory receive and trap community cells are blank and whose SNMP factory setting is OFF.
+- Source: http://gdlp01.c-wss.com/gds/0/0300005470/01/lv-8320_network_manual_c_en.pdf
+- Source: https://www.projectorcentral.com/pdf/projector_manual_7023.pdf

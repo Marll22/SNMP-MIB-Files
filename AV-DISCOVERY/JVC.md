@@ -49,3 +49,9 @@ The IANA enterprise number is 46861, JVCKENWOOD Corporation.
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware. Keep projector, camera, and recorder patterns separate.
+
+## VN-H658 and VN-H658WP
+
+- PEN: 46861
+- Notes: Manual B5A-4228-00 marks factory SNMP OFF. Read community factory value is `public`. Write community factory value is `private`. SNMPv3 read/write security name is `public` and read-only security name is `private`. The camera can download a MIB file. Factory IP is `192.168.0.2`. UDP/161 is listed for SNMP. Do not use TK-HD9801 trap OIDs for this camera unless a walk shows that tree.
+- Source: https://www32.jvckenwood.com/jvc/system/pro-dl/fls_dl/mn/B5A-4228-00.pdf

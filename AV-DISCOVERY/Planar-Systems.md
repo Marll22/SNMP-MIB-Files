@@ -19,3 +19,9 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
+
+## UltraRes community and object names
+
+- PEN: 19125
+- Notes: The UltraRes installation guide says the default read-only community string is `public`. SNMP monitoring is available if the SNMP option is enabled in the web browser settings. The guide names plnrSN1 for serial number. The stored MIB uses plnrSNValue. Confirm the live serial object with a walk.
+- Source: https://res.cloudinary.com/iwh/image/upload/q_auto,g_center/assets/1/26/UR8450-User-Manual.pdf

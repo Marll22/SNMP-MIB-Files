@@ -21,3 +21,9 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 ## ServiceNow use
 
 Classify with sysObjectID `1.3.6.1.4.1.23465` and sysDescr `Mega-Pixel Network Camera` after a walk confirms those values. Use standard MIB-II objects for name and MAC.
+
+## IB8156-C and IB8168-C
+
+- PEN: 23465
+- Notes: The camera manual lists SNMP v2 and v3 disabled by default. rocommunity default is `Public`. rwcommunity default is `Private`. SNMPv3 secnamero default is `Public` and secnamerw default is `Private`. A manual-site page labeled Vivitek IB8156-C is this VIVOTEK camera manual.
+- Source: https://www.kamery-ip.com/zalacznik/Instrukcja-obslugi-Vivotek-IB8168-3469.pdf
