@@ -19,3 +19,9 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## ServiceNow use
 
 Use the application-note OIDs only after a walk confirms the instance exists. Do not invent a sysObjectID.
+
+## ODIN
+
+- PEN: 24287
+- Notes: The ODIN manual for versions up to and including 1.1.0 documents an SNMP configuration screen. The read-only community default is `public` and the trap community default is `trap`. The manual does not print numeric OIDs. Do not assume the ADAM application-note leaf OIDs are present on ODIN until a walk confirms them.
+- Source: https://www.yourside.nl/product/rts-odin-intercom-mainframe/?attachment_id=3799&download_file=xaq7xiv2kxmit

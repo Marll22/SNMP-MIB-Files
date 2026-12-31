@@ -23,3 +23,9 @@ Manuals say `leitch.mib` and `ccsAlarm.mib` were downloadable from the vendor we
 ## ServiceNow use
 
 After a walk shows the Selenio tree, read serial and interface version with the slot index of the module. Do not invent a sysObjectID. Older Leitch frames need the missing `leitch.mib` before private OIDs can be mapped.
+
+## Magellan SDNO Controller
+
+- PEN: 29286
+- Notes: The SDNO Controller manual says the controller runs an SNMP agent and names MIBs `InfrastructureNetwork29286.mib`, `SDNO_Controller.mib`, and `Routing.mib`. MIBs download from `http://<controller>/mib/`. The fetched text says to add community `public` and community `private` for READ WRITE. Magellan control panels use CCSP and LRC. The checked panel manual does not describe a panel SNMP agent. NUCLEUS SNMP Device Control is an SNMP manager option. Public Magellan MIB files were not retrieved, and the checked pages do not print numeric OIDs.
+- Source: https://manualzz.com/doc/26726914/imagine-communications-magellan-sdno-controller-sdn-orche...

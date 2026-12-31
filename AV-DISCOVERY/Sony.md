@@ -34,3 +34,10 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
+
+## MLS-X1
+
+- PEN: 122
+- Notes: SNMP requires optional license `MZS-X1SN`. MLS Manager exposes the SNMP agent. The user guide prints default communities read-only `public`, read-write `private`, and trap `unknown`. The checked guide pages do not print a MIB filename, a sysObjectID, or numeric OIDs.
+- Source: https://www.manualslib.com/manual/3025756/Sony-Mls-X1.html?page=485
+- Source: https://pro.sony/ue_US/products/video-switchers/mls-x1

@@ -41,3 +41,10 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## ServiceNow use
 
 Classify 7800 frame controllers with the sourced sysObjectID prefixes. Use the existing Evertz MIB objects for MSC5601. For EQX, record the DataMiner MIB variant names and do not invent card OIDs that the manuals did not print.
+
+## Magnum and DreamCatcher
+
+- PEN: 6827
+- Notes: The MAGNUM-SDVN manual describes an SNMP Control app for monitoring SNMP-enabled devices. The checked pages do not say the Magnum server answers SNMP for its own identity. DreamCatcher sources checked use serial, web, and TCP port 5001, and do not mention SNMP. Do not reuse the 7800 frame-controller sysObjectID prefixes for these products.
+- Source: https://www.manualslib.com/manual/3326348/Evertz-Magnum-Sdvn.html
+- Source: https://bitfocus.io/connections/evertz-dreamcatcher

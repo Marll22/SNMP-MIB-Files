@@ -64,3 +64,12 @@ Grass Valley USA holds PEN 4947. Miranda Technologies, later part of Grass Valle
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware. The GSM status OID includes runtime device and slot indexes, so it is a monitoring poll, not a classifier.
+
+## Imagestore 750, AMS Express, and AMPP
+
+- Imagestore 750: the v3.0.1 manual says the unit does not permit SNMP control and does send traps. MIBs `IMAGESTORE-MIB.txt` and `MIRANDA-MIB.txt` can be copied from `/usr/share/snmp/mibs/` on the unit. Public copies were not retrieved, and the manual does not print numeric OIDs. PEN 3872 is the Miranda enterprise used by the related Kaleido notes.
+- AMS Express: the 1.5 help page says MIBs are at `/usr/share/snmp` and that the operator enters a community string. No factory community or numeric OID was printed. The documentation host returned HTTP 403 to automated fetch.
+- AMPP: the architecture note and the DataMiner AMPP Manager connector describe HTTPS and workload APIs. The checked sources do not mention SNMP.
+- Source: https://www.manualsdir.com/manuals/796026/grass-valley-imagestore-750-v301.html?page=169
+- Source: https://wwwapps.grassvalley.com/manuals/ams_express_v1.5/core/x-cc/content/topic/ams/config/t_amsx_SNMPConfig.html
+- Source: https://www.grassvalley.com/wp-content/uploads/2025/01/AMPP-System-Architecture.pdf

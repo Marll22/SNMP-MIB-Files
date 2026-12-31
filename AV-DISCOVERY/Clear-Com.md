@@ -19,3 +19,9 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## ServiceNow use
 
 Do not expect Eclipse to answer SNMP from the cited ECS statement. For Gemini, obtain the MIB from support before mapping private OIDs.
+
+## Eclipse HX
+
+- PEN: 42656
+- Notes: The Solution Finder page updated 16 January 2024 says that, as of August 2013, the Eclipse matrix does not provide native SNMP. Health is available as clear-text status messages on the EHX PC and through the HCI API. A July 2019 page says Eclipse HX does not support native SNMP or syslog.
+- Source: https://clear-com.atlassian.net/wiki/spaces/SF/pages/158811779/Matrix+Does+the+Eclipse+HX+matrix+support+SNMP

@@ -33,3 +33,9 @@ SNMP identification notes for ServiceNow Discovery. Every fact below is taken fr
 ## ServiceNow use
 
 Enable SNMP on Pexip nodes before Discovery. Classify Pexip from MIB-II sysDescr because a private enterprise sysObjectID was not published. Record StarLeaf and ChyronHego only as enterprise roots until a product OID is sourced.
+
+## Chyron PRIME
+
+- PEN: 20486
+- Notes: The PRIME 5.0 user guide lists gRPC, Intelligent Interface, VDCP, and PBus automation. The fetched guide text does not mention SNMP. No PRIME sysObjectID or MIB was found.
+- Source: https://help.chyron.com/hc/en-us/article_attachments/31869337981716
