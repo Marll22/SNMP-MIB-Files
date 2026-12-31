@@ -44,6 +44,12 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Notes: The NAV ports-and-protocols guide lists encoder and NAVigator services and does not list UDP 161 or SNMP.
 - Source: https://media.extron.com/public/download/files/userman/68-3596-01F-NetworkPorts-Protocols-and-License.pdf
 
+## VN-Matrix
+
+- PEN: 18026
+- Notes: A VN-Matrix firmware note says the SNMP object identifier was changed to Extron OID 18026. The note does not publish a numeric sysObjectID or a serial OID.
+- Source: https://kipdf.com/vnm-recorder-new-firmware-revision-vnrecorderv520targz-introduction_5b151ba77f8b9a35598b4605.html
+
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
