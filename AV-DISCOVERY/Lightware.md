@@ -7,14 +7,15 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - PEN: 66014
 - sysObjectID: not published in the sources checked
 - sysDescr pattern: not published in the sources checked
-- Model OID: 1.3.6.1.4.1.66014.1.1.2
-- Serial OID: not published in the sources checked
+- Model OID: not published in the sources checked
+- Serial OID: serialNumber 1.3.6.1.4.1.66014.1.1.2
 - Firmware OID: not published in the sources checked
-- MAC OID: Device label .1.1.1; CPU temperature .1.1.3; health status .1.1.4; Ethernet link status .1.2.<port>. Also HOST-RESOURCES hrProcessorLoad and UCD memAvailReal 1.3.6.1.4.1.2021.4.6.0.
-- Other useful OIDs: SNMPv3 only on the documented UCX firmware.
-- SNMP versions: UCX manual says SNMP monitoring is disabled by default and is available from firmware v2.23.0 on HC40 models. Taurus news says SNMPv3 from firmware v1.20.0. No public MIB file was listed on the product download table checked.
-- Notes: https://assets.prod.pim.lightware.com/assets/File-Downloads/Guides-and-Manuals/User-Manual/UCX_series_UserManual.pdf
-- Source: None
+- MAC OID: not published in the sources checked
+- Other useful OIDs: deviceLabel 1.3.6.1.4.1.66014.1.1.1; cpuTemperature .1.1.3; healthStatus .1.1.4; Ethernet link status .1.2.<port>. The manual also lists HOST-RESOURCES hrProcessorLoad and UCD memAvailReal 1.3.6.1.4.1.2021.4.6.0. sysName is the host name.
+- SNMP versions: UCX manual says the documented UCX firmware accepts SNMPv3 only.
+- Notes: SNMP monitoring is disabled by default. The UCX manual says the feature is available from firmware v2.23.0 on HC40 models. Taurus news says SNMPv3 monitoring is available from firmware v1.20.0 on selected Taurus UCX, TPX, and TPN devices. SNMP is enabled through LDC, WebLDC, REST, or LW3. No public MIB file was listed on the product download table checked.
+- Source: https://assets.prod.pim.lightware.com/assets/File-Downloads/Guides-and-Manuals/User-Manual/UCX_series_UserManual.pdf
+- Source: https://www.lightware.com/en/news/lightware-adds-snmpv3-monitoring-to-taurus-devices
 
 ## ServiceNow use
 

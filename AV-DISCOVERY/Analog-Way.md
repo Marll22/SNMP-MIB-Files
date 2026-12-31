@@ -17,6 +17,20 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - Source: https://dwn01.analogway.com/Site+Internet/Series/Midra+4k/Common/Application+Notes/midra-4k-snmpv2-mib-architecture---application-note.pdf
 - Source: https://impact-even.com/userfiles/files/telechargement/video/analogway_pls4k_manuel.pdf
 
+## Ascender / LiveCore
+
+- PEN: 60391
+- sysObjectID: not published in the sources checked
+- sysDescr pattern: not published in the sources checked
+- Model OID: not published in the sources checked
+- Serial OID: not published in the sources checked
+- Firmware OID: not published in the sources checked
+- MAC OID: not published in the sources checked
+- Other useful OIDs: none recorded
+- SNMP versions: not published in the sources checked
+- Notes: The LiveCore user manual documents Web RCS and TCP or UDP ASCII control. SNMP is not listed for Ascender, SmartMatriX Ultra, NeXtage, or LivePremier units covered by that manual.
+- Source: https://paris.novelty.fr/wp-content/uploads/downloaded/downloads/materiel_manuels/analog-way_ascender16_livecore-unit-user-manual-uk.pdf
+
 ## ServiceNow use
 
 Use awReference, awSerialNumber, and awSoftwareVersion after a walk confirms the device implements ANALOG-WAY-MIB. Do not rely on a sysObjectID that the sources did not print.

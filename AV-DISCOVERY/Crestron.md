@@ -32,6 +32,20 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Notes: https://github.com/TechBjumper/ddfs/blob/main/crestron_airmedia.xml
 - Source: None
 
+## DM NVX and DM NAX
+
+- PEN: 3212
+- sysObjectID: not published in the sources checked
+- sysDescr pattern: not published in the sources checked
+- Model OID: not published in the sources checked
+- Serial OID: not published in the sources checked
+- Firmware OID: not published in the sources checked
+- MAC OID: not published in the sources checked
+- Other useful OIDs: the security guide lists SNMP on UDP 161 and traps on UDP 162.
+- SNMP versions: SNMPv2c and SNMPv3 on the documented DM NVX software release 5.2 or later.
+- Notes: Managers are added with `snmpmanager` and access is set with `snmpaccess`. The guide does not publish a DM NVX sysObjectID.
+- Source: https://www.crestron.com/getmedia/30a90f0f-e6d6-4fd5-b1ac-0ea83f13ba81/mg_sr_dm-nvx-systems
+
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
