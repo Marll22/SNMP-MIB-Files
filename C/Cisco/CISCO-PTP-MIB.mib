@@ -1,3 +1,13 @@
+-- *****************************************************************
+-- CISCO-PTP-MIB.my
+--   
+-- August 2010, Vinay Shankarkumar
+--   
+-- Copyright (c) 2010-2011-2020 by cisco Systems Inc.
+-- All rights reserved.
+--   
+-- *****************************************************************
+
 CISCO-PTP-MIB DEFINITIONS ::= BEGIN
 
 IMPORTS
@@ -7,14 +17,17 @@ IMPORTS
     Gauge32,
     Unsigned32,
     Counter32,
-    Counter64
+    Counter64,
+    NOTIFICATION-TYPE
         FROM SNMPv2-SMI
     OBJECT-GROUP,
-    MODULE-COMPLIANCE
+    MODULE-COMPLIANCE,
+    NOTIFICATION-GROUP
         FROM SNMPv2-CONF
     TEXTUAL-CONVENTION,
     TruthValue,
-    DisplayString
+    DisplayString,
+    RowStatus
         FROM SNMPv2-TC
     InetAddressType,
     InetAddress
@@ -24,8 +37,9 @@ IMPORTS
     ciscoMgmt
         FROM CISCO-SMI;
 
+
 ciscoPtpMIB MODULE-IDENTITY
-    LAST-UPDATED    "201101280000Z"
+    LAST-UPDATED    "202003170000Z"
     ORGANIZATION    "Cisco Systems, Inc."
     CONTACT-INFO
             "Cisco Systems
@@ -124,6 +138,7 @@ ciscoPtpMIB MODULE-IDENTITY
            [1]  Precision clock synchronization protocol for networked
         measurement and control systems - IEC 61588 IEEE 1588(tm)
         Edition 2.0 2009-02
+
 
         Definitions from [1] section 3.1
 
@@ -242,6 +257,7 @@ ciscoPtpMIB MODULE-IDENTITY
         Parent clock:
         The master clock to which a clock is synchronized.
 
+
         Peer-to-peer transparent clock:
         A transparent clock that, in addition to providing Precision
         Time Protocol event transit time information, also provides
@@ -250,6 +266,7 @@ ciscoPtpMIB MODULE-IDENTITY
         peer-to-peer transparent clocks, delay measurements between
         slave clocks and the master clock are performed using the
         peer-to-peer delay measurement mechanism.
+
 
         Phase change rate:
         The observed rate of change in the measured time with respect
@@ -315,6 +332,7 @@ ciscoPtpMIB MODULE-IDENTITY
         at the same rate. They may or may not share the same epoch.
 
         Time of Day:
+
 
         Timeout:
         A mechanism for terminating requested activity that, at least
@@ -393,6 +411,7 @@ ciscoPtpMIB MODULE-IDENTITY
           Boundary Clock(0-N)   Ordinary Clocks(0-N)
           Ordinary Clocks(0-N)
 
+
          Relationship cardinality
             PTP system 1 : N PTP Clock
             PTP Clock 1 : 1 Domain
@@ -400,6 +419,7 @@ ciscoPtpMIB MODULE-IDENTITY
             PTP Port N : N Physical Port (interface in IF-MIB)
 
         Transparent clock diagram from section 6.7.1.3 of [1]
+
 
                   +----------------------------+
                   |     Boundary clock - 1     |
@@ -427,13 +447,48 @@ ciscoPtpMIB MODULE-IDENTITY
         |  clock 1-2   |                  |       1 - 2          |
         +--------------+                  +----------------------+
 
+
         The MIB refers to the sections of the IEEE 1588 standard for
         reference. Throughout the MIB various secions from the standard
         are referenced"
-    REVISION        "201101280000Z"
+    REVISION        "202003170000Z"
     DESCRIPTION
-        "Initial Version"
+        "Added a new MIB notification ciscoPtpMIBNotifyRogueMaster
+        for the new object cPtpClockRogueMasterDetect."
+    REVISION        "202003160000Z"
+    DESCRIPTION
+        "Added the following objects to cPtpClockPortTable.
+
+        cPtpClockPortBlockGMC                             TruthValue
+        cPtpClockRogueMasterDetect                        TruthValue
+
+        Also modified the MIB conform group, ciscoPtpMIBClockPortGroup
+        for the new objects.
+
+
+        Added the following objects to the MIB
+
+        cPtpClockSystemTimePropertiesDomainIndex        ClockDomainType
+        cPtpClockSystemTimePropertiesClockTypeIndex     ClockType
+        cPtpClockSystemTimePropertiesInstanceIndex     
+        ClockInstanceType
+        cPtpClockSystemTimePropertiesClockSyntonized    TruthValue
+        cPtpClockSystemTimePropertiesDomainSyntonized   TruthValue
+        cPtpClockSystemTimePropertiesFrequencyOffset    Integer32
+
+        to cPtpClockSystemTimePropertiesTable.
+
+        Added a new MIB conform group,
+        ciscoPtpMIBClockSystemTimePropertiesGroup for the new objects.
+
+        Also modified the ciscoPtpMIBCompliances2 to add the new group
+        ciscoPtpMIBClockSystemTimePropertiesGroup."
+    REVISION        "201908220000Z"
+    DESCRIPTION
+        "Version updating PTP notification objects."
     ::= { ciscoMgmt 760 }
+
+
 
 ClockDomainType ::= TEXTUAL-CONVENTION
     DISPLAY-HINT    "d"
@@ -452,6 +507,7 @@ ClockDomainType ::= TEXTUAL-CONVENTION
                  3           Alternate domain 3
                  4 - 127     User-defined domains
                  128 - 255   Reserved"
+
     REFERENCE       "Section 7.1 Domains and Table 2 of [1]"
     SYNTAX          Unsigned32 (0..255)
 
@@ -476,6 +532,7 @@ ClockIdentity ::= TEXTUAL-CONVENTION
 
         It is important to note the IEEE Registration Authority has
         deprecated the use of MAC-48 in any new design."
+
     REFERENCE       "Section 7.5.2.2.1 from [1]"
     SYNTAX          OCTET STRING (SIZE (1..255))
 
@@ -493,6 +550,7 @@ ClockIntervalBase2 ::= TEXTUAL-CONVENTION
         sending the message. The values of these logarithmic attributes
         shall be selected from integers in the range -128 to 127 subject
         to further limits established in an applicable PTP profile."
+
     REFERENCE
         "Section 7.7.2.1 General interval specification of [1]"
     SYNTAX          Integer32 (-128..127)
@@ -514,6 +572,7 @@ ClockMechanismType ::= TEXTUAL-CONVENTION
 
         DISABLED               FE        The port does not implement
                                          the delay mechanism."
+
     REFERENCE       "Sections 8.2.5.4.4, 6.6.4 and 7.4.2 of [1]."
     SYNTAX          INTEGER  {
                         e2e(1),
@@ -535,6 +594,7 @@ ClockPortNumber ::= TEXTUAL-CONVENTION
     DESCRIPTION
         "An index identifying a specific Precision Time Protocol (PTP)
         port on a PTP node."
+
     REFERENCE       "Section 7.5.2.3 Port Number and 5.3.5 of [1]"
     SYNTAX          Unsigned32 (0..65535)
 
@@ -575,6 +635,7 @@ ClockPortState ::= TEXTUAL-CONVENTION
                                   synchronize to the master port.
         slave             9       The port is synchronizing to the
                                   selected master port."
+
     REFERENCE       "Section 8.2.5.3.1 portState and 9.2.5 of [1]"
     SYNTAX          INTEGER  {
                         initializing(1),
@@ -594,6 +655,7 @@ ClockProfileType ::= TEXTUAL-CONVENTION
         "Clock Profile used. From [1] section 3.1.30, Profile is the set
         of allowed Precision Time Protocol (PTP) features applicable to
         a device."
+
     REFERENCE       "Section 3.1.30 and 19.3 PTP profiles of [1]"
     SYNTAX          INTEGER  {
                         default(1),
@@ -616,6 +678,7 @@ ClockQualityAccuracyType ::= TEXTUAL-CONVENTION
         It is important to note that section 7.1.1 RFC2578 allows for
         gaps and enumerate values to start with zero when indicated by
         the protocol."
+
     REFERENCE       "Section 5.3.7, 7.6.2.5 and Table 6 of [1]"
     SYNTAX          INTEGER  {
                         reserved00(1), -- 0
@@ -721,6 +784,7 @@ ClockQualityClassType ::= TEXTUAL-CONVENTION
          252-254 Reserved.
              255 Shall be the clockClass of a slave-only clock; see
         9.2.2."
+
     REFERENCE       "section 5.3.7, 7.6.2.4 and Table 5 of [1]."
     SYNTAX          Unsigned32 (0..255)
 
@@ -803,6 +867,7 @@ ClockTimeSourceType ::= TEXTUAL-CONVENTION
         It is important to note that section 7.1.1 RFC2578 allows for
         gaps and enumerate values to start with zero when indicated by
         the protocol."
+
     REFERENCE       "section 5.3.7, 7.6.2.6 and Table 7 of [1]."
     SYNTAX          INTEGER  {
                         atomicClock(16), -- 0x10
@@ -838,6 +903,7 @@ ClockTimeInterval ::= TEXTUAL-CONVENTION
 
         For example, 2.5 ns is expressed as 0000 0000 0002 8000 in
         Base16."
+
     REFERENCE
         "Section 5.3.2 and setion 7.7.2.1 Timer interval
         specification of [1]"
@@ -863,6 +929,7 @@ ClockType ::= TEXTUAL-CONVENTION
     STATUS          current
     DESCRIPTION
         "The clock types as defined in the MIB module description."
+
     REFERENCE       "section 6.5.1 of [1]."
     SYNTAX          INTEGER  {
                         ordinaryClock(1),
@@ -887,8 +954,42 @@ ciscoPtpMIBSystemInfo  OBJECT IDENTIFIER
 ciscoPtpMIBCompliances  OBJECT IDENTIFIER
     ::= { ciscoPtpMIBConformance 1 }
 
+
+ciscoPtpGMClockChange NOTIFICATION-TYPE
+    OBJECTS         { cPtpClockParentDSGMClockIdentity }
+    STATUS          current
+    DESCRIPTION
+        "A ciscoPtpPGMClockChange notification is generated when the
+        value of cPtpClockParentDSGMClockIdentity is changed.
+        The Notification contains the PTP new grand master clock
+        identity."
+   ::= { ciscoPtpMIBNotifs 1 }
+
+ciscoPtpParentClockChange NOTIFICATION-TYPE
+    OBJECTS         { cPtpClockParentDSParentPortIdentity }
+    STATUS          current
+    DESCRIPTION
+        "A ciscoPtpParentlockChange notification is generated when the
+        value of cPtpClockParentPortIdentity is changed.
+        The Notification contains PTP new parent clock identity and the
+        port
+        on which this is learnt."
+   ::= { ciscoPtpMIBNotifs 2 }
+
+ciscoPtpRogueMaster NOTIFICATION-TYPE
+    OBJECTS         {
+                        cPtpClockRogueMasterDetect,
+                        cPtpClockPortName
+                    }
+    STATUS          current
+    DESCRIPTION
+        "A ciscoPtpRogueMaster notification is generated when the
+        value of cPtpClockRogueMasterDetect is changed. This object
+        specifies the ptp rogue master detection on the port"
+   ::= { ciscoPtpMIBNotifs 3 }
 ciscoPtpMIBGroups  OBJECT IDENTIFIER
     ::= { ciscoPtpMIBConformance 2 }
+
 
 ciscoPtpMIBCompliances1 MODULE-COMPLIANCE
     STATUS          current
@@ -920,7 +1021,8 @@ ciscoPtpMIBCompliances2 MODULE-COMPLIANCE
                         ciscoPtpMIBClockParentDSGroup,
                         ciscoPtpMIBClockDefaultDSGroup,
                         ciscoPtpMIBClockRunningGroup,
-                        ciscoPtpMIBClockTimepropertiesGroup
+                        ciscoPtpMIBClockTimepropertiesGroup,
+                        ciscoPtpMIBClockSystemTimePropertiesGroup
                     }
     ::= { ciscoPtpMIBCompliances 2 }
 
@@ -959,6 +1061,20 @@ ciscoPtpMIBCompliances4 MODULE-COMPLIANCE
                         ciscoPtpMIBClockPortTransDSGroup
                     }
     ::= { ciscoPtpMIBCompliances 4 }
+
+ciscoPtpMIBCompliances5 MODULE-COMPLIANCE
+    STATUS          current
+    DESCRIPTION
+        "Compliance statement for agents that provide read-only support
+        for CISCO-PTP-MIB. Such devices can only be monitored using this
+        MIB module.
+
+        The Module is implemented with support for read-only. In other
+        words, only monitoring is available by implementing this
+        MODULE-COMPLIANCE."
+    MODULE          -- this module
+    MANDATORY-GROUPS { ciscoPtpMIBNotificationGroup }
+    ::= { ciscoPtpMIBCompliances 5 }
 
 ciscoPtpMIBSystemInfoGroup OBJECT-GROUP
     OBJECTS         {
@@ -1081,7 +1197,9 @@ ciscoPtpMIBClockPortGroup OBJECT-GROUP
                         cPtpClockPortCurrentPeerAddress,
                         cPtpClockPortNumOfAssociatedPorts,
                         cPtpClockPortCurrentPeerAddressType,
-                        cPtpClockPortRole
+                        cPtpClockPortRole,
+                        cPtpClockPortBlockGMC,
+                        cPtpClockRogueMasterDetect
                     }
     STATUS          current
     DESCRIPTION
@@ -1156,8 +1274,33 @@ ciscoPtpMIBClockPortAssociateGroup OBJECT-GROUP
         "Group which aggregates objects describing information on peer
         PTP ports for a given PTP clock-port."
     ::= { ciscoPtpMIBGroups 12 }
+
+ciscoPtpMIBNotificationGroup NOTIFICATION-GROUP
+   NOTIFICATIONS    {
+                        ciscoPtpParentClockChange,
+                        ciscoPtpGMClockChange
+                    }
+    STATUS          current
+    DESCRIPTION
+        "Group which aggregates objects describing information of PTP
+        notifications for changes 
+        in PTP parent clock and grand master clock."
+    ::= { ciscoPtpMIBGroups 13 }
+
+ciscoPtpMIBClockSystemTimePropertiesGroup OBJECT-GROUP
+    OBJECTS         {
+                        cPtpClockSystemTimePropertiesClockSyntonized,
+                        cPtpClockSystemTimePropertiesDomainSyntonized,
+                        cPtpClockSystemTimePropertiesFrequencyOffset
+                    }
+    STATUS          current
+    DESCRIPTION
+        "Group which aggregates objects describing PTP Time Properties
+        information."
+    ::= { ciscoPtpMIBGroups 14 }
 ciscoPtpMIBClockInfo  OBJECT IDENTIFIER
     ::= { ciscoPtpMIBObjects 2 }
+
 
 cPtpSystemTable OBJECT-TYPE
     SYNTAX          SEQUENCE OF CPtpSystemEntry 
@@ -1200,6 +1343,7 @@ cPtpDomainIndex OBJECT-TYPE
         clocks and devices that synchronize with each other using the
         PTP protocol.
 
+
         0           Default domain
         1           Alternate domain 1
         2           Alternate domain 2
@@ -1237,6 +1381,8 @@ cPtpDomainClockPortPhysicalInterfacesTotal OBJECT-TYPE
         interfaces configured within a domain instance for PTP
         communications." 
     ::= { cPtpSystemEntry 4 }
+ 
+
 
 cPtpSystemDomainTable OBJECT-TYPE
     SYNTAX          SEQUENCE OF CPtpSystemDomainEntry 
@@ -1281,6 +1427,8 @@ cPtpSystemDomainTotals OBJECT-TYPE
         "This object specifies the  total number of PTP domains for this
         particular clock type configured in this node." 
     ::= { cPtpSystemDomainEntry 2 }
+ 
+
 
 cPtpClockNodeTable OBJECT-TYPE
     SYNTAX          SEQUENCE OF CPtpClockNodeEntry 
@@ -1441,6 +1589,8 @@ cPtpClockTODInterface OBJECT-TYPE
     DESCRIPTION
         "This object specifies the interface used for PTP TOD." 
     ::= { cPtpClockNodeEntry 13 }
+ 
+
 
 cPtpSystemProfile OBJECT-TYPE
     SYNTAX          ClockProfileType
@@ -1553,6 +1703,8 @@ cPtpClockCurrentDSMeanPathDelay OBJECT-TYPE
         delay request-response mechanism."
     REFERENCE       "1588 Version 2.0 Section 8.2.2.4 mean path delay" 
     ::= { cPtpClockCurrentDSEntry 6 }
+ 
+
 
 cPtpClockParentDSTable OBJECT-TYPE
     SYNTAX          SEQUENCE OF CPtpClockParentDSEntry 
@@ -1743,6 +1895,8 @@ cPtpClockParentDSGMClockQualityOffset OBJECT-TYPE
     REFERENCE
         "section 8.2.3.7 parentDS.grandmasterClockQuality of [1]" 
     ::= { cPtpClockParentDSEntry 13 }
+ 
+
 
 cPtpClockDefaultDSTable OBJECT-TYPE
     SYNTAX          SEQUENCE OF CPtpClockDefaultDSEntry 
@@ -1871,6 +2025,8 @@ cPtpClockDefaultDSQualityOffset OBJECT-TYPE
     DESCRIPTION
         "This object specifies the default dataset Quality offset." 
     ::= { cPtpClockDefaultDSEntry 11 }
+ 
+
 
 cPtpClockRunningTable OBJECT-TYPE
     SYNTAX          SEQUENCE OF CPtpClockRunningEntry 
@@ -1983,6 +2139,8 @@ cPtpClockRunningPacketsReceived OBJECT-TYPE
         and multicast that have been received for this clock in this
         domain for this type." 
     ::= { cPtpClockRunningEntry 6 }
+ 
+
 
 cPtpClockTimePropertiesDSTable OBJECT-TYPE
     SYNTAX          SEQUENCE OF CPtpClockTimePropertiesDSEntry 
@@ -2140,6 +2298,8 @@ cPtpClockTimePropertiesDSSource OBJECT-TYPE
         Dataset."
     REFERENCE       "Section 8.2.4.9 of [1]" 
     ::= { cPtpClockTimePropertiesDSEntry 11 }
+ 
+
 
 cPtpClockTransDefaultDSTable OBJECT-TYPE
     SYNTAX          SEQUENCE OF CPtpClockTransDefaultDSEntry 
@@ -2232,6 +2392,8 @@ cPtpClockTransDefaultDSPrimaryDomain OBJECT-TYPE
         domain. The initialization value shall be 0."
     REFERENCE       "Section 8.3.2.3.2 of [1]" 
     ::= { cPtpClockTransDefaultDSEntry 6 }
+ 
+
 
 cPtpClockPortTable OBJECT-TYPE
     SYNTAX          SEQUENCE OF CPtpClockPortEntry 
@@ -2267,7 +2429,9 @@ CPtpClockPortEntry ::= SEQUENCE {
         cPtpClockPortSyncOneStep            TruthValue,
         cPtpClockPortCurrentPeerAddressType InetAddressType,
         cPtpClockPortCurrentPeerAddress     InetAddress,
-        cPtpClockPortNumOfAssociatedPorts   Gauge32
+        cPtpClockPortNumOfAssociatedPorts   Gauge32,
+        cPtpClockPortBlockGMC               TruthValue,
+        cPtpClockRogueMasterDetect          TruthValue
 }
 
 cPtpClockPortDomainIndex OBJECT-TYPE
@@ -2383,6 +2547,26 @@ cPtpClockPortNumOfAssociatedPorts OBJECT-TYPE
         For a slave port - the number of masters available to this slave
         port (might or might not be peered)." 
     ::= { cPtpClockPortEntry 10 }
+
+cPtpClockPortBlockGMC OBJECT-TYPE
+    SYNTAX          TruthValue
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies that the ptp port is configured with ptp
+        gmc-block or not." 
+    ::= { cPtpClockPortEntry 11 }
+
+cPtpClockRogueMasterDetect OBJECT-TYPE
+    SYNTAX          TruthValue
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies that port receives the PTP packets from
+        other network, which the device is not interested to sync with." 
+    ::= { cPtpClockPortEntry 12 }
+ 
+
 
 cPtpClockPortDSTable OBJECT-TYPE
     SYNTAX          SEQUENCE OF CPtpClockPortDSEntry 
@@ -2556,6 +2740,8 @@ cPtpClockPortDSPTPVersion OBJECT-TYPE
     DESCRIPTION
         "This object specifies the PTP version being used." 
     ::= { cPtpClockPortDSEntry 15 }
+ 
+
 
 cPtpClockPortRunningTable OBJECT-TYPE
     SYNTAX          SEQUENCE OF CPtpClockPortRunningEntry 
@@ -2760,6 +2946,8 @@ cPtpClockPortRunningPacketsSent OBJECT-TYPE
         "This object specifies the packets sent on the clock port
         (cummulative)." 
     ::= { cPtpClockPortRunningEntry 14 }
+ 
+
 
 cPtpClockPortTransDSTable OBJECT-TYPE
     SYNTAX          SEQUENCE OF CPtpClockPortTransDSEntry 
@@ -2866,6 +3054,8 @@ cPtpClockPortTransDSPeerMeanPathDelay OBJECT-TYPE
         used is E2E, then the value will be zero."
     REFERENCE       "Section 8.3.3.3.3 of [1]" 
     ::= { cPtpClockPortTransDSEntry 7 }
+ 
+
 
 cPtpClockPortAssociateTable OBJECT-TYPE
     SYNTAX          SEQUENCE OF CPtpClockPortAssociateEntry 
@@ -3012,5 +3202,97 @@ cPtpClockPortAssociateOutErrors OBJECT-TYPE
         "This object specifies the output errors associated with the
         peer port." 
     ::= { cPtpClockPortAssociateEntry 11 }
+ 
+
+
+cPtpClockSystemTimePropertiesTable OBJECT-TYPE
+    SYNTAX          SEQUENCE OF CPtpClockSystemTimePropertiesEntry 
+    MAX-ACCESS      not-accessible
+    STATUS          current
+    DESCRIPTION
+        "Table of information about the PTP clock System
+        Timeproperties."
+    ::= { ciscoPtpMIBClockInfo 12 }
+
+cPtpClockSystemTimePropertiesEntry OBJECT-TYPE
+    SYNTAX          CPtpClockSystemTimePropertiesEntry
+    MAX-ACCESS      not-accessible
+    STATUS          current
+    DESCRIPTION
+        "An entry in the table, containing information about a single
+        PTP clock timeproperties for a domain."
+    INDEX           {
+                        cPtpClockSystemTimePropertiesDomainIndex,
+                        cPtpClockSystemTimePropertiesInstanceIndex,
+                        cPtpClockSystemTimePropertiesClockTypeIndex
+                    } 
+    ::= { cPtpClockSystemTimePropertiesTable 1 }
+
+CPtpClockSystemTimePropertiesEntry ::= SEQUENCE {
+        cPtpClockSystemTimePropertiesDomainIndex      ClockDomainType,
+        cPtpClockSystemTimePropertiesClockTypeIndex   ClockType,
+        cPtpClockSystemTimePropertiesInstanceIndex    ClockInstanceType,
+        cPtpClockSystemTimePropertiesClockSyntonized  TruthValue,
+        cPtpClockSystemTimePropertiesDomainSyntonized TruthValue,
+        cPtpClockSystemTimePropertiesFrequencyOffset  Integer32
+}
+
+cPtpClockSystemTimePropertiesDomainIndex OBJECT-TYPE
+    SYNTAX          ClockDomainType
+    MAX-ACCESS      not-accessible
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the domain number used to create logical
+        group of PTP devices." 
+    ::= { cPtpClockSystemTimePropertiesEntry 1 }
+
+cPtpClockSystemTimePropertiesClockTypeIndex OBJECT-TYPE
+    SYNTAX          ClockType
+    MAX-ACCESS      not-accessible
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the clock type as defined in the textual
+        convention description." 
+    ::= { cPtpClockSystemTimePropertiesEntry 2 }
+
+cPtpClockSystemTimePropertiesInstanceIndex OBJECT-TYPE
+    SYNTAX          ClockInstanceType (0..255)
+    MAX-ACCESS      not-accessible
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the instance of the clock for this clock
+        type in the given domain." 
+    ::= { cPtpClockSystemTimePropertiesEntry 3 }
+
+cPtpClockSystemTimePropertiesClockSyntonized OBJECT-TYPE
+    SYNTAX          TruthValue
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies if slave device's ptp clock is in sync
+        with GM clock or not." 
+    ::= { cPtpClockSystemTimePropertiesEntry 4 }
+
+cPtpClockSystemTimePropertiesDomainSyntonized OBJECT-TYPE
+    SYNTAX          TruthValue
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies if slave device's ptp clock domain value
+        is in sync with GM clock or not." 
+    ::= { cPtpClockSystemTimePropertiesEntry 5 }
+
+cPtpClockSystemTimePropertiesFrequencyOffset OBJECT-TYPE
+    SYNTAX          Integer32
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the timeproperties value of frequency
+        offset." 
+    ::= { cPtpClockSystemTimePropertiesEntry 6 }
+ 
+
 
 END
+
+
