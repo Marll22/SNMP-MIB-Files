@@ -27,7 +27,7 @@ SNMP identification notes for ServiceNow Discovery. MIB modules named below are 
 - Waveserver firmware OID: `cwsSoftwareStatusActiveVersion` column `1.3.6.1.4.1.1271.3.4.14.3.1.5`. LibreNMS reads instance `.0`.
 - Waveserver serial OID: LibreNMS Waveserver discovery does not name a private serial object. Probe ENTITY-MIB `entPhysicalSerialNum` `1.3.6.1.2.1.47.1.1.1.1.11` when the chassis populates it.
 - 6500 RLS sysObjectID: LibreNMS matches `1.3.6.1.4.1.1271.1.2.12`.
-- 6500 RLS firmware OID: LibreNMS reads `CIENA-PRO-SOFTWARE-MIB::cienaProSoftwareRunningVersion.0`. The stored `CIENA-SMI` does not define `cienaPro`, and `OID/C/Ciena/OIDS.csv` does not contain that module, so the numeric firmware OID was not resolved from the committed files.
+- 6500 RLS firmware OID: LibreNMS reads `CIENA-PRO-SOFTWARE-MIB::cienaProSoftwareRunningVersion.0`. `snmptranslate` resolved that instance as `1.3.6.1.4.1.1271.30.2.1.13.0` after loading the LibreNMS `CIENA-SMI`, which defines `cienaPro` as `{ ciena 30 }`. The stored `CIENA-SMI` still omits that parent arc, so the committed Ciena files were not changed.
 - Ciena SAOS sysObjectID: LibreNMS matches `1.3.6.1.4.1.562.68.11` or a sysDescr containing `Version saos-`. PEN 562 is the former Nortel enterprise number used by SAOS, not PEN 1271.
 - Notes: Waveserver, RLS, and SAOS modules are already stored under `C/Ciena`.
 - Source: https://github.com/librenms/librenms/blob/master/resources/definitions/os_detection/ciena-waveserver.yaml
@@ -54,6 +54,7 @@ SNMP identification notes for ServiceNow Discovery. MIB modules named below are 
 - Infinera DTN PEN: 21296. Chassis serial `chassisInstalledSerialNumber` `1.3.6.1.4.1.21296.2.2.2.1.13.1.1.5`.
 - Groove sysObjectID: LibreNMS matches `1.3.6.1.4.1.42229.1.2`. A second rule matches net-snmp sysObjectID `1.3.6.1.4.1.8072.3.2.10` only when `softwareloadSwloadProduct.1` contains `Groove`. Product object `1.3.6.1.4.1.42229.1.2.9.2.1.1.5`. PEN 42229 is IANA Nokia, formerly Coriant R&D GmbH.
 - Infinera PON sysObjectID: LibreNMS matches regex `^.1.3.6.1.4.1.42229$`.
+- Infinera PON firmware OID: LibreNMS reads `1.3.6.1.4.1.42229.1801.3.4.0`. PON discovery does not name a serial object.
 - XTM sysObjectID: LibreNMS matches prefix `1.3.6.1.4.1.8708`. IANA currently lists 8708 as Nokia, formerly Lumentis AB. LibreNMS labels the OS Infinera XTM.
 - XTM model OID: LibreNMS hardware discovery reads `invPhysDescr.100000000` `1.3.6.1.4.1.8708.2.3.2.1.1.1.2.100000000`.
 - XTM serial OID: `invPhysSerialNum` column `1.3.6.1.4.1.8708.2.3.2.1.1.1.11`.

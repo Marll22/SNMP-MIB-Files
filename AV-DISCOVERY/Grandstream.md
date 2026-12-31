@@ -10,17 +10,19 @@ SNMP identification notes for ServiceNow Discovery. Every OID below is taken fro
 ## GXW42XX gateways
 
 - PEN: 42397
-- sysObjectID: not published in the sources checked
-- sysDescr pattern: not published in the sources checked
+- sysObjectID: LibreNMS matches net-snmp `1.3.6.1.4.1.8072.3.2.10` only when sysDescr starts with `Linux GXW` and a digit.
+- sysDescr pattern: `Linux GXW` followed by a digit.
 - Model OID: not published as a dedicated model object. Product nodes include `gxw4216` `1.3.6.1.4.1.42397.1.1.16`, `gxw4224` `.1.1.24`, `gxw4232` `.1.1.32`, `gxw4248` `.1.1.48`, and `gxw4296` `.1.1.96`.
-- Serial OID: not published in the GXW MIB. `partNo` is `1.3.6.1.4.1.42397.1.1.1`.
-- Firmware OID: firmware group `1.3.6.1.4.1.42397.1.1.3`
+- Serial OID: the GXW MIB does not define a separate serial object. LibreNMS reads `partNo.0.0`. The stored index records `partNo` `1.3.6.1.4.1.42397.1.1.1`.
+- Firmware OID: LibreNMS combines `versionCore` `1.3.6.1.4.1.42397.1.1.3.2` and `versionBase` `1.3.6.1.4.1.42397.1.1.3.3`.
 - MAC OID: not published in the sources checked
 - Other useful OIDs: hook status under `1.3.6.1.4.1.42397.1.1.2.1`
 - SNMP versions: Grandstream SNMP guide lists v1, v2, and v3 for GXW42XX firmware 1.0.5.5 or higher. Set is not supported.
 - Notes: The SNMP guide says product MIBs are obtained by opening a Grandstream support ticket. The repository already contains `GS-GXW42XX-MIB.mib`.
 - Source: https://documentation.grandstream.com/knowledge-base/snmp-guide/
 - Source: `G/Grandstream Networks/GS-GXW42XX-MIB.mib`
+- Source: https://github.com/librenms/librenms/blob/master/resources/definitions/os_detection/grandstream-gxw.yaml
+- Notes follow-up: Pull request #14 updates the Grandstream OID index, so this branch did not change that index.
 
 ## GWN access points and switches
 

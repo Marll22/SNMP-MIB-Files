@@ -4,7 +4,7 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 
 ## Taurus UCX HC40 and related Taurus devices with SNMP firmware
 
-- PEN: 66014
+- PEN: 66014, Lightware Zrt. IANA lists 60652 as LibreNMS, not Lightware.
 - sysObjectID: not published in the sources checked
 - sysDescr pattern: not published in the sources checked
 - Model OID: not published in the sources checked

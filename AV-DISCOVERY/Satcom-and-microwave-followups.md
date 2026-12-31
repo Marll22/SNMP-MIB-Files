@@ -56,6 +56,7 @@ SNMP identification notes for ServiceNow Discovery. Empty cells mean the checked
 
 - PEN: 7262
 - Serial OID: Horizon Compact Plus `hzCpUnitSerialNo` `1.3.6.1.4.1.7262.2.5.1.3.1.2`. Harmony `mwrUnitSerialNo` `1.3.6.1.4.1.7262.4.5.2.4.1.3`. Both are already indexed from the stored modules under `D/DragonWave`.
+- Horizon Compact, Duo, and Quantum sysObjectIDs and serial OIDs are recorded in `AV-DISCOVERY/DragonWave-Volius-XKL-GWD-venue.md`.
 - Notes: The repository already stores the DragonWave MIB set and OID index. This pass confirmed the public support article files were not needed because the modules are already present.
 - Source: OID/D/DragonWave/OIDS.csv
 - Source: https://mibs.librenms.org/object/dragonwave/DRAGONWAVE-HCP-MIB/hzCpUnitSerialNo/

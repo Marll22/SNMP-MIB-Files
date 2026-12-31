@@ -11,7 +11,7 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - Serial OID: not published in the sources checked
 - Firmware OID: not published in the sources checked
 - MAC OID: not published in the sources checked
-- Other useful OIDs: manuals say the Installation and Documentation CD contains SNMP MIB files for each device type. The public ConvergePro BetaCD mirror at pdf.textfiles.com did not contain `.mib` files. The nested G-Ware, RAV-Ware, and tabletop software zips also had no MIB filenames. The former clearone.com all-documents zip URL now returns the ClearOne closure page and HTTP 404 for the zip.
+- Other useful OIDs: manuals say the Installation and Documentation CD contains SNMP MIB files for each device type. The public ConvergePro BetaCD mirror at pdf.textfiles.com did not contain `.mib` files. The nested G-Ware, RAV-Ware, and tabletop software zips also had no MIB filenames. The former clearone.com all-documents zip URL now returns the ClearOne closure page and HTTP 404 for the zip. A recheck of `https://www.clearone.com/all-documents-zip-file` on 2026-12-31 again returned HTTP 404.
 - SNMP versions: SNMPv2C, according to the CONVERGE Pro SNMP test guide summary
 - Notes: The serial command guide says the default SNMP read community is `public` and the default write community is `private`. A Control Master unit handles SNMP for the site. Slave units report events to the Control Master. Traps mentioned in the test-guide summary include reboot, call active/inactive, safety mute, DSP errors, and firmware upload.
 - Sources: CONVERGE Pro manuals; https://www.manuallib.com/file/clearone-880-application-note/ ; ClearOne serial command excerpts for SNMPREADCOMM and SNMPWRITECOMM

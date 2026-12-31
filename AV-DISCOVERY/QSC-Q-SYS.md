@@ -11,7 +11,7 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Serial OID: `1.3.6.1.4.1.1536.1.1.1` (`serialNumber`)
 - Firmware OID: `1.3.6.1.4.1.1536.1.1.2.1` (`firmwareMajorVersion`), with minor and build beside it
 - MAC OID: not published in the sources checked
-- Other useful OIDs: amplifier status table under the DPM monitor branch. Full index is `OID/Q/QSC/OIDS.csv`.
+- Other useful OIDs: the stored index records `deviceMonitorAmpStatusTable` `1.3.6.1.4.1.1536.1.2.2.2.3`. Amp model column `asAmpID` is `1.3.6.1.4.1.1536.1.2.2.2.3.1.4`. The CXD user manual shows the amplifier serial on the Amp ID screen and does not publish a separate CXD SNMP serial OID. Full index is `OID/Q/QSC/OIDS.csv`.
 - SNMP versions: not published as a version list in the MIB file checked
 - Notes: Public download `https://www.qsys.com/resource-files/productresources/dn/dpm/q_dn_dpm_managementinformationbase.mib` is the older `qscAudio.mib` revision. The repository copy already imports `NOTIFICATION-TYPE` and is the copy kept. The public download omits that import.
 - Source: https://www.qsys.com/resource-files/productresources/dn/dpm/q_dn_dpm_managementinformationbase.mib
