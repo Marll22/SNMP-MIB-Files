@@ -71,10 +71,10 @@ into the corresponding manufacturer `OIDS.csv` files.
 
 ## Coverage
 
-- Manufacturers covered: **1365**
-- OID rows written (including enterprise roots): **2693288**
-- Unique numeric OIDs: **2457076**
-- MIB files processed: **22095**
+- Manufacturers covered: **1367**
+- OID rows written (including enterprise roots): **2694676**
+- Unique numeric OIDs: **2458456**
+- MIB files processed: **22100**
 - IANA PEN records: **68250**
 - Web-documented OID rows (`kind=web-documented`): **15042**
 
@@ -106,4 +106,4 @@ into the corresponding manufacturer `OIDS.csv` files.
 | 22 | [Fujitsu](F/Fujitsu/) | 18954 |
 | 23 | [DPS Telecom](D/DPS Telecom/) | 18641 |
 | 24 | [Dell](D/Dell/) | 18078 |
-| 25 | [3Com](#/3Com/) | 17599 |
+| 25 | [Nautel](N/Nautel/) | 17799 |
