@@ -78,7 +78,7 @@ SNMP identification notes for ServiceNow Discovery. Every statement below is tak
 
 ## Screen Service and ElectroLink
 
-- Screen Service PEN: 21678. SSBT catalogues say transmitters include an SNMP server, SNMP is version 1 compliant, and MIB files are included on CD. The SDT 500UB ARK-1 manual table of contents lists an SNMP section and an ARK1 ATSC MIB browser figure. No public MIB file was retrieved.
+- Screen Service PEN: 21678. SSBT catalogues say transmitters include an SNMP server, SNMP is version 1 compliant, and MIB files are included on CD. The SDT ARK-1 ATSC manual names MIB files `SCREENSERVICE-SCB-BROADCASTING-MIB.my` and `ark1atsc_0_6.MY`, says SNMP versions 1 and 2 were tested, and prints the system OID `1.3.6.1.4.1.21678.186`. Serial is `ark1atsc_SystemInfoSerialNumber` `1.3.6.1.4.1.21678.186.1.8`. UC firmware is `ark1atsc_VersionUc` `1.3.6.1.4.1.21678.186.1.9.1`. The ARK-6 manual says SNMP versions 1 and v2c were tested and prints additional objects under `1.3.6.1.4.1.21678.303`. Printed OIDs were indexed. No public MIB file was retrieved.
 - ElectroLink PEN: 35401. Product pages say FM transmitters support remote control and monitoring via SNMP and web. The DataMiner connector uses SNMPv2 on port 161 and reads system name, version, MAC address, forward power, reflected power, and heat-sink temperature. Numeric OIDs were not printed. No public MIB file was retrieved.
 - Source: https://www.optelex.com/SSBT/sites/default/files/downloads/SSBT_ISDBT_2013_3Q.pdf
 - Source: https://www.manualslib.com/products/Screen-Service-Broadcasting-Technologies-Sdt-500ub-Ark-1-Atsc-8926879.html
@@ -91,6 +91,73 @@ SNMP identification notes for ServiceNow Discovery. Every statement below is tak
 - Notes: The Horizon NextGen manual says SNMP is enabled as standard, supports SNMPv1 and SNMPv2c, and ships a common company MIB plus a unit MIB with the firmware. Community Get and Community SET are configurable. Traps can be SNMPv1, SNMPv2c, or informs. The Ecreso FM manual says the SNMP Agent page downloads `mibs.zip`, which includes the Ecreso MIB and the IRT MIBs. No public APT MIB file was retrieved.
 - Source: https://broadmax.hu/wp-content/uploads/2016/07/APT_IP_Codec_manual.pdf
 - Source: https://www.crownbroadcast.com/wp-content/uploads/2021/02/Ecreso-750-2000-manual_1.6_en.pdf
+
+## Plisch, Syes, and Comark
+
+- Plisch PEN: 6902. S5K release notes document private MIB updates, SNMPv3 from firmware 3125, and MIB download from the device. `https://dl.plisch.com/` did not return a public directory listing in this pass. No public MIB file was retrieved.
+- Syes: PCM and SLIM datasheets say SNMP v2c and v3 are provided. The DataMiner SILM5 connector uses SNMPv3 on port 161 and reads system name, description, and object ID. Numeric private OIDs were not printed. No Syes PEN was found in the IANA file search.
+- Comark: E-Compact manuals say the SNMP page downloads `CMLinearMIB.zip`. Defaults shown are read community public, write community private, SNMP v2c, port 161. Hitachi Kokusai / Kokusai Denki PEN 3347 is already indexed. No public Comark MIB file was retrieved.
+- Source: https://dl.plisch.com/release_hist_S5K_en.txt
+- Source: https://syes.eu/wp-content/uploads/04.300W-DAB-TRANSMITTER.pdf
+- Source: https://docs.dataminer.services/connector/doc/SYes_SILM5-03_DAB_TX-PCM_VHF_Transmitter_Technical.html
+- Source: https://fccid.io/m/500fa0154ab9d6cb747c6c8961c7fb00e4cdea4f70f8284bbc773ffdca903eff.pdf
+
+## Stagetec NEXUS XCI
+
+- PEN: 40085, Stage Tec GmbH
+- Firmware OID: Companion maps `projectRevision` to `1.3.6.1.4.1.40085.1.1.1.1.2`. The Companion help text calls `projectRevision` the firmware revision.
+- Other useful OIDs: `projectName` `1.3.6.1.4.1.40085.1.1.1.1.1`, `moduleVersion` `1.3.6.1.4.1.40085.1.1.1.3.1.4`, base-device `cpuTemperature` column `1.3.6.1.4.1.40085.1.1.1.2.1.7`.
+- SNMP versions: NEXUS manual says SNMPv1/v2c. Objects are read-only. Agent port is normally 161.
+- Notes: The manual says NEXUS objects start at `1.3.6.1.4.1.40085.1.1` and that `matrix5.mib` is supplied by Stagetec. The public downloads page does not list the MIB. The MIT-licensed Companion module publishes the OID map used here. The MIB file was not retrieved.
+- Source: https://www.stagetec.com/fileadmin/user_upload/stagetec/content/Datasheets/NEXUS_modular_-_Operators_Manual_-_V_5.7__1_.pdf
+- Source: https://github.com/bitfocus/companion-module-stagetec-xci/blob/main/src/mib.ts
+- Source: https://bitfocus.io/connections/stagetec-xci
+
+## Lynx DATV
+
+- Notes: The GPL-licensed `LYNX-MIB.txt` passed `smilint -l 3`. The MIB comment says objects sit on Net-SNMP experimental branch `1.3.6.1.4.1.8072.9999` until the project has its own IANA PEN. `lynx` is `{ netSnmpExperimental 1 }`. Transmit frequency is `lynxTxFrequency` `1.3.6.1.4.1.8072.9999.1.1.6`. The Deck README says SNMP is read-only v2c with community `lynx`. The MIB file was not committed because it uses the net-snmp experimental enterprise branch rather than a PEN assigned to this project. LYNX Technik AG PEN 14755 is a different organization.
+- Source: https://github.com/G8YTZ/Lynx-DATV-Tx/blob/main/mibs/LYNX-MIB.txt
+- Source: https://github.com/G8YTZ/lynx-deck
+
+## Pebble Beach Systems
+
+- PEN: 37104, Pebble Beach System Ltd
+- Notes: The DataMiner Pebble Beach EMS connector used SNMP on port 161 with default communities public and private in versions before 2.1.0.x. Version 2.1.0.x notes say SNMP support was decommissioned and the connector uses HTTP only. No public MIB file or published sysObjectID was found.
+- Source: https://catalog.dataminer.services/details/4e981957-aad5-4312-b956-54302a9e8745
+- Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
+
+## Florical Systems
+
+- PEN: 22429, Florical Systems, Inc.
+- Notes: oidref records the enterprise root created 2005-02-18. No public Florical MIB or published product OID was found.
+- Source: http://oidref.com/1.3.6.1.4.1.22429
+- Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
+
+## ENCO Systems
+
+- PEN: 37490, ENCO Systems, Inc.
+- Notes: The DAD user manual checked does not mention SNMP. No public ENCO MIB was found.
+- Source: https://ncmhub.org/wp-content/uploads/2017/08/ENCO-DAD-Radio-Automation-Software-Manual.pdf
+- Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
+
+## Crispin
+
+- Notes: No Crispin Corporation PEN was found in the IANA enterprise-numbers file. The only IANA contact named Crispin is unrelated. No public Crispin MIB was found.
+- Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
+- Source: https://www.crispincorp.com/products/playout/webrpx/
+
+## WideOrbit
+
+- Notes: No WideOrbit PEN was found in the IANA enterprise-numbers file. WideOrbit integration documentation describes a REST data API. No public WideOrbit MIB was found.
+- Source: https://go.wideorbit.com/rs/452-FEE-166/images/wo-traffic-data-api-guide.pdf
+- Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
+
+## Trilogy Gemini
+
+- PEN: 32161, Trilogy Communications Ltd
+- Notes: The Gemini implementation guide documents SNMPv2 status and optional traps, and says the MIB is available from Trilogy Technical Support. The guide lists named status parameters without numeric OIDs. No public Gemini MIB was found. Clear-Com PEN 42656 is a separate registration.
+- Source: https://clearcom.com/DownloadCenter/manuals/Trilogy/Trilogy_Gemini_UserGuide-70090620v3.4a.pdf
+- Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
 
 ## ServiceNow use
 

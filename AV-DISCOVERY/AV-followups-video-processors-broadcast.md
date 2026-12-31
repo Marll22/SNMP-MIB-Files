@@ -21,11 +21,15 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - No public Spyder MIB or Spyder sysObjectID was found. Christie projector identification remains in `Christie.md`. Christie Velvet LED MIBs are tracked in pull request #14.
 - Source: https://www.iana.org/assignments/enterprise-numbers/
 
-## tvONE CORIOmaster
+## tvONE CORIOmaster and CALICO PRO
 
 - PEN: 63283
-- The CORIOmaster API documents REST, WebSocket, and CLI on TCP 10001. SNMP is not listed.
+- The CORIOmaster API documents REST, WebSocket, and CLI on TCP 10001. SNMP is not listed in that command guide.
+- CALICO PRO firmware v1.3.0.8 release notes add SNMP support. The CALICO PRO user guide says SNMP is read-only, uses a community string, and that Settings > System Services > SNMP downloads the MIB from the unit. The command guide shows default community `public`, agent port 161, and manager port 162. SNMP is disabled by default. No public CALICO MIB file was found.
 - Source: https://api.tvone.com/products/c3-series/c3-5xx/index.html
+- Source: https://help.tvone.com/products/c7-series/calicopro/Resources/Multimedia/CALICO%20PRO%20User%20Guide%20v1.5.1%20US.pdf
+- Source: https://api.tvone.com/products/c7-series/c7-pro-2200/tvONE%20CALICO%20PRO%20C7-PRO-2200%20Commands_current.pdf
+- Source: https://support.tvone.com/hc/en-us/article_attachments/31591615697042
 
 ## RGBlink
 
