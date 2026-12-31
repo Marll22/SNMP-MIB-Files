@@ -31,9 +31,11 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## FLIR
 
 - PEN: 34674
-- Notes: The Ariel CB-3102 guide documents SNMP v1, v2c, and v3, default communities public and private, and a Download MIB control. The specification table says SNMPv1/v2c/v3 MIB-II. The FC-Series AI guide says SNMP is disabled by default. FLIR says the G300a has no SNMP interface. A public camera MIB file was not retrieved.
+- Notes: The Ariel CB-3102 guide documents SNMP v1, v2c, and v3, default communities public and private, and a Download MIB control. The specification table says SNMPv1/v2c/v3 MIB-II. The FC-Series AI guide says SNMP is disabled by default. FLIR says the G300a has no SNMP interface. A public camera MIB file was not retrieved. The FH-Series R and Elara DX guides say SNMP is disabled by default and print default read community public, write community private, and trap community public.
 - Source: https://flir.netx.net/file/asset/12367/original/attachment
 - Source: https://www.flir.com/support-center/instruments2/does-the-flir-g300a-have-an-snmp-interface-for-receiving-health-information-from-the-camera/
+- Source: https://www.tester.co.uk/files/get/download/id/12267/flir-fh-series-r-multispectral-fixed-camera-user-manual.pdf
+- Source: https://www.pass-thermal.co.uk/files/get/download/id/12254/flir-elara-dx-series-multispectral-ptz-security-camera-user-manual.pdf
 
 ## Sony network cameras
 
