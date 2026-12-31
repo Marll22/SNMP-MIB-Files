@@ -72,11 +72,11 @@ into the corresponding manufacturer `OIDS.csv` files.
 ## Coverage
 
 - Manufacturers covered: **1434**
-- OID rows written (including enterprise roots): **2804726**
-- Unique numeric OIDs: **2546564**
-- MIB files processed: **22274**
+- OID rows written (including enterprise roots): **2832243**
+- Unique numeric OIDs: **2568405**
+- MIB files processed: **22306**
 - IANA PEN records: **68250**
-- Web-documented OID rows (`kind=web-documented`): **15955**
+- Web-documented OID rows (`kind=web-documented`): **15954**
 
 ## Top manufacturers by OID count
 
@@ -99,11 +99,11 @@ into the corresponding manufacturer `OIDS.csv` files.
 | 15 | [Juniper](J/Juniper/) | 28532 |
 | 16 | [ICR-OS](I/ICR-OS/) | 28005 |
 | 17 | [DASAN](D/DASAN/) | 27984 |
-| 18 | [Nokia](N/Nokia/) | 26490 |
-| 19 | [Edgecore](E/Edgecore/) | 25885 |
-| 20 | [ADVA](A/ADVA/) | 25709 |
-| 21 | [Teldat](T/Teldat/) | 24211 |
-| 22 | [UNIS](U/UNIS/) | 23306 |
-| 23 | [Fujitsu](F/Fujitsu/) | 18954 |
-| 24 | [DPS Telecom](D/DPS Telecom/) | 18641 |
-| 25 | [Dell](D/Dell/) | 18084 |
+| 18 | [EnGenius](E/EnGenius/) | 27301 |
+| 19 | [Nokia](N/Nokia/) | 26490 |
+| 20 | [Edgecore](E/Edgecore/) | 25885 |
+| 21 | [ADVA](A/ADVA/) | 25709 |
+| 22 | [Teldat](T/Teldat/) | 24211 |
+| 23 | [UNIS](U/UNIS/) | 23306 |
+| 24 | [Fujitsu](F/Fujitsu/) | 18954 |
+| 25 | [DPS Telecom](D/DPS Telecom/) | 18641 |
