@@ -72,23 +72,23 @@ into the corresponding manufacturer `OIDS.csv` files.
 ## Coverage
 
 - Manufacturers covered: **1436**
-- OID rows written (including enterprise roots): **2949529**
-- Unique numeric OIDs: **2675059**
+- OID rows written (including enterprise roots): **2949703**
+- Unique numeric OIDs: **2675225**
 - MIB files processed: **22409**
 - IANA PEN records: **68250**
-- Web-documented OID rows (`kind=web-documented`): **15538**
+- Web-documented OID rows (`kind=web-documented`): **15533**
 
 ## Top manufacturers by OID count
 
 | Rank | Manufacturer | OID rows |
 | ---: | --- | ---: |
 | 1 | [Crystal Vision](C/Crystal Vision/) | 323961 |
-| 2 | [Cisco](C/Cisco/) | 200327 |
+| 2 | [Cisco](C/Cisco/) | 200440 |
 | 3 | [HP](H/HP/) | 115955 |
 | 4 | [D-Link](D/D-Link/) | 106559 |
 | 5 | [IETF](I/IETF/) | 100048 |
 | 6 | [Nortel](N/Nortel/) | 99747 |
-| 7 | [Alcatel](A/Alcatel/) | 92746 |
+| 7 | [Alcatel](A/Alcatel/) | 92804 |
 | 8 | [Metaswitch](M/Metaswitch/) | 91994 |
 | 9 | [Huawei](H/Huawei/) | 79356 |
 | 10 | [LANCOM](L/LANCOM/) | 51265 |
@@ -101,7 +101,7 @@ into the corresponding manufacturer `OIDS.csv` files.
 | 17 | [ICR-OS](I/ICR-OS/) | 28005 |
 | 18 | [DASAN](D/DASAN/) | 27984 |
 | 19 | [EnGenius](E/EnGenius/) | 27301 |
-| 20 | [Nokia](N/Nokia/) | 26567 |
+| 20 | [Nokia](N/Nokia/) | 26744 |
 | 21 | [Edgecore](E/Edgecore/) | 26204 |
 | 22 | [Teldat](T/Teldat/) | 24211 |
 | 23 | [UNIS](U/UNIS/) | 23306 |
