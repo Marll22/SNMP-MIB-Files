@@ -25,3 +25,8 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
+
+## Prism 0x0
+
+- Notes: The Prism 0x0 Composer help page documents Ethernet control, ARC-WEB, and a published ASCII control protocol. The fetched page does not mention SNMP.
+- Source: https://composer-docs.symetrix.co/hardware/dsp-hardware/Prism_0x0_Hardware.html

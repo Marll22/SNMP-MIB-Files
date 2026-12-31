@@ -34,3 +34,8 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## ServiceNow use
 
 Do not assume Ashly devices answer SNMP.
+
+## ne8800, ne4800, and ne4400
+
+- Notes: The ne processor operating manual R-10 documents Ethernet, Protea software, and RS-232. The fetched manual text does not mention SNMP.
+- Source: https://ashly.com/wp-content/uploads/2018/05/Ne-Processors-R10.pdf

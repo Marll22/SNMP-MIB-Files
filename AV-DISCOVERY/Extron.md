@@ -66,3 +66,9 @@ Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID i
 - PEN: 18026
 - Notes: The VN-Matrix 250 series manual says the SNMP Community field is set to `public` by default. A numeric sysObjectID was not printed on the fetched excerpt.
 - Source: https://www.manualslib.com/manual/1546538/Extron-Electronics-Vn-Matrix-250-Series.html
+
+## DMP 128 Plus
+
+- PEN: 18026
+- Notes: User guide 68-2826-01 says SNMP Access default is Disabled. Resetting the read-only community prints `SnmpP*public`. The Object ID tables in that guide are SIS DSP object IDs, not SNMP OIDs.
+- Source: https://media.extron.com/public/download/files/userman/dmp_128_plus_68-2826-01_N.pdf

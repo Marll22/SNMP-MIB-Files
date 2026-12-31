@@ -19,3 +19,9 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## ServiceNow use
 
 Classify on the model OID or sysDescr after a walk confirms the device answers SNMPv3. Put serial, model, firmware, and MAC into the identification pattern. Do not assume a factory SNMPv3 user.
+
+## ControlSpace ESP and related processors
+
+- PEN: 6036
+- Notes: ControlSpace Serial Control Protocol v5.14.1 lists serial-over-Ethernet on TCP port 10055 for ESP-880 and related processors. The fetched protocol and ESP-880 installation guide texts do not mention SNMP. Do not use Videobar SNMPv3 OIDs for these processors.
+- Source: https://assets.boseprofessional.com/m/3f75dade2573b467/original/ControlSpace-Serial-Protocol-v5-14-1.pdf
