@@ -72,8 +72,8 @@ into the corresponding manufacturer `OIDS.csv` files.
 ## Coverage
 
 - Manufacturers covered: **1436**
-- OID rows written (including enterprise roots): **3441070**
-- Unique numeric OIDs: **3162637**
+- OID rows written (including enterprise roots): **3446366**
+- Unique numeric OIDs: **3167931**
 - MIB files processed: **22409**
 - IANA PEN records: **68250**
 - Web-documented OID rows (`kind=web-documented`): **14923**
@@ -96,14 +96,14 @@ into the corresponding manufacturer `OIDS.csv` files.
 | 12 | [H3C](H/H3C/) | 51824 |
 | 13 | [IBM](I/IBM/) | 50087 |
 | 14 | [ZyXEL](Z/ZyXEL/) | 37165 |
-| 15 | [Hirschmann](H/Hirschmann/) | 35924 |
+| 15 | [Hirschmann](H/Hirschmann/) | 36026 |
 | 16 | [ZTE](Z/ZTE/) | 35639 |
 | 17 | [Ekinops](E/Ekinops/) | 33624 |
 | 18 | [ALAXALA Networks](A/ALAXALA Networks/) | 32282 |
 | 19 | [Juniper](J/Juniper/) | 31455 |
 | 20 | [Edgecore](E/Edgecore/) | 30992 |
 | 21 | [ADVA](A/ADVA/) | 30981 |
-| 22 | [Nokia](N/Nokia/) | 29824 |
+| 22 | [Nokia](N/Nokia/) | 29828 |
 | 23 | [ICR-OS](I/ICR-OS/) | 28005 |
 | 24 | [DASAN](D/DASAN/) | 27984 |
 | 25 | [EnGenius](E/EnGenius/) | 27301 |
