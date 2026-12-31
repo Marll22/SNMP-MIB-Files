@@ -9,12 +9,13 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - sysDescr pattern: not published in the sources checked
 - Model OID: not published in the sources checked
 - Serial OID: not published in the sources checked
-- Firmware OID: not published in the sources checked
+- Firmware OID: danteDomainMgrVersion 1.3.6.1.4.1.31682.3.2.3.1.1
 - MAC OID: not published in the sources checked
 - Other useful OIDs: Repository MIBs AUDINATE-MIB and DANTEDOMAIN-MIB define the dante node at 1.3.6.1.4.1.31682.3. No public monitoring template for these MIBs was found in this pass.
 - SNMP versions: not published in the sources checked
-- Notes: Use the MIB objects already in A/Audinate. This pass did not find a public sysObjectID-to-model table.
+- Notes: Use the MIB objects already in A/Audinate. This pass did not find a public sysObjectID-to-model table. Audinate support says the public MIBs monitor DDM version, license, service status, and domain health. The stored Dante Domain Manager MIB does not define a device serial object.
 - Source: Repository A/Audinate MIBs
+- Source: https://support.getdante.com/hc/en-gb/articles/5508261991327-MIBs-for-SNMP-Integration
 
 ## ServiceNow use
 

@@ -24,6 +24,13 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - Source: https://www.avgear.com/products/ashly-ne24-24m-logic-16x4-network-protea-dsp-audio-matrix-processor
 - Source: https://monitoreverything.net/2020/06/18/monitoring-ashly-protea-amplifiers-with-zabbix/
 
+## FX series serial command
+
+- Serial command: the Ashly FX API documents `GET SYSTEM.DEVICE.SERIAL` on TCP 7621. The published example returns `2122023201X00031`.
+- Model and firmware commands: `SYSTEM.DEVICE.MODEL_NAME` and `SYSTEM.DEVICE.FIRMWARE`.
+- Notes: No Ashly SNMP serial OID was published in the sources checked.
+- Source: https://ashly.com/wp-content/uploads/2023/04/ashly_fx_series_api_protocol.pdf
+
 ## ServiceNow use
 
 Do not assume Ashly devices answer SNMP.
