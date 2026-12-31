@@ -36,8 +36,14 @@ Grass Valley USA holds PEN 4947. Miranda Technologies, later part of Grass Valle
 ## K2 and Karrera
 
 - PEN: 4947
-- Notes: Existing catalog notes still apply. K2 manuals name gvg-reg, gvg-element, and gvg-prod. The Karrera manual says switcher MIBs are available from Grass Valley Customer Support. Public copies were not retrieved in the earlier pass.
-- Source: https://wwwapps.grassvalley.com/manuals/k2_summit_v10.1.3/core/x-cc/content/topic/k2/spec/r_MIBK2ClientGrassValleySpec.html
+- Notes: K2 manuals name gvg-reg, gvg-element, gvg-prod, gvg-drs, gvg-tcm, and gvg-manclient. The Karrera manual says switcher MIBs are available from Grass Valley Customer Support. Public copies of those MIB files were not retrieved. The Grass Valley documentation host returned HTTP 403 to this environment. GitHub code search for GVG-REG returned no file.
+- Source: https://www.manualsdir.com/manuals/796140/grass-valley-k2-media-client-system-guide-v33.html?page=223
+
+## Trinix
+
+- PEN: 4947
+- Other useful OIDs: the Trinix v2.4.1 manual publishes gvgTtCfgIpAddress 1.3.6.1.4.1.4947.2.1.3.3.1.2 and gvgTtCfgEntryStatus 1.3.6.1.4.1.4947.2.1.3.3.1.4 in GVG-ELEMENT-MIB. It says at most five SNMP managers can be registered.
+- Source: https://www.manualsdir.com/manuals/796763/grass-valley-trinix-v241.html?page=221
 
 ## ServiceNow use
 
