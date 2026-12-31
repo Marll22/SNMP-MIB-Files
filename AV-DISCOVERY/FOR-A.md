@@ -47,10 +47,23 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - Firmware OID: fa95SoftVersion 1.3.6.1.4.1.20175.1.301.1.11
 - Other useful OIDs: fa95UnitName 1.3.6.1.4.1.20175.1.301.1.3; FPGA versions .1.12 through .1.14; software options under .1.100; slot A and slot B under .1.200.1 and .1.200.2; video process under .2.1; input select under .2.2.
 - SNMP versions: the operation manual says the FA-9500 uses SNMPv2C.
-- Notes: The manual says the MIB downloads from the unit as `for a-fa9500-mib.zip`, which unpacks to `for a-fa9500-mib.mib`. The vendor product page lists `FA-9500 MIB File` behind a login. The public manual prints the OID list. Read-only and read/write community names are configurable, up to 19 characters. Three trap destinations and trap community names are configurable. Unit fan and power traps are enabled by default. Video traps are disabled by default. The same manual prints the default web user name `fa9500` and password `foranetwork`. The FA-9520 manual excerpt uses the same unit-info prefix `1.3.6.1.4.1.20175.1.301.1`.
+- Notes: The manual says the MIB downloads from the unit as `for a-fa9500-mib.zip`, which unpacks to `for a-fa9500-mib.mib`. The vendor product page lists `FA-9500 MIB File` behind a login. The public manual prints the OID list. Read-only and read/write community names are configurable, up to 19 characters. Three trap destinations and trap community names are configurable. Unit fan and power traps are enabled by default. Video traps are disabled by default. The same manual prints the default web user name `fa9500` and password `foranetwork`. FA-9520 in FA-9500 mode uses the same unit-info prefix `1.3.6.1.4.1.20175.1.301.1`. FA-9520 mode uses a separate prefix, documented below.
 - Source: https://www.conferenceroomav.com/pdf/fa-9500-installation.pdf
 - Source: https://www.for-a.com/products/fa9500/
 - Source: https://www.manualslib.com/manual/1299114/For-A-Fa-9500.html
+
+## FA-9520
+
+- PEN: 20175
+- Model OID, FA-9520 mode: fa952ProductName 1.3.6.1.4.1.20175.1.307.1.1
+- Serial OID, FA-9520 mode: fa952SerialNumber 1.3.6.1.4.1.20175.1.307.1.4
+- Firmware OID, FA-9520 mode: fa952SoftVersion 1.3.6.1.4.1.20175.1.307.1.11
+- Other useful OIDs, FA-9520 mode: fa952UnitName 1.3.6.1.4.1.20175.1.307.1.3; FPGA versions .1.12 through .1.14; software options under .1.100; slots under .1.200.1 and .1.200.2.
+- FA-9500 mode: a separate FA-9520 manual excerpt uses fa95ProductName, fa95SerialNumber, and fa95SoftVersion under 1.3.6.1.4.1.20175.1.301.1.
+- SNMP versions: the FA-9520 operation manual says the unit uses SNMPv2C.
+- Notes: The manual says the MIB downloads from the unit. The vendor download page lists FA-9520 MIB files behind a login. Public copies of those MIB files were not retrieved.
+- Source: https://www.gravitymedia.com/wp-content/uploads/2022/04/FA9520-9520mode-E-E3R5-MCS.pdf
+- Source: https://www.for-a.com/product-resources/downloads/
 
 ## URC-4000
 
