@@ -72,8 +72,8 @@ into the corresponding manufacturer `OIDS.csv` files.
 ## Coverage
 
 - Manufacturers covered: **1436**
-- OID rows written (including enterprise roots): **2960073**
-- Unique numeric OIDs: **2685532**
+- OID rows written (including enterprise roots): **2960824**
+- Unique numeric OIDs: **2686282**
 - MIB files processed: **22409**
 - IANA PEN records: **68250**
 - Web-documented OID rows (`kind=web-documented`): **15412**
@@ -88,7 +88,7 @@ into the corresponding manufacturer `OIDS.csv` files.
 | 4 | [D-Link](D/D-Link/) | 106559 |
 | 5 | [IETF](I/IETF/) | 100070 |
 | 6 | [Nortel](N/Nortel/) | 99978 |
-| 7 | [Alcatel](A/Alcatel/) | 92804 |
+| 7 | [Alcatel](A/Alcatel/) | 93504 |
 | 8 | [Metaswitch](M/Metaswitch/) | 91994 |
 | 9 | [Huawei](H/Huawei/) | 79356 |
 | 10 | [LANCOM](L/LANCOM/) | 54590 |
@@ -101,7 +101,7 @@ into the corresponding manufacturer `OIDS.csv` files.
 | 17 | [ICR-OS](I/ICR-OS/) | 28005 |
 | 18 | [DASAN](D/DASAN/) | 27984 |
 | 19 | [EnGenius](E/EnGenius/) | 27301 |
-| 20 | [Nokia](N/Nokia/) | 26744 |
+| 20 | [Nokia](N/Nokia/) | 26784 |
 | 21 | [Edgecore](E/Edgecore/) | 26204 |
 | 22 | [Teldat](T/Teldat/) | 24211 |
 | 23 | [UNIS](U/UNIS/) | 23306 |
