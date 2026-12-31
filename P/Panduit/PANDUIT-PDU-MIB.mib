@@ -1,5 +1,5 @@
 -- ***********************************************************************
---   Copyright(C) 2025 Panduit
+--   Copyright(C) 2026 Panduit
 --   Panduit PDU SNMP MIB DEFINITIONS
 -- ***********************************************************************
 
@@ -9,6 +9,8 @@ PANDUIT-PDU-MIB DEFINITIONS ::= BEGIN
 IMPORTS
     TEXTUAL-CONVENTION, RowStatus, DisplayString, DateAndTime, AutonomousType, TruthValue, TimeStamp
 	FROM SNMPv2-TC
+    SnmpAdminString
+	FROM SNMP-FRAMEWORK-MIB
     MODULE-COMPLIANCE, OBJECT-GROUP, NOTIFICATION-GROUP
 	FROM SNMPv2-CONF
     Integer32, Unsigned32, enterprises, MODULE-IDENTITY, NOTIFICATION-TYPE, OBJECT-IDENTITY, OBJECT-TYPE
@@ -16,7 +18,7 @@ IMPORTS
     ;
 
 panduitPdu MODULE-IDENTITY
-    LAST-UPDATED "202503271200Z"  -- 27 March 2025
+    LAST-UPDATED "202606111200Z"  -- 11 June 2026
     ORGANIZATION "Panduit"
     CONTACT-INFO "Panduit
         Postal:     Panduit
@@ -28,6 +30,26 @@ panduitPdu MODULE-IDENTITY
         E-mail:     systemsupport@panduit.com"
     DESCRIPTION
         "Panduit PDU"
+
+    REVISION "202606111200Z"  -- 11 June 2026
+    DESCRIPTION
+                "Adding support for 18 breakers."
+
+    REVISION "202601301200Z"  -- 30 January 2026
+    DESCRIPTION
+                "Added more alarm descriptions"
+
+    REVISION "202601151200Z"  -- 15 January 2026
+    DESCRIPTION
+        "Added panduitSyslogAccess and panduit DatalogAccess"
+
+    REVISION "202512221200Z"  -- 22 December 2025
+    DESCRIPTION
+        "Include notInService as valid for panduitPduRowStatus"
+
+    REVISION "202510101200Z"  -- 10 October 2025
+    DESCRIPTION
+        "Correcting PduInputType description"
 
     REVISION "202503271200Z"  -- 27 March 2025
     DESCRIPTION
@@ -118,7 +140,7 @@ PduType ::= TEXTUAL-CONVENTION
 PduCordType ::= TEXTUAL-CONVENTION
     STATUS current
     DESCRIPTION "The cord type of PDU"
-    SYNTAX      INTEGER { nema515P(1), nema520P(2), nemaL520P(3), nemaL530P(4), nemaL620P(5), nemaL630P(6), cs8265C(7), iec603092PE6h16A(8), iec603092PE6h32A(9), iec603092PE6h63A(10), nemaL1530P(11), iec603093PE9h60A(12), cs8365C(13), iec603093PNE6h16A(14), iec603093PNE6h32A(15), iec603093PNE6h60A(16), l2130P(17) }
+    SYNTAX      INTEGER { nema515P(1), nema520P(2), nemaL520P(3), nemaL530P(4), nemaL620P(5), nemaL630P(6), cs8265C(7), iec603092PE6h16A(8), iec603092PE6h32A(9), iec603092PE6h63A(10), nemaL1530P(11), iec603093PE9h60A(12), cs8365C(13), iec603093PNE6h16A(14), iec603093PNE6h32A(15), iec603093PNE6h60A(16), l2130P(17), l2230P(18), iec60320C20(19), iec603093PNE6h125A(20) }
 
 PduRegion ::= TEXTUAL-CONVENTION
     STATUS current
@@ -233,7 +255,7 @@ PanduitCmnAlarmEntry ::= SEQUENCE {
         panduitCmnAlarmEntity                   AutonomousType,
         panduitCmnAlarmDescr                    AutonomousType,
         panduitCmnAlarmSeverity                 AlarmSeverityLevel,
-        panduitCmnAlarmText                     DisplayString,
+        panduitCmnAlarmText                     SnmpAdminString,
         panduitCmnAlarmTime                     TimeStamp
     }
 
@@ -266,7 +288,7 @@ panduitCmnAlarmSeverity OBJECT-TYPE
     ::= { panduitCmnAlarmEntry 4 }
 
 panduitCmnAlarmText OBJECT-TYPE
-    SYNTAX      DisplayString
+    SYNTAX      SnmpAdminString
     MAX-ACCESS read-only
     STATUS current
     DESCRIPTION "Additional text regarding the alarm"
@@ -431,6 +453,25 @@ panduitCmnAlarmOutputActivePower OBJECT-IDENTITY
     DESCRIPTION
         "The entity is reporting the output active power is out of range."
     ::= { panduitCmnAlarmDescriptions  25 }
+
+panduitCmnAlarmSyslogAccess OBJECT-IDENTITY
+    STATUS     current
+    DESCRIPTION
+        "Event log has been accessed."
+    ::= { panduitCmnAlarmDescriptions  26 }
+
+panduitCmnAlarmDatalogAccess OBJECT-IDENTITY
+    STATUS     current
+    DESCRIPTION
+        "Data log has been accessed."
+    ::= { panduitCmnAlarmDescriptions  27 }
+
+panduitCmnAlarmDeviceReplaced OBJECT-IDENTITY
+    STATUS     current
+    DESCRIPTION
+        "Device replaced: old device removed, new device added."
+    ::= { panduitCmnAlarmDescriptions  28 }
+
 --
 -- End Descriptions
 --
@@ -829,15 +870,16 @@ panduitPduOutletCount OBJECT-TYPE
      ::= { panduitPduIdentEntry 19 }
 
 panduitPduRowStatus OBJECT-TYPE
-    SYNTAX RowStatus { active(1), destroy(6) }
+    SYNTAX RowStatus { active(1), notInService(2), destroy(6) }
     MAX-ACCESS read-write
     STATUS current
     DESCRIPTION "The RowStatus is used to manage the deletion
         of rows in the table for PDUs that
         no longer exist. If the PDU is still detected
-        by the system, the row cannot be deleted. Rows
+        by the system, the row cannot be deleted. The
+        PDU must be in the notInService state to be deleted. Rows
         cannot be created via the MIB. They can only be created
-        by when a PDU is detected by the system"
+        when a PDU is detected by the system"
     ::= { panduitPduIdentEntry 20 }
 
 -- ***********************************************************************
@@ -906,7 +948,7 @@ panduitPduInputType OBJECT-TYPE
     MAX-ACCESS read-only
     STATUS current
     DESCRIPTION
-        "The input type of the PDU. singlePhase(0), delta(1), wye(2)"
+        "The input type of the PDU. singlePhase(1), delta(2), wye(3)"
     ::= { panduitPduInputIdentEntry 1 }
 
 panduitPduInputRating OBJECT-TYPE
@@ -1817,7 +1859,7 @@ PanduitPduGroupIdentEntry ::= SEQUENCE {
     }
 
 panduitPduGroupIndex OBJECT-TYPE
-    SYNTAX Integer32 (1..15)
+    SYNTAX Integer32 (1..18)
     MAX-ACCESS not-accessible
     STATUS current
     DESCRIPTION
@@ -3373,7 +3415,7 @@ AnalogThreshold ::= TEXTUAL-CONVENTION
 ContactState ::= TEXTUAL-CONVENTION
     STATUS      current
     DESCRIPTION "Contact sensor state."
-    SYNTAX      INTEGER { open(1), close(2) }
+    SYNTAX      INTEGER { open(1), closed(2) }
 
 WaterContactState ::= TEXTUAL-CONVENTION
     STATUS      current
@@ -4089,7 +4131,7 @@ panduitDoorSensorValue OBJECT-TYPE
     MAX-ACCESS read-only
     STATUS current
     DESCRIPTION
-        "The sensor sensor value. open(1) or close(2)"
+        "The sensor sensor value. open(1) or closed(2)"
     ::= { panduitSensorDoorEntry 5 }
 
 panduitDoorSensorRowStatus OBJECT-TYPE
@@ -4195,7 +4237,7 @@ panduitContactSensorValue OBJECT-TYPE
     MAX-ACCESS read-only
     STATUS current
     DESCRIPTION
-        "The sensor sensor value. open(1) or close(2)"
+        "The sensor sensor value. open(1) or closed(2)"
     ::= { panduitSensorContactEntry 5 }
 
 panduitContactSensorRowStatus OBJECT-TYPE
