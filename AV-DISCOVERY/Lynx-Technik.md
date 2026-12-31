@@ -21,3 +21,10 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## ServiceNow use
 
 Do not load the restricted MIB files from this repository. Use the indexed server-status OIDs only after a walk confirms the APPolo server implements them.
+
+## RCT 5023-G server option
+
+- PEN: 14755
+- SNMP versions: the RCT 5023-G reference manual revision 1.4 says the server option supports SNMPv2 GET, SET, WALK, and traps.
+- Notes: The manual says default read community is `public` and default write community is `private`, and that those strings can be changed with `SNMP_COMMUNITY_READ` and `SNMP_COMMUNITY_WRITE`. Trap targets are IP addresses separated by a colon. The public MIB directory still lists 2234 files. MIB files were not committed because the headers forbid copying.
+- Source: https://lynx-technik.com/wp-content/uploads/2025/01/LYNX_RCT5023-G_Manual_Rev1.4.pdf

@@ -56,3 +56,15 @@ Classify 7800 frame controllers with the sourced sysObjectID prefixes. Use the e
 - Notes: The MVP user's guide documents SNMP trap destination setup and does not print numeric OIDs. DataMiner connector defaults of public and private are connector defaults. No public MViP MIB file was retrieved.
 - Source: https://docs.dataminer.services/connector/doc/Evertz_MViP.html
 - Source: https://evertz.com/resources/manuals/?id=604
+
+## 500FC VistaLINK frame controller
+
+- PEN: 6827
+- Notes: The 500FC manual says the card is the SNMP gateway for VistaLINK cards in a 500FR frame and belongs in slot 1. Factory default read-only community is `public` and factory default read-write community is `private`. Trap setup accepts a maximum of five destination IP addresses. The manual names frame status, card insertion and removal counters, and the 500FC software version, and does not print numeric OIDs.
+- Source: https://evertz.com/resources/manuals/?id=24
+
+## 570ITXE-HW-P60
+
+- PEN: 6827
+- Notes: The DataMiner connector polls SNMP on port 161 and displays product serial number, MAC address, and temperature. Numeric OIDs were not printed. Connector defaults of public and private are connector defaults.
+- Source: https://docs.dataminer.services/connector/doc/Evertz_570ITXE-HW-P60.html

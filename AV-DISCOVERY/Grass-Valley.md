@@ -29,10 +29,11 @@ Grass Valley USA holds PEN 4947. Miranda Technologies, later part of Grass Valle
 - Firmware OID: not published in the sources checked
 - MAC OID: not published in the sources checked
 - Other useful OIDs: the iControl 6.02 manual documents the GSM alarm status poll form `1.3.6.1.4.1.3872.11.1.1.6.deviceID.slotID.statusIndex`. The example freeze-detect poll is `1.3.6.1.4.1.3872.11.1.1.6.12.9.100075`, returning normal(10000). deviceID and slotID are assigned by the application server and frame, so they are not fixed discovery identifiers.
-- SNMP versions: the manual documents an SNMP agent and optional SNMPv3 user profiles. It does not state a default community.
+- SNMP versions: the manual documents an SNMP agent and optional SNMPv3 user profiles. The GSM SNMP agent configuration page says the Community box default is `public`.
 - Notes: The manuals say GSM-MIB.mib and MIRANDA-MIB.mib are available from Grass Valley technical support. Public copies were not retrieved.
 - Source: https://www.manualsdir.com/manuals/795986/grass-valley-icontrol-v602.html?page=427
 - Source: https://www.manualsdir.com/manuals/795986/grass-valley-icontrol-v602.html?page=432
+- Source: https://www.manualsdir.com/manuals/795986/grass-valley-icontrol-v602.html?page=422
 
 ## K2 and Karrera
 
@@ -89,3 +90,10 @@ Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID i
 - PEN: 4947. The iControl guide names Trilogy-MentorXL-MIB. IANA 32161 is Trilogy Communications Ltd.
 - Notes: The 2019 iControl supported-device guide names HOST-RESOURCES-MIB and Trilogy-MentorXL-MIB. Plug-in defaults printed by the guide are read community public, write community public, and poll interval 10 seconds. Numeric OIDs were not printed. No public Trilogy-MentorXL-MIB was retrieved.
 - Source: https://device.report/m/0af677b649dd3a66e8e77b59169533bc9df794985ecb6a64a88fdb82715d256c
+
+## GeckoFlex 8900NET
+
+- PEN: 4947
+- Notes: The 8900NET v4.4.0 manual says modular MIB files are on `ftp://ftp.grassvalley.com/modular/MIB`. A listing of that FTP path from this environment failed. The 8972PX manual says MIB version 2.0.0 is required with 8900NET software 4.2.0 or later. Numeric OIDs were not printed.
+- Source: https://www.manualsdir.com/manuals/795688/grass-valley-8900net-v440.html?page=33
+- Source: https://www.manualsdir.com/manuals/795748/grass-valley-8972px.html?page=79

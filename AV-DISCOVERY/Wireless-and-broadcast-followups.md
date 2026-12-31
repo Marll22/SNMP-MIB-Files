@@ -33,7 +33,7 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 
 - PEN: 29693
 - sysObjectID: a LibreNMS community post used 1.3.6.1.4.1.29693.1.9223 for a Cobalt 9223 setup. That value is a user report, not a vendor MIB statement.
-- Notes: Cobalt openGear and 9223 manuals say the Admin page downloads a MIB zip that includes the unit MIBs plus Ross Video and openGear MIBs. Frame SNMP is a licensed option on the network controller and uses SNMP v1 or v2c on port 161. A public Cobalt MIB file was not retrieved. Ross Video openGear MIBs are already stored under `R/Ross Video`.
+- Notes: Cobalt openGear and 9223 manuals say the Admin page downloads a MIB zip that includes the unit MIBs plus Ross Video and openGear MIBs. Frame SNMP is a licensed option on the network controller and uses SNMP v1 or v2c on port 161. The 8310 manual says the license is requested with the 8-character hardware ID. Pull request #14 stores Cobalt MIB files, including `cobaltHPFBoardSerial` `1.3.6.1.4.1.29693.2.1.2.1.8`. This branch did not copy those files. Ross Video openGear MIBs are already stored under `R/Ross Video`.
 - Source: https://cobaltdigital.com/wp-content/uploads/2025/02/9223-9223-SA-BBG-1123-ENC-OM_V3.2.0_2.pdf
 - Source: https://community.librenms.org/t/snmp-os-mibs/11354
 - Source: https://documentation.rossvideo.com/files/Manuals/Signal%20Processing/openGear/MFC_OG3.pdf
