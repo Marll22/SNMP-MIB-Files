@@ -184,3 +184,50 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - Notes: The Entra Legacy QAM Adapter datasheet lists SNMP MIBs and traps. No public Vecima MIB file was retrieved.
 - Source: https://vecima.com/broadband-access/legacy-qam-adapter/
 - Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
+
+## Scientific Atlanta / Cisco PowerVu
+
+- PEN: 1429. IANA assigns 1429 to Scientific-Atlanta, Inc.
+- sysObjectID: LibreNMS Cisco satellite receiver detection uses `1.3.6.1.4.1.1429.2.2.6.5`.
+- Model OID: `boardID` `1.3.6.1.4.1.1429.2.2.5.7.2.1.1.3`
+- Serial OID: `boardSerialNum` `1.3.6.1.4.1.1429.2.2.5.7.2.1.1.6`. LibreNMS discovery uses `1.3.6.1.4.1.1429.2.2.5.42.2.1.1.6.1`.
+- Firmware OID: `swVersion` `1.3.6.1.4.1.1429.2.2.5.7.2.3.1.5`. LibreNMS version OID is `1.3.6.1.4.1.1429.2.2.5.1.1.1.0`.
+- Other useful OIDs: hardware `1.3.6.1.4.1.1429.2.2.5.1.1.4.0`
+- Notes: The D9850 datasheet lists SNMP for setup, control, and monitoring. Stored modules under `C/Cisco/` include `CISCO-DMN-DSG-ROOT-MIB`, `CISCO-DMN-DSG-ABOUT-MIB`, tuning, diagnostics, and related DSG modules. The ABOUT serial and software columns were resolved from those stored modules and added to the Scientific Atlanta OID index. Cisco community posts say later D98xx platform and feature MIBs were distributed through a Cisco file exchange that later broke. Those product MIBs were not retrieved.
+- Source: https://satellitedish.com/d-9850.pdf
+- Source: C/Cisco/CISCO-DMN-DSG-ABOUT-MIB.mib
+
+## Concurrent MediaHawk
+
+- PEN in the stored MIB: 1457. IANA currently assigns 1457 to CyberGuard Corporation. The stored `MEDIAHAWK-MIB` names `concurrentComputerCorporation` at enterprises 1457. IANA 136 is Concurrent Computer Corporation.
+- Other useful OIDs: `mediaHawkVideoServer` `1.3.6.1.4.1.1457.1`. Video name `mhvsVPVideoName` `1.3.6.1.4.1.1457.1.2.1.2.1.2`.
+- SNMP versions: DataMiner Mediahawk 4500 connector uses SNMPv2.
+- Default community: read `public`, write `private`. Port 161.
+- Notes: `M/Mediahawk/MEDIAHAWK-MIB.mib` and its OID index are already in the repository. The stored MIB does not name a chassis serial object.
+- Source: https://docs.dataminer.services/connector/doc/Concurrent_Mediahawk_4500.html
+- Source: M/Mediahawk/MEDIAHAWK-MIB.mib
+
+## Triax TDX
+
+- PEN: 41359. The Triax SNMP document says 41359 is the IANA number registered to Triax. IANA assigns 41359 to Triax AS.
+- Other useful OIDs: HeadEnd `1.3.6.1.4.1.41359.1`. TDX `1.3.6.1.4.1.41359.1.4`. `tdxSystemMIB` `1.3.6.1.4.1.41359.1.4.1`. Event MIB `1.3.6.1.4.1.41359.1.2`. The SNMP document lists `triaxInputOKTrap` at `1.3.6.1.4.1.41359.1.0.17`. A printed trap example uses varbinds under `1.3.6.1.4.1.41359.1.1.2.1.1`.
+- SNMP versions: support article says SNMP version 2 and read commands only.
+- Default community: support article example community `TDX`.
+- Notes: SNMP requires a purchased license. The support article names `TRIAX-EVENT-MIB.mib`. The historical download URL `http://www.triax.com/Helpdesk/Headends/~/media/Software/Headends/SNMP/TRIAX-EVENT-MIB.mib` returned HTTP 404. The public SNMP PDF names the MIB but does not include the MIB text. Printed OIDs were indexed. The TDX user manual prints some trap OIDs under `1.3.6.1.4.1.41359.1.1.1`, which does not match the SNMP document trap prefix.
+- Source: http://www.wisat.pl/files/492090%20SNMP%20V%201%20001%20-%20Release%201.pdf
+- Source: https://triax.freshdesk.com/en/support/solutions/articles/12000024505-configuring-and-using-snmp
+
+## Promax
+
+- PEN: 22759
+- Default community: DataMiner Promax Neo connector lists read `public` and write `private`.
+- Notes: PROWATCH Neo pages say the system is SNMP compatible and that PROMAX can provide MIB files. No public Promax MIB file or numeric private OID was retrieved.
+- Source: https://www.promaxelectronics.com/ing/products/monitoring-systems/prowatch-neo-plus/monitoring-system/
+- Source: https://catalog.dataminer.services/details/c591bff8-c52d-42d3-a861-dd24e0d9de97
+
+## Cisco DCM
+
+- PEN: 9
+- Notes: DataMiner monitors Cisco DCM D9900, D9901, and D9902 and can add an SNMP trap destination. A Cisco community reply says the DCM SNMP MIB is proprietary. HOST-RESOURCES CPU and memory OIDs returned no such object in a published walk. No public DCM MIB file was retrieved. `CISCO-DIGITAL-MEDIA-SYSTEMS-MIB` is a different Digital Media System module.
+- Source: https://docs.dataminer.services/connector/doc/CISCO_DCM.html
+- Source: https://community.cisco.com/t5/other-collaboration-subjects/dcm-9900-snmp-monitoring/td-p/2098225
