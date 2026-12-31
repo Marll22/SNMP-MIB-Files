@@ -1,6 +1,6 @@
 # TRedess
 
-SNMP identification notes for ServiceNow Discovery. Every OID below is taken from the committed MIBs or the cited source.
+SNMP identification notes for ServiceNow Discovery. Every OID below is taken from the stored TRedess MIBs or the cited source. `TREDESS-DVBT-MIB` is tracked on pull request #14.
 
 TRedess objects sit under TELEVES S.A. PEN 23180.
 
@@ -21,7 +21,7 @@ TRedess objects sit under TELEVES S.A. PEN 23180.
 - MAC OID: the MIB imports `MacAddress`. A chassis MAC OID was not identified in this pass.
 - Other useful OIDs: station name `sysNameDBTM` `1.3.6.1.4.1.23180.2.1.1.1.1.2`; kernel version `sysKernelVersionDBTM`.
 - SNMP versions: not restated from a manual in this pass
-- Notes: The public DigitalTVRepo copy `TREDESS-DVBT-MIB.mib`, last updated 2014-07-11, passed `smilint -l 3`, compiled with pysmi, and `snmptranslate` resolved `sysDescrDBTM` and `sysManagementVersionDBTM`. The committed copy is `T/TRedess/TREDESS-DVBT-MIB.mib`.
+- Notes: The public DigitalTVRepo copy `TREDESS-DVBT-MIB.mib`, last updated 2014-07-11, passed `smilint -l 3`, compiled with pysmi, and `snmptranslate` resolved `sysDescrDBTM` and `sysManagementVersionDBTM`. Pull request #14 already adds `T/TRedess/TREDESS-DVBT-MIB.mib`, so this branch does not keep that file.
 - Source: https://github.com/tyupiavto/DigitalTVRepo-RegionMonitoringWeb-/blob/master/TREDESS-DVBT-MIB.mib
 - Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
 

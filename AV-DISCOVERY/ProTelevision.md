@@ -1,6 +1,6 @@
 # ProTelevision
 
-SNMP identification notes for ServiceNow Discovery. Every OID below is taken from the committed MIB or the cited source.
+SNMP identification notes for ServiceNow Discovery. Every OID below is taken from the ProTelevision MIBs or the cited source. The `PT-MIB` root is tracked on pull request #14.
 
 ## PT3080 DVB-T/H modulator
 
@@ -14,7 +14,7 @@ SNMP identification notes for ServiceNow Discovery. Every OID below is taken fro
 - Other useful OIDs: input TS primary status `1.3.6.1.4.1.18086.3080.3.36`, output mode `1.3.6.1.4.1.18086.3080.4.1`, GPS 1PPS status `1.3.6.1.4.1.18086.3080.7.1`. Full index is `OID/P/ProTelevision/OIDS.csv`.
 - SNMP versions: the PT3000 product manual says traps use SNMPv2. The same manual says the SNMP port defaults to 161.
 - Default community/notes: the PT3000 manual lists default communities read-only `public`, read-write `private`, and trap `private`. The MIB can be downloaded from the device SNMP menu. Up to five trap destinations can be configured.
-- Notes: The repository already stored `P/ProTelevision/PT3080-MIB.mib`, which imports `pt` from `PT-MIB`. The previous OID index resolved that import against Ericsson `E/Ericsson/PT-MIB.mib` and placed PT3080 objects under `1.3.6.1.4.1.193.223.2`. The ProTelevision root module `PT-MIB`, last updated 2014-08-08, is now stored as `P/ProTelevision/PT-MIB.mib`. It passed `smilint -l 3` and compiled with pysmi. With that root present, pysmi placed `pt3080SystemInstrumentKU` at `1.3.6.1.4.1.18086.3080.1.1`. `snmptranslate` did not resolve PT3080 names because the module references missing `PT2080-MIB` and undefined object `pt3080ChannelFiltersSelect`. The PT3080 file was already in the repository and was left unchanged. Load the ProTelevision `PT-MIB` ahead of the Ericsson `PT-MIB`, because both modules use the name `PT-MIB`.
+- Notes: The repository already stored `P/ProTelevision/PT3080-MIB.mib`, which imports `pt` from `PT-MIB`. The previous OID index resolved that import against Ericsson `E/Ericsson/PT-MIB.mib` and placed PT3080 objects under `1.3.6.1.4.1.193.223.2`. The ProTelevision root module `PT-MIB`, last updated 2014-08-08, is tracked on pull request #14 as `P/ProTelevision/PT-MIB.mib`. It passed `smilint -l 3` and compiled with pysmi. With that root present, pysmi placed `pt3080SystemInstrumentKU` at `1.3.6.1.4.1.18086.3080.1.1`. `snmptranslate` did not resolve PT3080 names because the module references missing `PT2080-MIB` and undefined object `pt3080ChannelFiltersSelect`. The PT3080 file was already in the repository and was left unchanged. Load the ProTelevision `PT-MIB` ahead of the Ericsson `PT-MIB`, because both modules use the name `PT-MIB`.
 - Source: https://github.com/librenms/librenms/tree/master/mibs/protelevision
 - Source: https://github.com/librenms/librenms/blob/master/resources/definitions/os_detection/protelevision-t1.yaml
 - Source: https://github.com/librenms/librenms/blob/master/resources/definitions/os_discovery/protelevision-t1.yaml
