@@ -39,6 +39,8 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - PEN: 35177
 - Notes: A 2017 forum post says an HC800 `snmp.conf` set sysObjectID to `1.3.6.1.4.1.35177`, and that OS 2.10 dropped the SNMP agent. A walk of that enterprise returned no such object, while Net-SNMP UCD objects still answered. No public Control4 MIB file was found.
 - Source: https://www.c4forums.com/forums/topic/24838-snmp-experts/
+- Composer Pro user guide revision M names MIBs `CONTROL4-DIRECTOR-MIB`, `CONTROL4-GLOBAL-REG`, and `CONTROL4-TEST-MIB`, installed with Composer 2.2. The guide says SNMP is enabled by default after OS 2.2, and that community strings default to Read: Public and Write: Private. Those MIB files were not retrieved as a public download.
+- Source: https://docs.control4.com/docs/product/composer-pro/dealer-user-guide/revision/M/composer-pro-user-guide-rev-m.pdf
 
 ## Savant
 
