@@ -21,3 +21,10 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
+
+## SNMP enabled by default advisory
+
+- PEN: 119
+- Notes: JVN advisory JVNVU#91077448 says multiple Sharp NEC Display Solutions projectors have SNMP enabled by default and can be accessed with community name `public`. SNMP enable or disable cannot be changed on the management page. The Sharp Japan advisory lists JL models. NP-PA803U is not in the NVD model list checked for CVE-2024-7011.
+- Source: https://jvn.jp/en/vu/JVNVU91077448/index.html
+- Source: https://sharp-displays.jp.sharp/jp/support/info/Projector_vulnerability_202408.html

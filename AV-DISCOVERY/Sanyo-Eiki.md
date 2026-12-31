@@ -40,3 +40,9 @@ Product nodes:
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware. Model and lamp OIDs differ by product node, so the pattern must select the node from sysObjectID.
+
+## Eiki LC-XL100A and XL200A trap community
+
+- PEN: 17363
+- Notes: The LC-XL100A/XL200A network manual says Refer community default is `public` and trap community default is `public`. Access is read-only.
+- Source: https://www.audiogeneral.com/eiki/lcxl200a_network.pdf

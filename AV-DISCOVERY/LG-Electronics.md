@@ -19,3 +19,9 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## ServiceNow use
 
 Do not build a classifier from the single power OID. Use it only as a documented private object after the device is otherwise identified. Prefer sysDescr until an LG MIB or sysObjectID is published.
+
+## ProBeam projectors
+
+- PEN: 7824
+- Notes: The BU50RG/BU53RG/BU60RG manual says SNMP 2.0 is supported. The fetched manual does not print a community string.
+- Source: https://20033507.fs1.hubspotusercontent-na1.net/hubfs/20033507/Product%20Documents/Projectors/LG/LG%20BU53RG%20Manual.pdf

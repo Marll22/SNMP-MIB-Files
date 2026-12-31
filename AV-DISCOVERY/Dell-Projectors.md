@@ -40,3 +40,11 @@ Dell enterprise 674 is shared with Dell server and client MIBs already in this r
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
+
+## 4320 sysObjectID
+
+- PEN: 674
+- sysObjectID: the Dell 4320 SNMP command-set document lists `1.3.6.1.4.1.674.10901.200.11`
+- sysDescr pattern: `Dell 4320`
+- Notes: The earlier 4220/4320 row cites sysObjectID `.200.10` from the 4220 command set. Use the 4320 table value for a 4320 and confirm with pdmGeneralProductName. The 4220/4320 user guide does not print a factory community name.
+- Source: https://downloads.dell.com/manuals/all-products/esuprt_display_projector/esuprt_projector/dell-4320_reference%20guide2_en-us.pdf

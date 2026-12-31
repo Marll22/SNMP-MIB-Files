@@ -34,3 +34,10 @@ The vendor files for UX60, UF55, UF65, UF75, V25, LightRaise 40wi, and LightRais
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. These projector MIBs do not publish sysObjectID. Classify with the product-node serial or MAC OID after a walk confirms the instance exists. Put serial, firmware, and MAC OIDs into a custom SNMP pattern only after that walk.
+
+## SMART Board 480i6 and 800i5 community defaults
+
+- PEN: 29485
+- Notes: The official 480i6 guide for the UF70 projector and the official 800i5 guide for the UF75 or UF75w projector say the default read-only community is `public` and the default read/write community is `private`. The 480i6 guide says the SNMP agent supports version 1 or 2 and can be turned on or off. Network features stay off until they are enabled.
+- Source: https://downloads.smarttech.com/media/sitecore/en/support/product/smartboards-fpd/480i6series/guides/usersguidesb480i6v19sept13.pdf
+- Source: https://downloads.smarttech.com/media/sitecore/en/support/product/smartboards-fpd/800i5series/guides/guidesb800i5and800i5smpconfiganduserv18jan12.pdf

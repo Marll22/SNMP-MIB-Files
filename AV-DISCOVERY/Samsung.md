@@ -19,3 +19,9 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 ## ServiceNow use
 
 Treat Samsung commercial displays as SNMP-capable only after a walk succeeds. Use sysDescr until a display sysObjectID is sourced.
+
+## SP-M255 projector manual recheck
+
+- PEN: 236
+- Notes: The SP-M255 owner manual describes web management and Samsung Projector Manager. The fetched manual text does not mention SNMP.
+- Source: https://www.purelandsupply.com/Images/OwnersManuals/Samsung/SAMSUNG%20SP-M255.pdf
