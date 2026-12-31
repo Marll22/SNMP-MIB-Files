@@ -17,20 +17,25 @@ Dell enterprise 674 is shared with Dell server and client MIBs already in this r
 - Notes: The 5100MP reference guide prints Dell-5100MP-Projector-MIB. PDF extraction scrambled the ASN.1, so the MIB file was not added. The numeric objects from that listing are in OID/D/Dell/OIDS.csv as web-documented rows.
 - Source: https://dl.dell.com/manuals/all-products/esuprt_electronics/esuprt_projector/dell-5100mp_reference%20guide_en-us.pdf
 
-## 7700FullHD and P519HL
+## 4220, 4320, S320, S520, 7700FullHD, S510, S560, and P519HL
 
 - PEN: 674
-- sysObjectID: 7700FullHD 1.3.6.1.4.1.674.10901.200.12; P519HL 1.3.6.1.4.1.674.10901.200.18
-- sysDescr pattern: Dell 7700FullHD and Dell Projector are the example sysDescr strings in those command-set documents
-- Model OID: PWG pdmGeneralProductName 1.3.6.1.4.1.2699.2.4.1.2.1.0, with example values Dell 7700FullHD and Dell P519HL
+- sysObjectID: 4220 and 4320 `1.3.6.1.4.1.674.10901.200.10`; 7700FullHD `.200.12`; S320 `.200.15`; S520 `.200.17`; P519HL, S510, and S560/S560P/S560T `.200.18`
+- sysDescr pattern: Dell 4220, Dell S320, Dell S520, Dell 7700FullHD, Dell Projector, and Dell projector are the example sysDescr strings in those command-set documents
+- Model OID: PWG pdmGeneralProductName 1.3.6.1.4.1.2699.2.4.1.2.1.0, with example values that include Dell 4220, Dell S320, Dell S520, Dell 7700FullHD, Dell P519HL, and Dell S560 / S560P / S560T
 - Serial OID: 1.3.6.1.4.1.2699.2.4.1.2.2.0, described as the PPID number
 - Firmware OID: controller firmware is in the PWG controller table at 1.3.6.1.4.1.2699.2.4.1.3.1.1.4.1
 - MAC OID: not published in the sources checked
 - Other useful OIDs: display hours 1.3.6.1.4.1.2699.2.4.1.2.6.0; power state table under .4.1.1
 - SNMP versions: not published as a version list in the command-set documents checked
-- Notes: These later Dell projectors document the PWG projector/display MIB already indexed under Printer Working Group, plus a Dell sysObjectID.
+- Notes: These later Dell projectors document the PWG projector/display MIB already indexed under Printer Working Group, plus a Dell sysObjectID. S560 shares sysObjectID `.200.18` with P519HL and S510, so model classification needs pdmGeneralProductName.
+- Source: https://dl.dell.com/manuals/all-products/esuprt_display_projector/esuprt_projector/dell-4220_reference%20guide2_en-us.pdf
+- Source: https://dl.dell.com/manuals/all-products/esuprt_electronics/esuprt_projector/dell-s320_reference%20guide2_en-us.pdf
+- Source: https://www.manualsdir.com/manuals/618395/dell-s520-projector.html
 - Source: https://dl.dell.com/manuals/all-products/esuprt_display_projector/esuprt_projector/dell-7700hd_user's%20guide2_en-us.pdf
 - Source: https://downloads.dell.com/manuals/all-products/esuprt_display_projector/esuprt_projector/dell-p519hl-projector_reference-guide_en-us.pdf
+- Source: https://dl.dell.com/manuals/all-products/esuprt_display_projector/esuprt_projector/dell-s560-projector_White%20Papers1_en-us.pdf
+- Source: https://www.manualsdir.com/manuals/620089/dell-s510-interactive-projector.html
 
 ## ServiceNow use
 
