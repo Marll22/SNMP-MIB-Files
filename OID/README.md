@@ -72,11 +72,11 @@ into the corresponding manufacturer `OIDS.csv` files.
 ## Coverage
 
 - Manufacturers covered: **1436**
-- OID rows written (including enterprise roots): **2948877**
-- Unique numeric OIDs: **2674575**
-- MIB files processed: **22407**
+- OID rows written (including enterprise roots): **2949079**
+- Unique numeric OIDs: **2674729**
+- MIB files processed: **22409**
 - IANA PEN records: **68250**
-- Web-documented OID rows (`kind=web-documented`): **15565**
+- Web-documented OID rows (`kind=web-documented`): **15539**
 
 ## Top manufacturers by OID count
 
@@ -93,7 +93,7 @@ into the corresponding manufacturer `OIDS.csv` files.
 | 9 | [Huawei](H/Huawei/) | 79353 |
 | 10 | [LANCOM](L/LANCOM/) | 51265 |
 | 11 | [IBM](I/IBM/) | 49162 |
-| 12 | [H3C](H/H3C/) | 47523 |
+| 12 | [H3C](H/H3C/) | 47528 |
 | 13 | [ALAXALA Networks](A/ALAXALA Networks/) | 32282 |
 | 14 | [ZyXEL](Z/ZyXEL/) | 32255 |
 | 15 | [ADVA](A/ADVA/) | 30657 |
