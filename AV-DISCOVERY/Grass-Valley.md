@@ -135,3 +135,9 @@ Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID i
 - PEN: 3872
 - Notes: The Kaleido Software User's Manual v14.2 says the SNMP Community box contains `public` by default. The manual covers Kaleido-Modular and Kaleido-Modular-X as well as Kaleido-X.
 - Source: https://manuals.plus/m/ca5b93429ae579f82c459ca94bcb38ea67192d425c13a521738b843fba7080d0
+
+## NV9000 SNMP agents
+
+- PEN: 14906
+- Notes: NV9000-SE Utilities v5.0 names four SNMP agents and points to application note AN0012-03. The fetched page does not print a factory community.
+- Source: https://www.manualsdir.com/manuals/796583/grass-valley-nv9000-se-v50.html?page=125

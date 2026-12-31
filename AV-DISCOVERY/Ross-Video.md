@@ -63,3 +63,9 @@ Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID i
 - PEN: 27399
 - Notes: MFC release notes say the SNMP write community name is `private` by default. Pull request #14 already changes Ross MIB and OID files.
 - Source: https://documentation.rossvideo.com/files/openGear%20Partners/MFC_Release_Notes_2.pdf
+
+## ULTRIX-FR12 guide revision 14
+
+- PEN: 27399
+- Notes: The ULTRIX-FR12 User Guide revision 14, software 7.5, prints default SNMP community `ultricore`, SNMP version 2, and the Ultricore-SNMP license. Pull request #14 already changes Ross MIB and OID files.
+- Source: https://documentation.rossvideo.com/files/Manuals/Routers/Ultrix/User%20Guides/ULTRIX-FR12%20User%20Guide%20%282101DR-604%29.pdf

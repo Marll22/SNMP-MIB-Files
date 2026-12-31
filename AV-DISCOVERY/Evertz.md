@@ -110,3 +110,11 @@ Classify 7800 frame controllers with the sourced sysObjectID prefixes. Use the e
 - Notes: SNMP is off by default. Default read community is `public` and default write community is `private`. The unit can send traps to four destinations. Stored `MSC5601-MIB` uses `1.3.6.1.4.1.6827.50.78` and does not define a serial object.
 - Source: https://www.manualslib.com/manual/3327169/Evertz-5601msc.html?page=102
 - Source: https://www.manualslib.com/manual/3327169/Evertz-5601msc.html?page=103
+
+## 5601MSC traps, 7800FC WebEASY, and 5700MSC-IP
+
+- PEN: 6827
+- Notes: 5601MSC page 104 says all traps except Frequency Reference failure are disabled by default. The engineering menu default password is `5601`. The 7800FC WebEASY login and password both default to `customer`. The 5700MSC-IP manual says SNMP is disabled by default, the engineering password default is `5700`, and the frame port is the primary management interface. 5700MSC-IP factory community strings were not printed.
+- Source: https://www.manualslib.com/manual/3327169/Evertz-5601msc.html?page=104
+- Source: https://evertz.com/resources/manuals/?id=109
+- Source: https://manualzz.com/doc/80510395/evertz-5700msc-ip-user-manual
