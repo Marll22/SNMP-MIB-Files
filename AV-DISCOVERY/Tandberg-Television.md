@@ -22,3 +22,13 @@ SNMP identification notes for ServiceNow Discovery. Every OID below is taken fro
 ## ServiceNow use
 
 Classify from PEN 1773 together with `cfgProductName`. Read serial and software version from the board table after a walk confirms the row indexes on the target firmware.
+
+## TT1260 contribution receiver
+
+- PEN: 1773
+- sysObjectID: a published SNMPv1 walk recorded `1.3.6.1.4.1.1773.1.3.200`. The stored `ETV-TT1260-MIB` assigns `tt1260` as `{ modules 200 }`. snmptranslate resolved `modules` to `1.3.6.1.4.1.1773.1.3`.
+- sysDescr pattern: the same walk recorded `Tandberg TV TT1260 Professional MPEG Receiver`.
+- Model OID: `cfgProductName` `1.3.6.1.4.1.1773.1.1.1.7`. The walk returned `TT1260`.
+- MAC OID: `cfgHWAddress` `1.3.6.1.4.1.1773.1.1.1.4`.
+- Notes: Software option `TT1260/SWO/SNMP` enables SNMP. The stored TT1260 MIB failed `smilint` because of underscore identifiers and was not reindexed. Do not classify a TT1260 from Cisco/Tandberg PEN 5596. Full notes are in `TT1260-Foxcom-Cavena-HQSound-followups.md`.
+- Source: https://www.hamspirit.nl/mediawiki/index.php/Tandberg_TT1260_snmpwalk_output

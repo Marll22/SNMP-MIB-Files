@@ -4,6 +4,8 @@ SNMP identification notes for ServiceNow Discovery. Every OID below is taken fro
 
 ## Ecreso FM transmitters
 
+Audemat HQSound and Goldeneagle AM notes, including HQSound serial OID `1.3.6.1.4.1.5299.16.1.1.6.0`, are in `TT1260-Foxcom-Cavena-HQSound-followups.md`.
+
 - PEN: 6404, ECRESO. WorldCast Systems also holds PEN 5299.
 - sysObjectID: LibreNMS detection matches the generic net-snmp value `.1.3.6.1.4.1.8072.3.2.10` and then reads `syGeType`.
 - sysDescr pattern: not published in the sources checked

@@ -10,6 +10,12 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 - Source: https://www.netdata.cloud/integrations/network-performance-monitoring/snmp-traps/dantel-inc-snmp-traps/
 - Source: `D/Dantel/WEBMON-EDGE-MATRIX-MIB.mib`
 
+## Dantel PointMaster
+
+- PEN: 994
+- Notes: Grass Valley iControl lists plug-in `SNMP — Dantel PointMaster 5.00`, order `IC-SNMP-218`. The PointMaster Eagle brochure says the product supports SNMP v1, v2, and v3. No PointMaster MIB filename or numeric OID was printed. Do not apply WebMon Edge-Matrix OIDs to PointMaster unless a walk shows that tree.
+- Source: https://www.dantel.com/wp-content/uploads/2015/09/PointMaster-Eagle-Brochure-082415-final.docx.pdf
+
 ## KV2 Audio D Series amplifiers
 
 - PEN: 53835

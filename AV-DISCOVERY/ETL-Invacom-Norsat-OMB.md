@@ -15,12 +15,13 @@ SNMP identification notes for ServiceNow Discovery.
 
 ## Global Invacom and Global Foxcom
 
-- PEN: 40889, Global Invacom Ltd
+- PEN: 40889 is Global Invacom Ltd. IANA lists Foxcom Ltd. as 5103. Apogee and Sat-Light management cards are Foxcom products. Classify those cards from PEN 5103 after a walk confirms that enterprise.
 - sysObjectID: not published in the sources checked
-- Notes: The Apogee 2052-7182 datasheet says the management card supports SNMPv2C, RFC 1213 MIB-II, and private MIB files supplied with the product. FibreIRS optical converters checked in this pass do not document an SNMP agent. No public Foxcom or Invacom MIB file was retrieved.
+- Notes: The Apogee 2052-7182 datasheet says the management card supports SNMPv2C, RFC 1213 MIB-II, and private MIB files supplied with the product. FibreIRS optical converters checked in this pass do not document an SNMP agent. No public Foxcom or Invacom MIB file was retrieved. Later Foxcom notes are in `TT1260-Foxcom-Cavena-HQSound-followups.md`.
 - Source: https://foxcom.com/wp-content/uploads/2024/09/2052-Data-Sheet-_v2_GF.pdf
 - Source: https://foxcom.com/product/apogee-snmp-management-system-2052-7182/
 - Source: https://oid-base.com/get/1.3.6.1.4.1.40889
+- Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
 
 ## Norsat International
 
