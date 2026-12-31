@@ -1,7 +1,7 @@
 --
 -- Accedian Enterprise Specific MIB
 --
--- Copyright (c) 2005-2011, Accedian Networks, Inc.
+-- Copyright (c) 2005-2015, Accedian Networks, Inc.
 -- All rights reserved.
 --
 -- The contents of this document are subject to change without notice.
@@ -23,16 +23,25 @@ IMPORTS
 
 acdFilter MODULE-IDENTITY
 
-    LAST-UPDATED "201110100100Z"
+    LAST-UPDATED "201506180100Z"
     ORGANIZATION "Accedian Networks, Inc."
     CONTACT-INFO
             "Accedian Technical Assistance Center
              Accedian Networks, Inc.
-             4878 Levy, suite 202
-             Saint-Laurent, Quebec Canada H4R 2P1
+             2351 Alfred-Nobel blvd., Suite N-410
+             Saint-Laurent, Quebec Canada H4S 2A9
              E-mail: support@accedian.com"
     DESCRIPTION
             "The Filter database for this Accedian Networks device."
+
+    REVISION "201506180100Z"        -- 18 June 2015
+    DESCRIPTION
+            "Add acdSmapIPv4FilterSrcPortLast, acdSmapIPv4FilterSrcPortOper,
+             acdSmapIPv4FilterDstPortLast and acdSmapIPv4FilterDstPortOper."
+
+    REVISION "201302130100Z"        -- 13 February 2013
+    DESCRIPTION
+            "Update AcdFilterVlanType textual convention to add t-vlan support."
 
     REVISION "201110100100Z"        -- 10 October 2011
     DESCRIPTION
@@ -62,9 +71,9 @@ acdFilterConformance     OBJECT IDENTIFIER ::= { acdFilter 7 }
 
 acdFilterTableTid        OBJECT IDENTIFIER ::= { acdFilterMIBObjects 1 }
 
--- ==========================================================================-
+---------------------------------------------------------------------------
 -- Textual conventions
--- ==========================================================================-
+---------------------------------------------------------------------------
 
 AcdFilterOperator ::= TEXTUAL-CONVENTION
     STATUS      current
@@ -78,19 +87,31 @@ AcdFilterOperator ::= TEXTUAL-CONVENTION
                     range(4)
     }
 
+AcdFilterOperatorEqualRangeOnly ::= TEXTUAL-CONVENTION
+    STATUS      current
+    DESCRIPTION
+       "Operator for field comparaison. Valid operator types are:
+        Equal to or Range (inclusive range)."
+    SYNTAX      INTEGER {
+                    equalTo(3),
+                    range(4)
+    }
+
 AcdFilterVlanType ::= TEXTUAL-CONVENTION
     STATUS      current
     DESCRIPTION
-       "."
+       "The type of VLAN to be used."
     SYNTAX      INTEGER {
                     cvlan(1),
                     svlan(2),
-                    both(3)
+                    both(3),
+                    tvlan(4),
+                    any(5)
     }
--- ==========================================================================-
+---------------------------------------------------------------------------
  -- The L2 table
  -- This table contains all Layer 2 Filters.
--- ==========================================================================-
+---------------------------------------------------------------------------
 
 acdL2FilterTable OBJECT-TYPE
     SYNTAX      SEQUENCE OF AcdL2FilterEntry
@@ -352,10 +373,10 @@ acdL2FilterRowStatus OBJECT-TYPE
         row you need to set the RowStatus to destroy."
     ::= { acdL2FilterEntry 23 }
 
--- ==========================================================================-
+---------------------------------------------------------------------------
  -- The IPv4 table
  -- This table contains all IPv4 Filters.
--- ==========================================================================-
+---------------------------------------------------------------------------
 
 acdIPv4FilterTable OBJECT-TYPE
     SYNTAX      SEQUENCE OF AcdIPv4FilterEntry
@@ -658,10 +679,10 @@ acdIPv4FilterRowStatus OBJECT-TYPE
         row you need to set the RowStatus to destroy."
     ::= { acdIPv4FilterEntry 27 }
 
--- ======================================================================-
+-----------------------------------------------------------------------
  -- The service mapping (SMAP) L2 table
  -- This table contains all SMAP Layer 2 Filters.
--- ==========================================================================-
+---------------------------------------------------------------------------
 
 acdSmapL2FilterTable OBJECT-TYPE
     SYNTAX      SEQUENCE OF AcdSmapL2FilterEntry
@@ -1141,10 +1162,10 @@ acdSmapL2FilterPreOper OBJECT-TYPE
     DEFVAL      { equalTo }
     ::= { acdSmapL2FilterEntry 43 }
 
--- ==========================================================================-
+---------------------------------------------------------------------------
  -- The Extended IPv4 table
  -- This table contains all IPv4 Filters.
--- ==========================================================================-
+---------------------------------------------------------------------------
 
 acdSmapIPv4FilterTable OBJECT-TYPE
     SYNTAX      SEQUENCE OF AcdSmapIPv4FilterEntry
@@ -1220,7 +1241,11 @@ AcdSmapIPv4FilterEntry ::= SEQUENCE {
     acdSmapIPv4FilterIcmpTypeEn         TruthValue,
     acdSmapIPv4FilterIcmpType           Unsigned32,
     acdSmapIPv4FilterIcmpCodeEn         TruthValue,
-    acdSmapIPv4FilterIcmpCode           Unsigned32
+    acdSmapIPv4FilterIcmpCode           Unsigned32,
+    acdSmapIPv4FilterSrcPortLast        Unsigned32,
+    acdSmapIPv4FilterSrcPortOper        AcdFilterOperatorEqualRangeOnly,
+    acdSmapIPv4FilterDstPortLast        Unsigned32,
+    acdSmapIPv4FilterDstPortOper        AcdFilterOperatorEqualRangeOnly
 }
 
 acdSmapIPv4FilterID  OBJECT-TYPE
@@ -1771,9 +1796,49 @@ acdSmapIPv4FilterIcmpCode OBJECT-TYPE
     DEFVAL      { 0 }
     ::= { acdSmapIPv4FilterEntry 57 }
 
--- ==========================================================================-
+acdSmapIPv4FilterSrcPortLast OBJECT-TYPE
+    SYNTAX      Unsigned32  (0..65535)
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+            "The UDP/TCP Source Port last value, used in range operation.
+             Its value ranges from 0 to 65535."
+    DEFVAL      { 0 }
+    ::= { acdSmapIPv4FilterEntry 58 }
+
+acdSmapIPv4FilterSrcPortOper OBJECT-TYPE
+    SYNTAX      AcdFilterOperatorEqualRangeOnly
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+            "The UDP/TCP Source Port operator. Valid operator types are:
+             Equal to or Range (inclusive range)."
+    DEFVAL      { equalTo }
+    ::= { acdSmapIPv4FilterEntry 59 }
+
+acdSmapIPv4FilterDstPortLast OBJECT-TYPE
+    SYNTAX      Unsigned32  (0..65535)
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+            "The UDP/TCP Destination Port last value, used in range operation.
+             Its value ranges from 0 to 65535."
+    DEFVAL      { 0 }
+    ::= { acdSmapIPv4FilterEntry 60 }
+
+acdSmapIPv4FilterDstPortOper OBJECT-TYPE
+    SYNTAX      AcdFilterOperatorEqualRangeOnly
+    MAX-ACCESS  read-create
+    STATUS      current
+    DESCRIPTION
+            "The UDP/TCP Destination Port operator. Valid operator types are:
+             Equal to or Range (inclusive range)."
+    DEFVAL      { equalTo }
+    ::= { acdSmapIPv4FilterEntry 61 }
+
+---------------------------------------------------------------------------
  -- Filter Transaction ID Information
--- ==========================================================================-
+---------------------------------------------------------------------------
 
 acdSmapL2FilterTableLastChangeTid OBJECT-TYPE
     SYNTAX      Unsigned32
@@ -1795,16 +1860,16 @@ acdSmapIPv4FilterTableLastChangeTid OBJECT-TYPE
         a table change."
     ::= { acdFilterTableTid 2 }
 
--- ==========================================================================-
+---------------------------------------------------------------------------
  -- ACD-FILTER-MIB Module - Conformance Information
--- ==========================================================================-
+---------------------------------------------------------------------------
 
 acdFilterCompliances  OBJECT IDENTIFIER ::= { acdFilterConformance 1 }
 acdFilterGroups       OBJECT IDENTIFIER ::= { acdFilterConformance 2 }
 
--- ==========================================================================-
+---------------------------------------------------------------------------
  -- Units of conformance
--- ==========================================================================-
+---------------------------------------------------------------------------
 
 acdL2FilterGroup OBJECT-GROUP
     OBJECTS {
@@ -1978,7 +2043,11 @@ acdSmapIPv4FilterGroup OBJECT-GROUP
         acdSmapIPv4FilterIcmpTypeEn,
         acdSmapIPv4FilterIcmpType,
         acdSmapIPv4FilterIcmpCodeEn,
-        acdSmapIPv4FilterIcmpCode
+        acdSmapIPv4FilterIcmpCode,
+        acdSmapIPv4FilterSrcPortLast,
+        acdSmapIPv4FilterSrcPortOper,
+        acdSmapIPv4FilterDstPortLast,
+        acdSmapIPv4FilterDstPortOper
     }
     STATUS      current
     DESCRIPTION
