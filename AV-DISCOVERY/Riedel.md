@@ -7,14 +7,21 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 - PEN: 23056
 - sysObjectID: 1.3.6.1.4.1.23056.2
 - sysDescr pattern: not published in the sources checked
-- Model OID: 1.3.6.1.4.1.23056.2.9
-- Serial OID: 1.3.6.1.4.1.23056.2.5
-- Firmware OID: not published in the sources checked
-- MAC OID: Name .2.3; location .2.7; temperature .2.11; fan speed .2.10; PSU status .2.13 and .2.14. LibreNMS extracts hardware from sysDescr with regex MediorNet.
-- Other useful OIDs: none recorded
-- SNMP versions: LibreNMS detects MediorNet by sysObjectID prefix .1.3.6.1.4.1.23056.2. ARTIST-MIB is listed by Domotz but was not found as a public file. Riedel SNMP Agent downloads require a MyRiedel login.
-- Notes: https://github.com/librenms/librenms/blob/master/resources/definitions/os_discovery/mediornet.yaml
-- Source: None
+- Model OID: not published as a separate model scalar in the stored MIB. LibreNMS extracts hardware from sysDescr with regex MediorNet.
+- Serial OID: `serialNumber` `1.3.6.1.4.1.23056.2.9`
+- Firmware OID: `packageVersion` `1.3.6.1.4.1.23056.2.5`
+- MAC OID: not defined as a chassis MAC scalar in the stored MIB
+- Other useful OIDs: `guid` `.2.2`; `name` `.2.3`; `location` `.2.7`; `fanSpeed` `.2.10`; `temperature` `.2.11`; PSU status `.2.13` and `.2.14`. The stored module does not define an object named `nodeType`.
+- SNMP versions: the MediorNet User Manual 2.00.0 says the interface is SNMPv2c, read-only, on UDP port 161, and that the implementation can only be used for polling. The manual says no traps will be sent.
+- Notes: The manual says Activate Selected enables SNMP on the selected frame, and that the MIB file can be downloaded from the HTML site of the frame. The fetched manual text does not print a factory community. LibreNMS detects MediorNet by sysObjectID prefix `.1.3.6.1.4.1.23056.2`. ARTIST-MIB is listed by Domotz but was not found as a public file. Riedel SNMP Agent downloads require a MyRiedel login. An earlier note in this file listed `.2.9` as the model OID and `.2.5` as the serial OID. The stored MIB names `.2.9` `serialNumber` and `.2.5` `packageVersion`.
+- Source: https://github.com/librenms/librenms/blob/master/resources/definitions/os_discovery/mediornet.yaml
+- Source: https://impact-even.com/userfiles/files/telechargement/video/riedel_grillemicron_manuel.pdf
+- Source: R/Riedel Communications GmbH & Co. KG/RIEDEL-MEDIORNET-MIB.mib
+
+## Artist SNMP agent
+
+- Notes: The existing catalog row records that the Artist agent is a separate Windows service, that the DataMiner connector reads version, main IP address, node count, client card count, and an alarm table, and that numeric OIDs were not published. Connector communities `public` and `private` are connector defaults. No public Artist MIB file was retrieved.
+- Source: https://github.com/SkylineCommunications/dataminer-docs-connectors/blob/main/connector/doc/Riedel_Communications_Artist_SNMP.md
 
 ## ServiceNow use
 

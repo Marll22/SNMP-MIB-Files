@@ -20,6 +20,14 @@ SNMP identification notes for ServiceNow Discovery. Values below are taken from 
 
 Manuals say `leitch.mib` and `ccsAlarm.mib` were downloadable from the vendor website. Those files were not found in this pass. X100 manuals mention `InfrastructureNetwork29286.mib`, which was also not found as a separate public file.
 
+## Platinum MX and Platinum routers
+
+- PEN: 29286
+- Notes: The Platinum MX datasheet lists SNMP protocol support and ordering code `PT-SNMP-128`, an SNMP license per 128 inputs and outputs. The Platinum Frame and Modules manual says SNMP is routed directly to the frame and that the PT-RES serial number is used for licensing options such as SNMP. Neither source prints a factory community, a MIB filename, or numeric OIDs. The DataMiner Imagine Platinum Router connector uses SNMP port 161 by default and shows communities `public` and `private` as examples. The Harris Platinum Router connector page says the default get community is `public` and the default set community is `private`. Those are connector defaults. Public Platinum MIB files were not retrieved.
+- Source: https://imaginecommunications.com/content/uploads/2024/11/Platinum-MX-Datasheet.pdf
+- Source: https://docs.dataminer.services/connector/doc/Imagine_Communications_Platinum_Router.html
+- Source: https://docs.dataminer.services/connector/doc/Harris_Platinum_Router.html
+
 ## ServiceNow use
 
 After a walk shows the Selenio tree, read serial and interface version with the slot index of the module. Do not invent a sysObjectID. Older Leitch frames need the missing `leitch.mib` before private OIDs can be mapped.

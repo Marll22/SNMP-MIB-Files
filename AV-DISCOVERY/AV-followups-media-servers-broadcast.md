@@ -10,9 +10,10 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 
 ## Dataton WATCHOUT
 
-- Notes: WATCHOUT 7 documentation describes an HTTP REST API on port 3019 and a legacy TCP/UDP protocol. The checked pages do not document SNMP or a WATCHOUT MIB. Node health is shown in the Producer Nodes window.
+- Notes: WATCHOUT 7 documentation describes an HTTP REST API on port 3019 and a legacy TCP/UDP protocol. The WATCHOUT 7 network configuration page lists HTTP ports 3017 to 3025, OSC, Art-Net, NTP, PTP, multicast discovery on 239.2.2.2 ports 3011 and 3012, and mDNS. UDP 161 is not listed. The checked pages do not document SNMP or a WATCHOUT MIB. Node health is shown in the Producer Nodes window. IANA 7860 is Datatone Ltd, which is not confirmed as Dataton.
 - Source: https://docs.dataton.com/watchout-7/external_protocol/external_protocol.html
 - Source: https://docs.dataton.com/guide/watchout/external-control/http-rest-api.html
+- Source: https://docs.dataton.com/guide/watchout/getting-started/network-configuration.html
 
 ## Resolume Arena
 

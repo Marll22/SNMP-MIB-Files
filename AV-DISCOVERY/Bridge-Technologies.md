@@ -19,6 +19,12 @@ SNMP identification notes for ServiceNow Discovery. Every OID below is taken fro
 - Source: https://lists.observium.org/hyperkitty/list/observium@lists.observium.org/thread/TXEC4JWAJRBJ6EF5HQQRSV7FMJP7725D/
 - Source: vendor files `snmp-faq.txt` and `snmp-result-probe.txt` inside `btech-mib-v5-0.zip`
 
+## VB330 user manual
+
+- Notes: The VB330 10G Probe User Manual for software release v5.6 says the SNMP community string can be changed, and that trap destinations 1 to 3 receive SNMP traps. Setting a destination to `0.0.0.0` disables SNMP trap transmission. Setup Security Ports says Enable SNMP defaults to on. If SNMP is disabled, no MIB is available on port 161, and SNMP traps are still sent on port 162. The fetched manual text does not print a factory community name. DataMiner connector defaults of get `public` and set `private` are connector defaults.
+- Source: https://www.profiber.eu/files/produkty/monitorovacie_systemy/dohlad_digitalnej_televize/1RU_sondy/VB330/Manual/vb330-5.6.0-4.pdf
+- Source: https://docs.dataminer.services/connector/doc/Bridge_Technologies_VB_Probe_Series_Technical.html
+
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row for `.1.3.6.1.4.1.24562.10` only after confirming the target returns that sysObjectID. Read `modelId` / `probeHardware` as the model string. Use sysDescr pattern `Bridgetech` when sysObjectID is absent.
