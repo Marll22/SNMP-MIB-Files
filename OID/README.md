@@ -71,10 +71,10 @@ into the corresponding manufacturer `OIDS.csv` files.
 
 ## Coverage
 
-- Manufacturers covered: **1316**
-- OID rows written (including enterprise roots): **2215800**
-- Unique numeric OIDs: **1994407**
-- MIB files processed: **21125**
+- Manufacturers covered: **1342**
+- OID rows written (including enterprise roots): **2324069**
+- Unique numeric OIDs: **2089453**
+- MIB files processed: **21696**
 - IANA PEN records: **68250**
 - Web-documented OID rows (`kind=web-documented`): **15127**
 
@@ -84,12 +84,12 @@ into the corresponding manufacturer `OIDS.csv` files.
 | ---: | --- | ---: |
 | 1 | [Cisco](C/Cisco/) | 195283 |
 | 2 | [HP](H/HP/) | 114429 |
-| 3 | [IETF](I/IETF/) | 99845 |
-| 4 | [Metaswitch](M/Metaswitch/) | 91994 |
-| 5 | [Alcatel](A/Alcatel/) | 80765 |
-| 6 | [D-Link](D/D-Link/) | 79738 |
-| 7 | [Huawei](H/Huawei/) | 68505 |
-| 8 | [Nortel](N/Nortel/) | 64021 |
+| 3 | [D-Link](D/D-Link/) | 104624 |
+| 4 | [IETF](I/IETF/) | 99937 |
+| 5 | [Metaswitch](M/Metaswitch/) | 91994 |
+| 6 | [Nortel](N/Nortel/) | 90565 |
+| 7 | [Alcatel](A/Alcatel/) | 81461 |
+| 8 | [Huawei](H/Huawei/) | 68786 |
 | 9 | [LANCOM](L/LANCOM/) | 51265 |
 | 10 | [IBM](I/IBM/) | 47350 |
 | 11 | [H3C](H/H3C/) | 43369 |
@@ -98,12 +98,12 @@ into the corresponding manufacturer `OIDS.csv` files.
 | 14 | [Juniper](J/Juniper/) | 28532 |
 | 15 | [ICR-OS](I/ICR-OS/) | 28005 |
 | 16 | [DASAN](D/DASAN/) | 27984 |
-| 17 | [Edgecore](E/Edgecore/) | 25885 |
-| 18 | [ADVA](A/ADVA/) | 25709 |
-| 19 | [Nokia](N/Nokia/) | 25343 |
+| 17 | [Nokia](N/Nokia/) | 26490 |
+| 18 | [Edgecore](E/Edgecore/) | 25885 |
+| 19 | [ADVA](A/ADVA/) | 25709 |
 | 20 | [Teldat](T/Teldat/) | 24211 |
 | 21 | [Fujitsu](F/Fujitsu/) | 18954 |
 | 22 | [DPS Telecom](D/DPS Telecom/) | 18641 |
-| 23 | [Dell](D/Dell/) | 18074 |
-| 24 | [EdgeCOS](E/EdgeCOS/) | 17354 |
-| 25 | [3Com](#/3Com/) | 16922 |
+| 23 | [Dell](D/Dell/) | 18078 |
+| 24 | [3Com](#/3Com/) | 17599 |
+| 25 | [EdgeCOS](E/EdgeCOS/) | 17354 |
