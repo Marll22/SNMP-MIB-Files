@@ -155,3 +155,10 @@ Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID i
 - Notes: The 2012 K2 SAN manual says the client Windows password defaults to `adminK2` and that SNMP trap destinations are set with standard Windows procedures. The K2 System Guide names client MIBs including `gvg-manclient.mi2`. The LDX 100 user's guide extracted text does not mention SNMP.
 - Source: https://www.manualsdir.com/manuals/796197/grass-valley-k2-summit-3g-10gv2-storage-area-network-installation-v81.html?page=232
 - Source: https://www.manualsdir.com/manuals/796163/grass-valley-k2-system-guide-v90.html?page=257
+
+## Kayenne public community and Karrera v7 procedure
+
+- PEN: 4947
+- Notes: The Kayenne installation manual and the Karrera K-Frame installation manual v7.0 both say that if the `public` community is not used, the operator enters the community name. Up to three trap destinations can be entered. The Karrera v7.0 manual says the Menu Panel Processor uses Windows SNMP and has no unique Grass Valley MIB entries or traps.
+- Source: https://manualzz.com/doc/65926060/grass-valley-kayenne-installation-and-service-manual
+- Source: https://wwwapps.grassvalley.com/docs/Manuals/switchers/karrera/071-8880-04_Karrera_Inst_Service_Manual_v7.0.pdf
