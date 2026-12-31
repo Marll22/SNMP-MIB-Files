@@ -49,3 +49,12 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
+
+## H Series, GS 555 and GS 630, TruLife+, Roadie 4K, D4K-60, Mirage 4K, and Jazz Series
+
+- PEN: 25766
+- Notes: H Series manual 020-000772-02, GS 630/635 manual 020-001213-02, and GS 555 manual 020-000724-03 say SNMP Read Community default is `private`. TruLife+ serial reference 020-103316-13 says `SNM+READ` default name is `private`. Roadie 4K, D4K-60, and Mirage 4K serial references say `SNM+READ` default password is `private`. Jazz Series user manual 020-002122-03 describes SNMP Read Community as a plain-text password and does not print a default. Do not use the LW555 or DHD800 `public` default for the H Series or GS Series models listed here.
+- Source: https://www.christiedigital.com/globalassets/resources/public/020-000772-02-christie-lit-man-usr-h-series.pdf
+- Source: https://www.christiedigital.com/globalassets/resources/public/020-001213-02-christie-lit-man-usr-gs-630-635.pdf
+- Source: https://www.christiedigital.com/globalassets/resources/public/020-000724-03-christie-lit-man-usr-gs-series.pdf
+- Source: https://www.christiedigital.com/globalassets/resources/public/020-103316-13-Christie-LIT-TECH-REF-TruLifePlus-API.pdf

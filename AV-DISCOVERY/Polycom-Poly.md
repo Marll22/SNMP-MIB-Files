@@ -24,3 +24,9 @@ The repository already contains `P/Polycom/POLYCOM-BASE-MIB.mib`, `POLYCOM-ENDPO
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
+
+## G7500 and Studio X snmp.enable default
+
+- PEN: 13885
+- Notes: Parameter guide 4.1.0 says `snmp.enable` default is False and `snmp.community` default is `public`. SNMPv3 enable default is True. SNMP must be enabled before the other SNMP parameters can be configured.
+- Source: https://kaas.hpcloud.hp.com/pdf-public/pdf_8740172_en-US-1.pdf

@@ -47,3 +47,10 @@ Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID i
 - PEN: 122
 - Notes: The XVS-9000-C service manual says the ST2110 board SNMP function needs the option license. Page 45 prints initial SNMP port 161, initial community name `public`, and initial version V2C. No MIB filename or numeric OID was printed.
 - Source: https://www.manualslib.com/manual/2908844/Sony-Xvs-9000-C.html?page=45
+
+## VPL-PHZ61 and VPL-PHZ51
+
+- PEN: 122
+- Notes: The help guide lists SNMP as a supported control protocol and lists Start SNMP Service, Community name, Rights, and trap destinations. The fetched help guide does not print an SNMP community default. Advertisement and PJ Talk community factory default is `SONY`. Do not treat `SONY` as the SNMP community. A Manualzz copy of a protocol manual supported-command list lists SNMP UDP 161 factory OFF for the PHZ61 series. The official Sony support manuals page returned HTTP 403 from this environment.
+- Source: https://helpguide.sony.net/vpl/phz51/v1/en/print.pdf
+- Source: https://manualzz.com/doc/83506040/sony-vpl-phz61-manual

@@ -19,3 +19,9 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
+
+## OS 8.3.20 community parameters and example OID
+
+- PEN: 43369
+- Notes: As of BrightSignOS 8.3.20, optional `ro_community` and `rw_community` parameters can be set when creating `roSnmpAgent`. The page does not print a factory community default. The example OID `1.3.6.1.4.1.26095.1.1.1.4.4.0` uses IANA enterprise 26095, which is Canopus Co., Ltd., not BrightSign LLC.
+- Source: https://docs.brightsign.biz/develop/rosnmpagent

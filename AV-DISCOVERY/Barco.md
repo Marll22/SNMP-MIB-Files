@@ -41,3 +41,9 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 ## ServiceNow use
 
 Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware.
+
+## G60
+
+- PEN: 12612
+- Notes: The official G60 user guide network-control section lists Crestron, Extron, PJLink, AMX Device Discovery, Telnet, and HTTP. The fetched section does not mention SNMP. Do not use the ClickShare sysObjectID or the cinema DP public-context statement for G60.
+- Source: https://www.barco.com/manuals/R5910888/f0kx8dfvpl17.html
