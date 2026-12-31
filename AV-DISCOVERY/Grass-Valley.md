@@ -1,0 +1,44 @@
+# Grass Valley
+
+SNMP identification notes for ServiceNow Discovery. Every OID and behavior below is taken from the cited source. Empty cells mean the source did not publish that value.
+
+Grass Valley USA holds PEN 4947. Miranda Technologies, later part of Grass Valley, holds PEN 3872.
+
+## Kaleido multiviewers
+
+- PEN: 3872 is the Miranda enterprise used by the Kaleido MIB file names in the manuals. A Kaleido sysObjectID was not published in the sources checked.
+- sysObjectID: not published in the sources checked
+- sysDescr pattern: not published in the sources checked
+- Model OID: not published in the sources checked
+- Serial OID: not published in the sources checked
+- Firmware OID: not published in the sources checked
+- MAC OID: not published in the sources checked
+- Other useful OIDs: the Kaleido-X manual says managers need KALEIDO-KX-MIB and MIRANDA-MIB, downloaded from `http://<multiviewer>/pub/KALEIDO-KX-MIB.mib` and `http://<multiviewer>/pub/MIRANDA-MIB.mib`. Kaleido-IP uses Kaleido-IP-MIB and MIRANDA-MIB. Kaleido-IP X310 and X110 health status is also offered on port 1161 with basebrd5_v1 and basebrd5_v2. The manual says Kaleido-X does not support GetBulk, and that GetBulk on kxVideoTable returns no such instance.
+- SNMP versions: the manual discusses SNMP requests and traps on port 161. It does not name a default community.
+- Notes: Public copies of KALEIDO-KX-MIB, Kaleido-IP-MIB, and MIRANDA-MIB were not retrieved in this pass. GitHub code search for those module names returned no file.
+- Source: https://www.manualsdir.com/manuals/796233/grass-valley-kaleido-x-v780.html?page=174
+
+## iControl GSM for Densite and Imaging cards
+
+- PEN: 3872
+- sysObjectID: not published in the sources checked
+- sysDescr pattern: not published in the sources checked
+- Model OID: not published in the sources checked
+- Serial OID: not published in the sources checked
+- Firmware OID: not published in the sources checked
+- MAC OID: not published in the sources checked
+- Other useful OIDs: the iControl 6.02 manual documents the GSM alarm status poll form `1.3.6.1.4.1.3872.11.1.1.6.deviceID.slotID.statusIndex`. The example freeze-detect poll is `1.3.6.1.4.1.3872.11.1.1.6.12.9.100075`, returning normal(10000). deviceID and slotID are assigned by the application server and frame, so they are not fixed discovery identifiers.
+- SNMP versions: the manual documents an SNMP agent and optional SNMPv3 user profiles. It does not state a default community.
+- Notes: The manuals say GSM-MIB.mib and MIRANDA-MIB.mib are available from Grass Valley technical support. Public copies were not retrieved.
+- Source: https://www.manualsdir.com/manuals/795986/grass-valley-icontrol-v602.html?page=427
+- Source: https://www.manualsdir.com/manuals/795986/grass-valley-icontrol-v602.html?page=432
+
+## K2 and Karrera
+
+- PEN: 4947
+- Notes: Existing catalog notes still apply. K2 manuals name gvg-reg, gvg-element, and gvg-prod. The Karrera manual says switcher MIBs are available from Grass Valley Customer Support. Public copies were not retrieved in the earlier pass.
+- Source: https://wwwapps.grassvalley.com/manuals/k2_summit_v10.1.3/core/x-cc/content/topic/k2/spec/r_MIBK2ClientGrassValleySpec.html
+
+## ServiceNow use
+
+Add a Discovery Definition SNMP System OID row only when a sourced sysObjectID is listed. If the device returns a generic net-snmp sysObjectID, classify with sysDescr or a private model OID instead. Put serial, model, and firmware OIDs into a custom SNMP pattern only after a walk confirms the instance exists on the target firmware. The GSM status OID includes runtime device and slot indexes, so it is a monitoring poll, not a classifier.
