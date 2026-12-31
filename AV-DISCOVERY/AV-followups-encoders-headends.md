@@ -107,3 +107,80 @@ SNMP identification notes for ServiceNow Discovery. Every OID and behavior below
 
 - Notes: RX8200 identity objects are already covered by the stored Tandberg Television ETV modules and the existing MediaKind catalog row. This pass did not find a newer public MediaKind MIB beyond those stored modules.
 - Source: AV-DISCOVERY/Tandberg-Television.md
+
+## Blankom DRD700
+
+- PEN: 16744
+- sysObjectID: `1.3.6.1.4.1.16744.2.45`
+- sysDescr pattern: recorded walk `BDOS`
+- Model OID: hardware `1.3.6.1.4.1.16744.2.45.1.1.1.0`. Recorded value `DRD700 4xDVB-S/S2 75`.
+- Serial OID: `1.3.6.1.4.1.16744.2.45.1.2.13.0`. Recorded value `L300665`.
+- Firmware OID: `1.3.6.1.4.1.16744.2.45.1.2.2.0`. Recorded value `3.66 (24.08.14 18:54:46)`.
+- MAC OID: IF-MIB `ifPhysAddress` was present in the recorded walk.
+- Notes: The DRD700 manual says the SNMP agent is built in and the MIBs download from the unit under SNMP-MIBs. AMA 299 manual says the MIB downloads from the device web page and the agent supports SNMPv2c. LibreNMS pull request 11935 included `BLANKOM-DRD700-MIB`, but reviewers reported underscore identifiers and the pull request was closed without merge. The MIB file was no longer in the published diff, and the raw fork path returned HTTP 404. The identity OIDs above were indexed from the pull request discovery and polling files.
+- Source: https://www.blankom.de/assets/downloads/DRD700-Manual-EN-Rev-H_548D13500002.pdf
+- Source: https://github.com/librenms/librenms/pull/11935
+
+## Envivio
+
+- PEN: 10613
+- sysObjectID: Check_MK plugin treats a device as Envivio when sysObjectID starts with `1.3.6.1.4.1.10613`.
+- Other useful OIDs: alarms `1.3.6.1.4.1.10613.1.3.1`, CPU `1.3.6.1.4.1.10613.10.1`, memory `1.3.6.1.4.1.10613.10.2`.
+- Notes: The 4Sight manual says `ENVIVIO-COMMON-MIB.txt` and `ENVIVIO-4SIGHT-MIB.txt` are installed in `C:\Envivio\snmp\mibs`. Grass Valley iControl lists SNMP plug-ins for 4Caster C4 and 4Manager. The public check plugin repository did not include the MIB files. No public Envivio MIB file was retrieved.
+- Source: https://git.mbirth.uk/welttv/check_mk-plugins
+- Source: https://envivio.manymanuals.com/servers/4sight/user-manual-26846/69
+
+## Elemental Technologies
+
+- PEN: 37086
+- Firmware OID: `version` `1.3.6.1.4.1.37086.7.0`
+- Other useful OIDs: `serviceStatus` `1.3.6.1.4.1.37086.1.0`. Live event table `1.3.6.1.4.1.37086.5.1.1`.
+- SNMP versions: AWS Elemental Live guide says use SNMPv2c.
+- Default community: read `elemental_snmp`, write `elemental_snmp_write`.
+- Notes: MIBs are installed on the appliance and published at `https://<server_ip>/mib/ELEMENTAL_MIB.txt` and `ELEMENTAL_LIVE_MIB.txt`. Kentik notes that some Elemental Live devices use the generic net-snmp sysObjectID `1.3.6.1.4.1.8072.3.2.10` and a Linux sysDescr, so classification needs the private version OID. No public MIB file was retrieved.
+- Source: https://docs.aws.amazon.com/elemental-onprem/latest/pdf/live_api.pdf
+- Source: https://github.com/kentik/snmp-profiles/blob/main/profiles/kentik_snmp/elemental/elemental-device.yml
+
+## Televes
+
+- PEN: 23180. IANA assigns 23180 to TELEVES S.A.
+- sysObjectID: LibreNMS fourth-series detection uses `1.3.6.1.4.1.23180.2.1.1`.
+- Serial OID: `serialNumber` `1.3.6.1.4.1.23180.2.1.1.2.1.6.2`
+- Firmware OID: `softwareVersion` `1.3.6.1.4.1.23180.2.1.1.2.1.6.3`
+- Notes: `T/TRedess/` already stores `TREDESS-FS-MIB` and `TREDESS-DVBT-MIB`. The existing TRedess catalog row covers earlier transmitters. This row records the Televes enterprise assignment used by those stored modules.
+- Source: https://github.com/librenms/librenms/blob/master/mibs/tredess/TREDESS-FS-MIB
+
+## Casa Systems
+
+- PEN: 20858
+- sysObjectID: `casa2200System` `1.3.6.1.4.1.20858.2.20`
+- Other useful OIDs: registered modem count `1.3.6.1.4.1.20858.10.12.1.1.1.2`. IPQAM CPU utilization `1.3.6.1.4.1.20858.10.13.1.1.1.4`.
+- Notes: Eight Casa modules are already stored under `C/Casa Systems`, including `CASA-ID-MIB` and `CASA-ENTITY-EXT-MIB`. The 2013 Casa SNMP guide says enterprise MIBs are supplied in the Casa FTP archive `casa-mibs-rel` and describes `casaHostSerialNo` in `casa-host-ext-mib`. That host MIB is not in the stored set. No newer public Casa MIB pack was retrieved.
+- Source: https://mibs.observium.org/mib/CASA-ID-MIB/
+- Source: https://www.scribd.com/document/508649953/SNMP-Gd-7-01-2013
+
+## Fracarro
+
+- PEN: 20414
+- Notes: The 2024 catalogue says XDG 8S2-8T supports SNMP and GALAXIA supports SNMP and HTTP. No public Fracarro MIB file or numeric private OID was found.
+- Source: https://www.satshop-heilbronn.de/mediafiles/Sonstiges/Fracarro_Catalogue.pdf
+
+## Ikusi
+
+- PEN: 65892. IANA assigns 65892 to Trebide (IKUSI S.L).
+- Notes: TNS-101 and SNS-101 manuals say the streamer MIB downloads from Settings, SNMP, and the SNMP agent can be enabled there. The manuals do not print numeric OIDs. The Flow installation guide documents web configuration and shows module serial, hardware version, and firmware version in the web UI. The Flow guide checked here does not document SNMP. No public Ikusi MIB file was retrieved.
+- Source: https://www.manualslib.com/manual/1381218/Ikusi-Tns-101.html
+- Source: https://www.sciteq.com.au/wp-content/uploads/2022/06/Installation-and-Setting-Ikusi-Flow-Headend-guide_en.pdf
+
+## Dexin
+
+- Notes: DataMiner monitors Dexin NDS3975 over SNMP. The Dexin software download page points SNMP/NMS software at a Baidu share. The NDS399X brochure lists NMS with SNMP and TCP/IP. No Dexin Digital Technology PEN was confirmed, and no public MIB file was retrieved. IANA 34700 is Beijing Hongdexin Information Technology and was not treated as Dexin.
+- Source: https://catalog.dataminer.services/details/7b718b84-fa0d-4425-8253-a99e2b252a32
+- Source: https://english.dsdvb.com/news.php?act=show&classid=18&id=245&module=download
+
+## Vecima
+
+- PEN: 27427 and 2750. IANA assigns both to Vecima Networks. 2750 was formerly WaveCom Electronics.
+- Notes: The Entra Legacy QAM Adapter datasheet lists SNMP MIBs and traps. No public Vecima MIB file was retrieved.
+- Source: https://vecima.com/broadband-access/legacy-qam-adapter/
+- Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
