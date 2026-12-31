@@ -17,11 +17,12 @@ SNMP identification notes for ServiceNow Discovery. Every OID below is taken fro
 
 - PEN: 38295, Pro Broadband Inc.
 - Model OID: DMM2210P device label `dmm2210pSystemDeviceLabel` `1.3.6.1.4.1.38295.2210.4.1`
-- Serial OID: DMM2210P `dmm2210pSystemSerialNumber` `1.3.6.1.4.1.38295.2210.4.2`. DMM1510P serial `1.3.6.1.4.1.38295.20.4.3`. DCH3200P serial `1.3.6.1.4.1.38295.3200.3.1.3`.
-- Firmware OID: DMM2210P main version `dmm2210pSystemMainVersion` `1.3.6.1.4.1.38295.2210.4.3.4`
+- Serial OID: DMM2210P `dmm2210pSystemSerialNumber` `1.3.6.1.4.1.38295.2210.4.2`. DMM1510P serial `1.3.6.1.4.1.38295.20.4.3`. DCH3200P serial `1.3.6.1.4.1.38295.3200.3.1.3`. DCP-3000 serial `dcp3000SystemSN` `1.3.6.1.4.1.38295.10.3.1`.
+- Firmware OID: DMM2210P main version `dmm2210pSystemMainVersion` `1.3.6.1.4.1.38295.2210.4.3.4`. DCP-3000 firmware `dcp3000SystemFirmwareVersion` `1.3.6.1.4.1.38295.10.3.2.6`.
 - MAC OID: the DMM2210P MIB defines `dmm2210pNetworkLocalSettingMACAddress`. The numeric assignment is in `OID/P/PBI/OIDS.csv`.
-- Notes: The public directory `https://snr.systems/site/data-files/PBI/SNMP%20MIBs/` lists product archives and raw MIB files, including DMM2210P, DCP3000MF, C01ASI, DXP3800D, DXP8000D, DMM1510P, DMM1701, DMM1710, DMM2200P, DMM2400D, DCH3100P, and DCH3200P. Those modules failed `smilint -l 3` for reasons that include `MODULE-IDENTITY` order, missing imports, underscore identifiers, and syntax errors. They were not committed. Resolved assignments were added to `OID/P/PBI/OIDS.csv` as web-documented rows. Some objects in the older ECMX3000, MX1400, MAIN-MIB, SYSTEM-MIB, and TRAP-MIB files did not resolve and were not indexed.
+- Notes: The public directory `https://snr.systems/site/data-files/PBI/SNMP%20MIBs/` lists product archives and raw MIB files, including DMM2210P, DCP3000MF, C01ASI, DXP3800D, DXP8000D, DMM1510P, DMM1701, DMM1710, DMM2200P, DMM2400D, DCH3100P, and DCH3200P. The software directory also publishes `dcp3000_mibs.zip`, which adds `PBI-C01MOD-MAIN-MIB`, `PBI-D01S2-MAIN-MIB`, `PBI-D01T2-MAIN-MIB`, and `PBI-P01CI-MAIN-MIB`. Those modules failed `smilint -l 3` for reasons that include `MODULE-IDENTITY` order, missing imports, underscore identifiers, and syntax errors. They were not committed. Resolved assignments were added to `OID/P/PBI/OIDS.csv` as web-documented rows.
 - Source: https://snr.systems/site/data-files/PBI/SNMP%20MIBs/
+- Source: https://snr.systems/site/data-files/PBI/Software/DCP-3000/MIB%20files/dcp3000_mibs.zip
 - Source: https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
 
 ## ServiceNow use
