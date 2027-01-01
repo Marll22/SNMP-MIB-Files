@@ -37,26 +37,27 @@ Fingerprints and protocol references for building ServiceNow Discovery patterns 
    1. Vendor-specific protocol and manufacturer fields, such as a Crestron UDP 41794 response, a QDP `<QDP>` packet, or an SDDP `Manufacturer`.
    2. A combination such as SSDP device type plus UPnP `manufacturer`, or an mDNS service plus a TXT value.
    3. Vendor-specific service types, such as `_sonos._tcp` or `_netaudio-arc._udp`.
-   4. Shared capabilities, such as `_airplay._tcp`, `_googlecast._tcp` or `MediaRenderer:1`. Use these only to assign a broad device type unless another field identifies the manufacturer.
+   4. Shared capabilities, such as `_airplay._tcp`, `_googlecast._tcp` or `MediaRenderer:1`. Use these only when another field identifies the device type or manufacturer.
    5. MAC vendor prefix, as supporting evidence only.
 5. **Correlate before creating CIs.** Combine observations from several protocols for the same physical device. Prefer manufacturer plus serial number, then MAC address, then a stable protocol identifier such as a UPnP UDN or ONVIF endpoint UUID. Use IP address only as a temporary correlation key. Pass reconciled records through the ServiceNow Identification and Reconciliation Engine.
 6. **Enrich with existing data.** If SNMP is available, compare the result with [AV-DISCOVERY](../AV-DISCOVERY/AV-SNMP-IDENTIFICATION.csv). Read LLDP neighbor tables from switches to record which switch and port an AV device is connected to.
 
-| Observed identifier | Suggested initial classification | Attributes to extract |
-| --- | --- | --- |
-| Crestron UDP 41794 response starting with 0x15 | Crestron control processor or AV device, refined by model | Hostname, model, firmware, serial, MAC |
-| `_netaudio-arc._udp` or `_netaudio-cmc._udp` | Networked audio device | Dante `mf`, `model`, CMC `id` |
-| QDP XML `<QDP>` | QSC Q-SYS Core or peripheral | `n`/`name`, `part_number`, `lan_a_mac`, `lan_a_lldp` |
-| UPnP `ZonePlayer:1` and `Sonos, Inc.` | Sonos speaker | UDN/RINCON, model, serial, firmware, room |
-| UPnP manufacturer Denon or Marantz | AV receiver or HEOS speaker | `modelName`, serial, UDN |
-| ONVIF `tds:Device` or `dn:NetworkVideoTransmitter` | IP camera or video device | Endpoint UUID, scopes, GetDeviceInformation |
-| SDDP `NOTIFY ALIVE` | Class indicated by `Primary-Proxy` and `Type` | `Manufacturer`, `Model` |
-| SAP announcement with `a=ts-refclk:ptp=...` | Audio stream attached to the originating device | Stream name, multicast address, encoding, PTP clock |
+| Observed identifier | Suggested initial classification | Attributes to extract | `servicenow_class` |
+| --- | --- | --- | --- |
+| Crestron UDP 41794 response starting with 0x15 | Crestron control processor or AV device, refined by model | Hostname, model, firmware, serial, MAC | `x_2359424_avcmdb_control_proc`; `x_2359424_avcmdb_touch_panel` for TS/TSW panel models |
+| `_netaudio-arc._udp` or `_netaudio-cmc._udp` | Networked audio device | Dante `mf`, `model`, CMC `id` | `x_2359424_avcmdb_audio_iface` |
+| QDP XML `<QDP>` | QSC Q-SYS Core or peripheral | `n`/`name`, `part_number`, `lan_a_mac`, `lan_a_lldp` | `x_2359424_avcmdb_audio_dsp` for Q-SYS Core; peripherals by part type, such as `x_2359424_avcmdb_camera`, `x_2359424_avcmdb_touch_panel` or `x_2359424_avcmdb_audio_iface` |
+| UPnP `ZonePlayer:1` and `Sonos, Inc.` | Sonos speaker | UDN/RINCON, model, serial, firmware, room | `x_2359424_avcmdb_speaker` |
+| UPnP manufacturer Denon or Marantz | AV receiver or HEOS speaker | `modelName`, serial, UDN | `x_2359424_avcmdb_amplifier` for AV receivers; `x_2359424_avcmdb_speaker` for HEOS speakers |
+| ONVIF `tds:Device` or `dn:NetworkVideoTransmitter` | IP camera or video device | Endpoint UUID, scopes, GetDeviceInformation | `x_2359424_avcmdb_camera` for `dn:NetworkVideoTransmitter`; `x_2359424_avcmdb_surveillance` for NVRs; otherwise blank until the device type is known |
+| SDDP `NOTIFY ALIVE` | Class indicated by `Primary-Proxy` and `Type` | `Manufacturer`, `Model` | Class indicated by `Primary-Proxy` and `Type`, such as `JVCKENWOOD:Projector` → `x_2359424_avcmdb_projector` or `sonos:Zoneplayer` → `x_2359424_avcmdb_speaker` |
+| SAP announcement with `a=ts-refclk:ptp=...` | Audio stream attached to the originating device | Stream name, multicast address, encoding, PTP clock | Blank for stream announcements; `x_2359424_avcmdb_avoip` only for a device-level AES67 or NMOS node |
 
 ## CSV columns
 
-`protocol, manufacturer, product_family, identifier_type, identifier_value, notes, source_url`
+`protocol, manufacturer, product_family, identifier_type, identifier_value, notes, source_url, servicenow_class`
 
+- `servicenow_class` is the full ServiceNow AV CMDB table name, such as `x_2359424_avcmdb_audio_iface`. It is filled only when the identifier reasonably implies a specific AV device type. **A blank value means there is no reliable class**: the row is a generic protocol, a MAC/LLDP definition, a shared capability, a non-AV device, or too ambiguous to classify. Rows with a blank value should not be used on their own to assign a CMDB class. When an observed model identifies a more specific device type, use that model to refine the class.
 - `Generic` means the identifier describes a shared protocol or device function and does not identify a manufacturer.
 - A `service_match` or `ssdp_match` value contains several conditions separated by ` ; `; all conditions in that row must match.
 - Angle brackets denote variable parts. Example values marked as such in the notes are illustrations.
