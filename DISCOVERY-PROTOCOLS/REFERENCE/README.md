@@ -107,3 +107,37 @@ Unmodified copies are collected here with their licenses, except the Home Assist
 | [home-assistant/LICENSE.md](<home-assistant/LICENSE.md>) | Apache-2.0 | [source](<https://github.com/home-assistant/core/blob/fa6bf8a76258bf51b9fecfc80e38f748ad04685e/LICENSE.md>) |
 | [mdns/wireshark/dns-mdns.pcap](<mdns/wireshark/dns-mdns.pcap>) | GPL-2.0-or-later (Wireshark) | [source](<https://github.com/wireshark/wireshark/blob/4819c69dff9f19833895046b439ac7758f1fcb61/test/captures/dns-mdns.pcap>) |
 | [mdns/wireshark/COPYING](<mdns/wireshark/COPYING>) | GPL-2.0-or-later (Wireshark) | [source](<https://github.com/wireshark/wireshark/blob/4819c69dff9f19833895046b439ac7758f1fcb61/COPYING>) |
+
+## Files added January 1, 2027
+
+| File | License | Source |
+| --- | --- | --- |
+| [specs/rfc/RFC2132.txt](<specs/rfc/RFC2132.txt>) | IETF Trust; unchanged RFC | [source](<https://www.rfc-editor.org/rfc/rfc2132.txt>) |
+| [specs/rfc/RFC4795.txt](<specs/rfc/RFC4795.txt>) | IETF Trust; unchanged RFC | [source](<https://www.rfc-editor.org/rfc/rfc4795.txt>) |
+| [specs/rfc/RFC8011.txt](<specs/rfc/RFC8011.txt>) | IETF Trust; unchanged RFC | [source](<https://www.rfc-editor.org/rfc/rfc8011.txt>) |
+| [nmap/scripts/bacnet-info.nse](<nmap/scripts/bacnet-info.nse>) | Nmap Public Source License 0.95 | [source](<https://github.com/nmap/nmap/blob/8a229adbab13afbcbc0ccdc3d67091392ae92031/scripts/bacnet-info.nse>) |
+| [nmap/scripts/knx-gateway-discover.nse](<nmap/scripts/knx-gateway-discover.nse>) | Nmap Public Source License 0.95 | [source](<https://github.com/nmap/nmap/blob/8a229adbab13afbcbc0ccdc3d67091392ae92031/scripts/knx-gateway-discover.nse>) |
+| [nmap/scripts/modbus-discover.nse](<nmap/scripts/modbus-discover.nse>) | Nmap Public Source License 0.95 | [source](<https://github.com/nmap/nmap/blob/8a229adbab13afbcbc0ccdc3d67091392ae92031/scripts/modbus-discover.nse>) |
+| [nmap/scripts/nbstat.nse](<nmap/scripts/nbstat.nse>) | Nmap Public Source License 0.95 | [source](<https://github.com/nmap/nmap/blob/8a229adbab13afbcbc0ccdc3d67091392ae92031/scripts/nbstat.nse>) |
+| [nmap/scripts/coap-resources.nse](<nmap/scripts/coap-resources.nse>) | Nmap Public Source License 0.95 | [source](<https://github.com/nmap/nmap/blob/8a229adbab13afbcbc0ccdc3d67091392ae92031/scripts/coap-resources.nse>) |
+| [nmap/scripts/dhcp-discover.nse](<nmap/scripts/dhcp-discover.nse>) | Nmap Public Source License 0.95 | [source](<https://github.com/nmap/nmap/blob/8a229adbab13afbcbc0ccdc3d67091392ae92031/scripts/dhcp-discover.nse>) |
+| [nmap/nmap-mac-prefixes](<nmap/nmap-mac-prefixes>) | Nmap Public Source License 0.95; derived from IEEE data | [source](<https://github.com/nmap/nmap/blob/8a229adbab13afbcbc0ccdc3d67091392ae92031/nmap-mac-prefixes>) |
+| [wireshark/packet-steam-ihs-discovery.c](<wireshark/packet-steam-ihs-discovery.c>) | GPL-2.0-or-later (Wireshark) | [source](<https://github.com/wireshark/wireshark/blob/55d6bc873342c251d39634504aeba274b7a7bde4/epan/dissectors/packet-steam-ihs-discovery.c>) |
+| [wireshark/COPYING](<wireshark/COPYING>) | GPL-2.0-or-later (Wireshark) | [source](<https://github.com/wireshark/wireshark/blob/55d6bc873342c251d39634504aeba274b7a7bde4/COPYING>) |
+| [recog/dhcp_vendor_class.xml](<recog/dhcp_vendor_class.xml>) | BSD-3-Clause (Rapid7 Recog) | [source](<https://github.com/rapid7/recog/blob/f1191e24332c51d6a3d98457f64fba8dec340784/xml/dhcp_vendor_class.xml>) |
+| [recog/x509_subjects.xml](<recog/x509_subjects.xml>) | BSD-3-Clause (Rapid7 Recog) | [source](<https://github.com/rapid7/recog/blob/f1191e24332c51d6a3d98457f64fba8dec340784/xml/x509_subjects.xml>) |
+| [recog/mdns_device-info_txt.xml](<recog/mdns_device-info_txt.xml>) | BSD-3-Clause (Rapid7 Recog) | [source](<https://github.com/rapid7/recog/blob/f1191e24332c51d6a3d98457f64fba8dec340784/xml/mdns_device-info_txt.xml>) |
+| [recog/http_servers.xml](<recog/http_servers.xml>) | BSD-3-Clause (Rapid7 Recog) | [source](<https://github.com/rapid7/recog/blob/f1191e24332c51d6a3d98457f64fba8dec340784/xml/http_servers.xml>) |
+| [recog/COPYING](<recog/COPYING>) | BSD-3-Clause (Rapid7 Recog) | [source](<https://github.com/rapid7/recog/blob/f1191e24332c51d6a3d98457f64fba8dec340784/COPYING>) |
+| [fingerbank/dhcp_fingerprints.conf](<fingerbank/dhcp_fingerprints.conf>) | ODbL-1.0 / DbCL-1.0; version 6.8.2 (2014) | [source](<https://github.com/karottc/fingerbank/blob/e2aa41d0514435d454287dd31bf4d34fa750c73a/dhcp_fingerprints.conf>) |
+| [fingerbank/LICENSE.odbl-10.txt](<fingerbank/LICENSE.odbl-10.txt>) | ODbL-1.0 | [source](<https://github.com/karottc/fingerbank/blob/e2aa41d0514435d454287dd31bf4d34fa750c73a/obsolete/LICENSE.odbl-10.txt>) |
+| [fingerbank/LICENSE.dbcl-10.txt](<fingerbank/LICENSE.dbcl-10.txt>) | DbCL-1.0 | [source](<https://github.com/karottc/fingerbank/blob/e2aa41d0514435d454287dd31bf4d34fa750c73a/obsolete/LICENSE.dbcl-10.txt>) |
+| [homekit/HAPIPServiceDiscovery.c](<homekit/HAPIPServiceDiscovery.c>) | Apache-2.0 | [source](<https://github.com/apple/HomeKitADK/blob/fb201f98f5fdc7fef6a455054f08b59cca5d1ec8/HAP/HAPIPServiceDiscovery.c>) |
+| [homekit/LICENSE.md](<homekit/LICENSE.md>) | Apache-2.0 | [source](<https://github.com/apple/HomeKitADK/blob/fb201f98f5fdc7fef6a455054f08b59cca5d1ec8/LICENSE.md>) |
+| [openthread/border_agent_txt_data.hpp](<openthread/border_agent_txt_data.hpp>) | BSD-3-Clause (OpenThread) | [source](<https://github.com/openthread/openthread/blob/6c2feae9d79fd60643d49aaa3ba3786ecb3c2bbf/src/core/meshcop/border_agent_txt_data.hpp>) |
+| [openthread/LICENSE](<openthread/LICENSE>) | BSD-3-Clause (OpenThread) | [source](<https://github.com/openthread/openthread/blob/6c2feae9d79fd60643d49aaa3ba3786ecb3c2bbf/LICENSE>) |
+| [chiaki-ng/discovery.h](<chiaki-ng/discovery.h>) | AGPL-3.0 | [source](<https://github.com/streetpea/chiaki-ng/blob/def191b43e20712294dea77eab97b6696a145924/lib/include/chiaki/discovery.h>) |
+| [chiaki-ng/discovery.c](<chiaki-ng/discovery.c>) | AGPL-3.0 | [source](<https://github.com/streetpea/chiaki-ng/blob/def191b43e20712294dea77eab97b6696a145924/lib/src/discovery.c>) |
+| [chiaki-ng/COPYING](<chiaki-ng/COPYING>) | AGPL-3.0 | [source](<https://github.com/streetpea/chiaki-ng/blob/def191b43e20712294dea77eab97b6696a145924/COPYING>) |
+
+OpenWrt ufp fingerprint JSON files were used as sources but not copied, because the repository does not state a license. Vendor PDFs were not copied.

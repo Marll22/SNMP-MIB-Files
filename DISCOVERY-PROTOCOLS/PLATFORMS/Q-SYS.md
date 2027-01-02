@@ -128,3 +128,7 @@ Existing SNMP notes: [AV-DISCOVERY/QSC-Q-SYS.md](../../AV-DISCOVERY/QSC-Q-SYS.md
 ```bash
 tcpdump -n -s0 -A 'udp portrange 2467-2470 or udp port 6504'
 ```
+
+## QRC queries added January 1, 2027
+
+Q-SYS Remote Control (QRC) is JSON-RPC 2.0 over TCP 1710, with null-terminated messages. `StatusGet` returns engine status including Platform, State, DesignName, DesignCode, IsRedundant and IsEmulator. See [AV-CONTROL-QUERY-PROTOCOLS.md](../AV-CONTROL-QUERY-PROTOCOLS.md).

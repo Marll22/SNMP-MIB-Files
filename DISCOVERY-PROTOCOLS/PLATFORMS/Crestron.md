@@ -86,3 +86,7 @@ Existing SNMP notes: [AV-DISCOVERY/Crestron.md](../../AV-DISCOVERY/Crestron.md) 
 - [kielthecoder/CrestronAutoDiscovery](<https://github.com/kielthecoder/CrestronAutoDiscovery/tree/2241eb04aa7b7e9ff35f439804cf3db9bd8bbc10>) — SIMPL# discovery library.
 - [klenae/python-cipclient](<https://github.com/klenae/python-cipclient/tree/1a1550586e50af62857efcbee0c60f6c57453f9f>) — Python CIP client.
 - [rdriscoll/Crestron-CIP](<https://github.com/rdriscoll/Crestron-CIP/tree/a2e7bd30b42be71f7538e7f1b33fee05d7509c52>) — C# implementation of a CIP control-system endpoint.
+
+## Console queries added January 1, 2027
+
+The Crestron Terminal Port is TCP 41795 (IANA `crestron-ctp`); the secure terminal port is TCP 41797. Console command `ver` shows the current firmware version, and `ver -v` shows all firmware versions. A serial-number console command was not confirmed. See [AV-CONTROL-QUERY-PROTOCOLS.md](../AV-CONTROL-QUERY-PROTOCOLS.md).

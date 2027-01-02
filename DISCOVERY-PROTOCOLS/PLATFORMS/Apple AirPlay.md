@@ -122,3 +122,7 @@ Existing SNMP data is indexed in [AV-DISCOVERY/README.md](../../AV-DISCOVERY/REA
 - [Home Assistant Apple TV manifest](<https://github.com/home-assistant/core/blob/fa6bf8a76258bf51b9fecfc80e38f748ad04685e/homeassistant/components/apple_tv/manifest.json>)
 - [postlund/pyatv](<https://github.com/postlund/pyatv/tree/b277a4c8222ecdcbaab8a24e3e713ca44765adb4>) — Python library for Apple TV and AirPlay discovery and control.
 - [FDH2/UxPlay](<https://github.com/FDH2/UxPlay/tree/026f9ba0a59d41002958e32f594c50d4be12c687>) — Open-source AirPlay receiver.
+
+## GET /info added January 1, 2027
+
+AirPlay receivers answer RTSP `GET /info` with a binary plist. Fields include `deviceID` (MAC address), `model` (example `AppleTV2,1`), `manufacturer`, `name`, `sourceVersion` and `features`. Apple TV model identifiers in mDNS `_device-info._tcp` and in DHCP are listed in the CSV. See [AV-CONTROL-QUERY-PROTOCOLS.md](../AV-CONTROL-QUERY-PROTOCOLS.md).
