@@ -1,6 +1,6 @@
 # Sources
 
-Collected December 31, 2026. No accounts were created. GitHub links to collected files are pinned to the downloaded commit.
+Collected December 31, 2026, and extended January 1, 2027. No accounts were created. GitHub links to collected files are pinned to the downloaded commit.
 
 ## Blocked, gated or unsuccessful sources
 
@@ -27,6 +27,28 @@ Collected December 31, 2026. No accounts were created. GitHub links to collected
 | [https://github.com/openconnectivityfoundation/upnp-specs](<https://github.com/openconnectivityfoundation/upnp-specs>) | HTTP 404. Not found at this URL. |
 
 Control4 distributes the official SDDP implementation through its manufacturer partner program; the Control4 brochure directs manufacturers to partners@control4.com. The TIA LLDP-MED specification could not be retrieved, so LLDP-MED details here come from the Wireshark and lldpd source code. The IEEE 802.1AB and AES67 standards themselves were not copied.
+
+
+### Added January 1, 2027
+
+| URL | Result |
+| --- | --- |
+| [https://pro.sony/s3/2018/07/19110324/Sony_Protocol-Manual_1st-Edition-Revised-1.pdf](<https://pro.sony/s3/2018/07/19110324/Sony_Protocol-Manual_1st-Edition-Revised-1.pdf>) | HTTP 403. Sony ADCP commands were not collected. |
+| [https://pro.sony.eu/s3/2018/07/19110324/Sony_Protocol-Manual_1st-Edition-Revised-1.pdf](<https://pro.sony.eu/s3/2018/07/19110324/Sony_Protocol-Manual_1st-Edition-Revised-1.pdf>) | HTTP 403. |
+| [https://manuals.plus/epson/esc-vp21-command-manual](<https://manuals.plus/epson/esc-vp21-command-manual>) | HTTP 403. Epson port details came from SoftControl. |
+| [https://www.notice-facile.com/en/manual/2235277/nad+bluos-custom-integration-api-v1-7](<https://www.notice-facile.com/en/manual/2235277/nad+bluos-custom-integration-api-v1-7>) | HTTP 403. BluOS details came from BluShepherd API notes. |
+| [https://www.extron.com/download/get/?path=/download/files/userman/68-2312-01_B_SW_HDMI_UG.pdf](<https://www.extron.com/download/get/?path=/download/files/userman/68-2312-01_B_SW_HDMI_UG.pdf>) | Connection failed. Extron SIS details came from a manualsdir copy and Companion modules. |
+| [https://bkmanuals.com/content/pdf/get_c777cbd7-4ca9-4b05-b043-eec7d2e5ecab/kramer-electronics-910.pdf](<https://bkmanuals.com/content/pdf/get_c777cbd7-4ca9-4b05-b043-eec7d2e5ecab/kramer-electronics-910.pdf>) | Connection failed. Kramer commands came from the Companion module. |
+| [https://www.reddit.com/r/crestron/comments/l5exkz/serial_number_console_command/.json](<https://www.reddit.com/r/crestron/comments/l5exkz/serial_number_console_command/.json>) | HTTP 403. Crestron serial-number console command not confirmed. |
+| [https://stackoverflow.com/questions/25452692/find-belkin-wemo-devices-with-upnp-findbytype](<https://stackoverflow.com/questions/25452692/find-belkin-wemo-devices-with-upnp-findbytype>) | HTTP 403. WeMo details came from pywemo. |
+| [https://community.tp-link.com/en/smart-home/forum/topic/632856](<https://community.tp-link.com/en/smart-home/forum/topic/632856>) | HTTP 202 with an empty response. |
+| [https://matteralpha.com/how-to/matter-mdns-multicast-discovery](<https://matteralpha.com/how-to/matter-mdns-multicast-discovery>) | HTTP 404. |
+| [https://www.shure.com/en-US/docs/commandstrings/mxn-6](<https://www.shure.com/en-US/docs/commandstrings/mxn-6>) | Page retrieved, but command text is rendered by JavaScript and was not present. Shure commands came from Companion modules. |
+| [https://github.com/fingerbank/fingerbank](<https://github.com/fingerbank/fingerbank>) | Clone asked for credentials; repository missing or private. A 2014 mirror, karottc/fingerbank, was used instead. |
+| [https://github.com/xnih/satori](<https://github.com/xnih/satori>) | Repository page retrieved. Device-specific signatures for this scope were not extracted. |
+| [https://github.com/p0f/p0f](<https://github.com/p0f/p0f>) | Repository page retrieved. Device-specific signatures for this scope were not extracted. |
+
+Control4's official SDDP implementation remains behind the partner program, as noted above. No accounts were created for this pass.
 
 ## Sources used in this folder
 
@@ -380,6 +402,107 @@ Control4 distributes the official SDDP implementation through its manufacturer p
 - <https://www.rfc-editor.org/rfc/rfc6763.txt> — [MDNS-DNS-SD.md](<MDNS-DNS-SD.md>), [REFERENCE/README.md](<REFERENCE/README.md>)
 - <https://www.rfc-editor.org/rfc/rfc7272.txt> — [REFERENCE/README.md](<REFERENCE/README.md>), [SAP-AES67.md](<SAP-AES67.md>)
 - <https://www.rfc-editor.org/rfc/rfc7558.txt> — [MDNS-DNS-SD.md](<MDNS-DNS-SD.md>), [REFERENCE/README.md](<REFERENCE/README.md>)
+
+### Sources added January 1, 2027
+
+- <https://codingrange.com/blog/steam-in-home-streaming-discovery-protocol> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (3 rows)
+- <https://community-ring.sprinklr.com/conversations/ring-video-doorbell/doorbell-network-hostname/6580136251f6e6fe7869c4c5> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://coreintegration.nl/crestron-console-commands/> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (2 rows)
+- <https://developer.amazon.com/docs/fire-tv/connecting-adb-to-device.html> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://developer.amazon.com/docs/fire-tv/dial-integration.html> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://developer.apple.com/bonjour/printing-specification/bonjourprinting-1.2.1.pdf> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (10 rows)
+- <https://developer.roku.com/docs/developer-program/discovery-and-launch/external-control-api.md> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (4 rows)
+- <https://docs.connect.panasonic.com/prodisplays/support/download/pdf/LAN_Protocol_exp.pdf> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (2 rows)
+- <https://docs.connect.panasonic.com/prodisplays/support/download/pdf/SQ1_SerialCommandList.pdf> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (3 rows)
+- <https://docs.rs/matter-controller/0.18.2/matter_controller/fn.parse_operational_instance_name.html> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://docs.rs/matter-kit/latest/matter_kit/discovery/txt/struct.CommissionableTxt.html> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (8 rows)
+- <https://episensor.com/knowledge-base/bacnet-discovery-who-is-i-am> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://forum.openwrt.org/t/active-dhcp-leases-shows-nintendo-switch-with-instead-of-hostname/71867> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://gist.github.com/dennishn/b3ca8a794552c2622dcad543e2ccaa06/raw/d965fbeb124d38144f94d9f70d3b6b3bb460f115/hue-bridge-discovery.md> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (4 rows)
+- <https://git.openwrt.org/project/ufp/plain/data/amazon.json> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://git.openwrt.org/project/ufp/plain/data/apple.json> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (8 rows)
+- <https://git.openwrt.org/project/ufp/plain/data/chamberlain.json> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://git.openwrt.org/project/ufp/plain/data/google.json> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://git.openwrt.org/project/ufp/plain/data/hubitat.json> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://git.openwrt.org/project/ufp/plain/data/microsoft.json> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://git.openwrt.org/project/ufp/plain/data/nest.json> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://git.openwrt.org/project/ufp/plain/data/nintendo.json> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://git.openwrt.org/project/ufp/plain/data/ring.json> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://git.openwrt.org/project/ufp/plain/data/roku.json> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://git.openwrt.org/project/ufp/plain/data/sony.json> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (2 rows)
+- <https://git.openwrt.org/project/ufp/plain/data/tplink.json> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/aiolifx/aiolifx/blob/3102e3e0f288f9c68d938f08d6c959fc36985ce4/aiolifx/aiolifx.py> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/aiolifx/aiolifx/blob/3102e3e0f288f9c68d938f08d6c959fc36985ce4/aiolifx/msgtypes.py> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/altrhombus/ripcord/blob/HEAD/docs/protocol/xbox-smartglass-lan.md> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/aparraga/braviarc/blob/f1c0cf81e4dfcb4eddd0643ab5759a79151d3877/braviarc/braviarc.py> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (2 rows)
+- <https://github.com/apple/HomeKitADK/blob/fb201f98f5fdc7fef6a455054f08b59cca5d1ec8/HAP/HAP.h> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/apple/HomeKitADK/blob/fb201f98f5fdc7fef6a455054f08b59cca5d1ec8/HAP/HAPIPServiceDiscovery.c> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (9 rows)
+- <https://github.com/bitfocus/companion-module-barco-pulse/blob/11cb1b4aa30eed988debf3cf1f85b70b2aa68019/src/config.js> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/bitfocus/companion-module-barco-pulse/blob/11cb1b4aa30eed988debf3cf1f85b70b2aa68019/src/utils.js> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (4 rows)
+- <https://github.com/bitfocus/companion-module-biamp-tesira/blob/ade38555cfa9a26f4fdbf71d61af538eb79cecff/companion/HELP.md> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/bitfocus/companion-module-extron-matrix/blob/cfa876085a099e7f0fad1b2e000b9520eb862fdd/index.js> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/bitfocus/companion-module-kramer-matrix/blob/de7f1467fc7dfa4b7133b3e244cdefe174ff3cbd/companion/HELP.md> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/bitfocus/companion-module-kramer-matrix/blob/de7f1467fc7dfa4b7133b3e244cdefe174ff3cbd/src/api.js> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (4 rows)
+- <https://github.com/bitfocus/companion-module-lgtv-prodisplay/blob/5fd441c8deb72545b922322090cb4cf824a4ead3/src/api.ts> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (2 rows)
+- <https://github.com/bitfocus/companion-module-nec-display/blob/c24656e4564a610d42f21564c02a51265b9bd033/src/config.js> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/bitfocus/companion-module-nec-projectors/blob/b4b40406dc5bdcf08b6ffccd8f1fe193af258461/README.md> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/bitfocus/companion-module-nec-projectors/blob/b4b40406dc5bdcf08b6ffccd8f1fe193af258461/src/nec/commands.ts> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (3 rows)
+- <https://github.com/bitfocus/companion-module-qsys-remote-control/blob/1d4f039f8d8f45ddd6b1d1e9cd9602aa05d75188/src/index.spec.js> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/bitfocus/companion-module-samsung-display/blob/2b66a062f4b73abf431897665ce511923c77ab8b/index.js> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (4 rows)
+- <https://github.com/bitfocus/companion-module-shure-mxa910/blob/6e10a6edf68a21334b90f9fd5cd3f5a18c3e7b80/main.js> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/bitfocus/companion-module-sony-bravia-simpleip/blob/2bffde78b6c42e4b10e72c240c39ed13367c40c2/src/main.js> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/home-assistant-libs/pychromecast/blob/dc7a1ade3aea4a996bde98621fa07720e94ba789/pychromecast/dial.py> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (2 rows)
+- <https://github.com/home-assistant/core/blob/6384c637bfa2230cf21ec3d17d49ab3e1d1d723e/homeassistant/components/blink/manifest.json> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (3 rows)
+- <https://github.com/home-assistant/core/blob/6384c637bfa2230cf21ec3d17d49ab3e1d1d723e/homeassistant/components/nest/manifest.json> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (3 rows)
+- <https://github.com/home-assistant/core/blob/6384c637bfa2230cf21ec3d17d49ab3e1d1d723e/homeassistant/components/playstation_network/manifest.json> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (3 rows)
+- <https://github.com/home-assistant/core/blob/6384c637bfa2230cf21ec3d17d49ab3e1d1d723e/homeassistant/components/ring/manifest.json> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (5 rows)
+- <https://github.com/home-assistant/core/blob/6384c637bfa2230cf21ec3d17d49ab3e1d1d723e/homeassistant/components/samsungtv/manifest.json> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/home-assistant/core/blob/6384c637bfa2230cf21ec3d17d49ab3e1d1d723e/homeassistant/components/smartthings/manifest.json> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (7 rows)
+- <https://github.com/home-assistant/core/blob/6384c637bfa2230cf21ec3d17d49ab3e1d1d723e/homeassistant/components/tplink/manifest.json> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (72 rows)
+- <https://github.com/home-assistant/core/blob/6384c637bfa2230cf21ec3d17d49ab3e1d1d723e/homeassistant/components/tuya/manifest.json> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (11 rows)
+- <https://github.com/home-assistant/core/blob/6384c637bfa2230cf21ec3d17d49ab3e1d1d723e/homeassistant/components/wiz/manifest.json> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/home-assistant/core/blob/6384c637bfa2230cf21ec3d17d49ab3e1d1d723e/homeassistant/components/xbox/manifest.json> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/home-assistant/core/blob/6384c637bfa2230cf21ec3d17d49ab3e1d1d723e/homeassistant/components/yeelight/manifest.json> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/jasonacox/tinytuya/blob/2421ff1e1273b8ade957cf7081a1c32f01d7ba09/tinytuya/core/const.py> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/jasonacox/tinytuya/blob/2421ff1e1273b8ade957cf7081a1c32f01d7ba09/tinytuya/scanner.py> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (4 rows)
+- <https://github.com/karottc/fingerbank/blob/e2aa41d0514435d454287dd31bf4d34fa750c73a/dhcp_fingerprints.conf> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (8 rows)
+- <https://github.com/ktnrg45/pyremoteplay/blob/a127422c2599034ec4428919bbaf8b4db278cd75/pyremoteplay/const.py> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/nmap/nmap/blob/8a229adbab13afbcbc0ccdc3d67091392ae92031/nmap-mac-prefixes> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (246 rows)
+- <https://github.com/nmap/nmap/blob/8a229adbab13afbcbc0ccdc3d67091392ae92031/scripts/bacnet-info.nse> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/nmap/nmap/blob/8a229adbab13afbcbc0ccdc3d67091392ae92031/scripts/coap-resources.nse> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/nmap/nmap/blob/8a229adbab13afbcbc0ccdc3d67091392ae92031/scripts/knx-gateway-discover.nse> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/nmap/nmap/blob/8a229adbab13afbcbc0ccdc3d67091392ae92031/scripts/modbus-discover.nse> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (2 rows)
+- <https://github.com/nmap/nmap/blob/8a229adbab13afbcbc0ccdc3d67091392ae92031/scripts/nbstat.nse> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/openthread/openthread/blob/6c2feae9d79fd60643d49aaa3ba3786ecb3c2bbf/src/core/meshcop/border_agent_txt_data.hpp> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (9 rows)
+- <https://github.com/pavoni/pywemo/blob/1904429e9b8419e6ac6ba3add749310e02853fc8/pywemo/ouimeaux_device/__init__.py> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/pavoni/pywemo/blob/1904429e9b8419e6ac6ba3add749310e02853fc8/pywemo/ouimeaux_device/api/xsd_types.py> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/pavoni/pywemo/blob/1904429e9b8419e6ac6ba3add749310e02853fc8/pywemo/ssdp.py> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/psmsmets/samsung_mdc/blob/834315291c158bbef7e681b4141a09e835493144/README.rst> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/python-kasa/python-kasa/blob/44bf98c8c2b5fc6f2b4681348f131aa7c3c816cf/kasa/discover.py> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (4 rows)
+- <https://github.com/rapid7/recog/blob/f1191e24332c51d6a3d98457f64fba8dec340784/xml/dhcp_vendor_class.xml> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (4 rows)
+- <https://github.com/rapid7/recog/blob/f1191e24332c51d6a3d98457f64fba8dec340784/xml/http_servers.xml> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (5 rows)
+- <https://github.com/rapid7/recog/blob/f1191e24332c51d6a3d98457f64fba8dec340784/xml/mdns_device-info_txt.xml> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (4 rows)
+- <https://github.com/rapid7/recog/blob/f1191e24332c51d6a3d98457f64fba8dec340784/xml/x509_subjects.xml> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (9 rows)
+- <https://github.com/reowens/qsys-tools/blob/5e0c8734496b8c8f82daf8379de9b782d9931a1a/README.md> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/streetpea/chiaki-ng/blob/def191b43e20712294dea77eab97b6696a145924/lib/include/chiaki/discovery.h> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (2 rows)
+- <https://github.com/streetpea/chiaki-ng/blob/def191b43e20712294dea77eab97b6696a145924/lib/src/discovery.c> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (2 rows)
+- <https://github.com/tuxuser/py-durango-tools/blob/HEAD/durango/network_transfer/mdns.py> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://github.com/wireshark/wireshark/blob/55d6bc873342c251d39634504aeba274b7a7bde4/epan/dissectors/packet-steam-ihs-discovery.c> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://openairplay.github.io/airplay-spec/audio/rtsp_requests/get_info.html> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://openxbox.org/smartglass-documentation/simple_message> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (4 rows)
+- <https://pjlink.jbmia.or.jp/english/data_cl2/PJLink_5-1.pdf> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (8 rows)
+- <https://raw.githubusercontent.com/NDI-BSantos/NDI-Docs/master/white-paper/ndi-related-network-ports.md> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (4 rows)
+- <https://raw.githubusercontent.com/esphome/esphome/dev/esphome/components/mdns/mdns_component.cpp> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (7 rows)
+- <https://raw.githubusercontent.com/honnel/yamaha-commands/master/README.md> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://raw.githubusercontent.com/superfell/BluShepherd/master/api.md> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (2 rows)
+- <https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Shelly/> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://shelly-api-docs.shelly.cloud/gen2/General/mDNS> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://softcontrol.io/en/blog/epson-projector-rs232-commands> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (1 rows)
+- <https://tesira-help.biamp.com/System_Control/Tesira_Text_Protocol/Attribute_tables/Service_Addresses/Device.html> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (3 rows)
+- <https://www.christiedigital.com/globalassets/resources/public/020-103316-13-Christie-LIT-TECH-REF-TruLifePlus-API.pdf> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (2 rows)
+- <https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.csv> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (7 rows)
+- <https://www.manualsdir.com/manuals/85799/extron-electronic-ultra-series.html?page=130> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (4 rows)
+- <https://www.yeelight.com/download/Yeelight_Inter-Operation_Spec.pdf> — [DISCOVERY-FINGERPRINTS.csv](DISCOVERY-FINGERPRINTS.csv) (3 rows)
 
 ## Other pages retrieved during research
 
